@@ -2359,6 +2359,8 @@ FILTER_REGISTRY_ADAPTERS: dict[str, dict[str, Any]] = {
         "item_type": "auto_eq_section",
         "fields": {
             "gain_phase_mode": ("gain_phase_mode", "lin"),
+            "max_boost_db": ("max_boost_db", 6.0),
+            "max_cut_db": ("max_cut_db", 12.0),
             "enabled": ("enabled", True),
             "f_min": ("start", 200.0),
             "f_max": ("end", 0.0),
@@ -5367,27 +5369,15 @@ FIR_EQ_TASK_RESULT_PAGE = {
 
 
 def _fir_eq_task_for_current_view() -> str:
-    """Resolve the FIR preview stage before the editor widgets render.
-
-    Streamlit writes the segmented-control widget value before this script
-    reruns.  The persisted task can therefore still belong to the previous
-    Gain/Phase view at the point where the Live Result stage is selected.
-    """
+    """Resolve the final manual/automatic stage before unified widgets render."""
     requested = str(st.session_state.get("_fir_eq_requested_task", ""))
     if requested in FIR_EQ_TASK_RESULT_PAGE:
-        return requested
-    task = str(st.session_state.get("fir_eq_task", "Gain"))
-    view = str(
-        st.session_state.get(
-            "fir_eq_view_widget",
-            st.session_state.get("fir_eq_view", "Gain"),
-        )
-    )
-    if view not in {"Gain", "Phase"}:
-        view = "Phase" if task in {"Phase", "Auto Phase"} else "Gain"
-    if task not in {view, f"Auto {view}"}:
-        task = view
-    return task
+        return "Auto Phase" if requested.startswith("Auto ") else "Phase"
+    tab = st.session_state.get("fir_eq_catalog_tab")
+    if tab is None:
+        return "Auto Phase" if str(st.session_state.get("fir_eq_task", "Gain")).startswith("Auto ") else "Phase"
+    return "Auto Phase" if tab == "Auto EQ" else "Phase"
+
 
 SPEAKER_DB_SOURCE_ALIASES = {
     "User specs": "Speaker specs",
@@ -7563,92 +7553,227 @@ def _delete_fir_eq_item(
     _queue_result_detail_view_restore()
 
 
-def _render_fir_eq_overview(nyquist: float, *, view: str) -> None:
-    _function_section_heading(view.lower(), ui_message('ui.619df5678b58d4', p0=f'{view}'))
-    st.caption(
-        ui_message('ui.ec555a551d73e3', p0=f'{view}', p1=f'{view}')
-    )
-    st.caption(ui_message('ui.f08de2d9e6fe61'))
+def _eq_table_token(list_keys):
+    return (int(st.session_state.get('_registry_context_generation', 0)),
+            *(_numeric_registry_epoch(key) for key in list_keys))
 
-    visible_add_types = [
-        option
-        for option in FIR_EQ_ADD_TYPE_OPTIONS
-        if option.startswith(f"{view} ·")
-        or (APP_EDITION.auto_eq_available and option.startswith(f"Auto {view} ·"))
-    ]
-    if not APP_EDITION.auto_eq_available:
-        st.info(_fir_auto_eq_edition_message())
 
-    with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-        add_type = selectbox_indexed(
-            ui_message('ui.b84cad41b23175'),
-            visible_add_types,
-            settings_key="fir_eq_add_type",
-            default=visible_add_types[0],
-            key="fir_eq_add_type_widget",
-        )
-        if localized_button(st, ui_message('ui.9fd728c66c9a25'), key="fir_eq_add", type="primary"):
-            option_id, task = _add_fir_eq_item(str(add_type), nyquist)
-            if option_id:
-                st.session_state["fir_eq_overview_selected"] = option_id
-                st.session_state["fir_eq_task"] = task
-                st.rerun()
+def _apply_eq_table_patch(list_key, item_id, patch):
+    item = next((entry for entry in st.session_state.get(list_key, [])
+                 if str(entry.get('id')) == str(item_id)), None)
+    if item is None:
+        return
+    patch = {field: value for field, value in patch.items() if item.get(field) != value}
+    if not patch:
+        return
+    # Apply a validated row together. Coupled Auto EQ ranges then use the
+    # existing winner/overlap rule once, rather than on intermediate values.
+    update_list_item(list_key, item_id, patch)
+    _clear_registry_widget_keys(list_key)
+    if list_key in {'auto_gain_section_items', 'auto_phase_section_items'} and {'enabled', 'f_min', 'f_max'} & patch.keys():
+        _disable_overlapping_auto_eq_items_for_winner(list_key, item_id)
+    _invalidate_live_result_cache()
 
-    frame, option_ids, metadata = _fir_eq_overview_data(nyquist, view=view)
-    _render_filter_bulk_controls([
-        (item["list_key"], item["item_id"]) for item in metadata.values()
-        if APP_EDITION.auto_eq_available or not item["prefix"].startswith("auto_")
-    ], key=f"fir_eq_{view}")
-    requested_task = str(st.session_state.pop("_fir_eq_requested_task", ""))
-    current_task = str(st.session_state.get("fir_eq_task", "Gain"))
-    visible_tasks = (view, f"Auto {view}")
-    preferred_task = requested_task if requested_task in visible_tasks else current_task
-    if preferred_task not in visible_tasks:
-        preferred_task = view
-    preferred_id = next(
-        (option_id for option_id in option_ids if metadata[option_id]["task"] == preferred_task),
-        option_ids[0] if option_ids else "",
-    )
-    if requested_task:
-        st.session_state["fir_eq_overview_selected"] = preferred_id
-    previous_task = current_task
-    selected_id = _single_row_table_selector(
-        frame,
-        option_ids,
-        selected_state_key="fir_eq_overview_selected",
-        table_key="fir_eq_overview",
-        height=min(360, 42 + 35 * max(len(frame.index), 1)),
-        default_id=preferred_id,
-    )
-    selected = metadata[selected_id]
-    task = selected["task"]
-    st.session_state["fir_eq_task"] = task
-    if selected["edit_group"]:
-        group_key = "gain_edit_group" if task == "Gain" else "phase_edit_group"
-        _set_plain_setting_and_widget(group_key, selected["edit_group"])
-    if selected["selection_key"] and selected["selection_value"]:
-        st.session_state[selected["selection_key"]] = selected["selection_value"]
-    selected_row = frame.iloc[option_ids.index(selected_id)]
-    selected_label = str(selected_row["Type"])
-    selected_frequency = str(selected_row["Frequency"])
-    st.caption(
-        ui_message('ui.1445c1eecdf52b', p0=f'{task}', p1=f'{selected_label}')
-        + (ui_message('ui.04420b9dfe3f0a', p0=f'{selected_frequency}') if selected_frequency != "-" else "")
-    )
-    action_disabled = (
-        not selected["item_id"]
-        or (task.startswith("Auto ") and not APP_EDITION.auto_eq_available)
-    )
-    duplicate_disabled = action_disabled or len(st.session_state.get(selected["list_key"], [])) >= list_policy(selected["list_key"]).edit_limit
-    with st.container(horizontal=True, gap="small"):
-        if localized_button(st, ui_message('ui.02cdaabfca805d'), key="fir_eq_duplicate", disabled=duplicate_disabled):
-            _duplicate_fir_eq_item(selected)
-            st.rerun()
-        if localized_button(st, ui_message('ui.e2d0a54968ead2'), key="fir_eq_delete", disabled=action_disabled):
-            _delete_fir_eq_item(selected_id, selected, option_ids, metadata)
-            st.rerun()
-    if task != previous_task:
-        st.rerun()
+
+def _eq_table_action(rows, *, remove=False):
+    for row in rows:
+        list_key, item_id = row['list_key'], row['item']['id']
+        if remove:
+            delete_list_item(list_key, item_id)
+        elif len(st.session_state.get(list_key, [])) < list_policy(list_key).edit_limit:
+            added = duplicate_list_item(list_key, item_id)
+            if added is not None and list_key in {'auto_gain_section_items', 'auto_phase_section_items'}:
+                update_list_item(list_key, str(added['id']), {'enabled': False})
+        _clear_registry_widget_keys(list_key)
+    _invalidate_live_result_cache()
+
+
+def _render_eq_tables(rows, *, key, nyquist, disabled=False):
+    from functools import partial
+    from ui.eq_table_editor import render_eq_table
+    from utils.eq_table_model import group_for
+    grouped = {}
+    for label, prefix, idx, stored in rows:
+        list_key, _spec = _indexed_group_spec(prefix)
+        item = _live_registry_item(list_key, stored)
+        group = group_for(prefix, item)
+        origin = str(item.get('origin', ''))
+        grouped.setdefault(group, []).append({'number': idx + 1, 'label': label + (' · Auto' if origin == 'auto' else ''),
+            'prefix': prefix, 'list_key': list_key, 'item': item})
+    if not grouped:
+        st.caption(display_text('No filters in this group.'))
+    else:
+        st.caption(display_text('数値セルをクリックして編集し、Enterで確定します。上下キー：Hzは1、dB・Q・角度は0.1。行の選択欄は複製・削除に使います。'))
+    for group, entries in grouped.items():
+        list_keys = tuple(sorted({row['list_key'] for row in entries}))
+        render_eq_table(entries, group, key=f'{key}_{group}', nyquist=nyquist,
+            token=_eq_table_token(list_keys), current_token=partial(_eq_table_token, list_keys),
+            apply_patch=_apply_eq_table_patch, duplicate=partial(_eq_table_action, remove=False),
+            delete=partial(_eq_table_action, remove=True), disabled=disabled)
+        if group in {'auto_gain', 'auto_phase'}:
+            st.caption(display_text('終了周波数の0はNyquistです。区間が重なる場合は、変更した区間を優先し、重なる区間をOFFにします。'))
+        if group.startswith('iir_pass_'):
+            st.caption(display_text('QはVariable-Q、Ripple／StopはElliptic、LobeはNTM4で使用します。方式を変更すると、非対応の次数は既定の次数に戻ります。'))
+        if group.startswith('iir_ap_'):
+            st.caption(display_text('Manualの1次はQを使用しません。プリセットでは次数・Qを自動決定し、NTM4ではLobeを使用します。'))
+
+
+def _fir_table_tab_changed(key, view):
+    selected = str(st.session_state.get(key, ''))
+    st.session_state[f'_fir_list_selected_{view}'] = selected
+    st.session_state['fir_eq_task'] = f'Auto {view}' if selected == f'Auto {view}' else view
+
+
+def _commit_eq_catalog_edits(plans):
+    """Validate all list migrations before replacing any registry owner."""
+    staged = {}
+    winners = []
+    for row, kind, values, converting in plans:
+        source = row['list_key']
+        destination, spec = _indexed_group_spec(kind.prefix)
+        if kind.task.startswith('Auto ') and not APP_EDITION.auto_eq_available:
+            raise ValueError('Auto EQ is not available in this edition')
+        for key in (source, destination):
+            staged.setdefault(key, deepcopy(st.session_state.get(key, [])))
+        index = next((i for i, item in enumerate(staged[source])
+                      if item['id'] == row['item']['id']), None)
+        if index is None:
+            raise ValueError('EQ row is no longer available')
+        if source == destination:
+            staged[source][index] = values
+        else:
+            staged[source].pop(index)
+            migrated = make_list_item(spec['item_type'], values, item_id=values['id'],
+                                      enabled=values.get('enabled', True), order=len(staged[destination]))
+            migrated['type'] = spec['item_type']
+            migrated['order'] = len(staged[destination])
+            migrated.pop('indexed_prefix', None)
+            staged[destination].append(migrated)
+        if kind.task.startswith('Auto ') and values.get('enabled', True):
+            winners.append((destination, values['id']))
+    if any(len(items) > list_policy(key).edit_limit for key, items in staged.items()):
+        raise ValueError('The destination filter list is full')
+    if any(len({item['id'] for item in items}) != len(items) for items in staged.values()):
+        raise ValueError('Duplicate EQ row ID')
+    for key, items in staged.items():
+        _replace_registry_state(key, items)
+        _clear_indexed_group_widget_keys(FILTER_REGISTRY_ADAPTERS[key]['prefix'])
+    for key, identifier in winners:
+        _disable_overlapping_auto_eq_items_for_winner(key, identifier)
+    _invalidate_live_result_cache()
+
+
+def _catalog_rows(prefixes):
+    rows, defaults = [], {}
+    for prefix in dict.fromkeys(prefixes):
+        list_key, _spec, items = _indexed_group_registry_items(prefix)
+        defaults[prefix] = _indexed_group_item_defaults(prefix)
+        for idx, item in enumerate(items):
+            rows.append({'number': idx + 1, 'prefix': prefix, 'list_key': list_key,
+                         'item': _live_registry_item(list_key, item)})
+    return rows, defaults
+
+
+def _add_catalog_item(label, *, catalog):
+    kind = next(kind for kinds in catalog.TABS.values() for kind in kinds if kind.label == label)
+    overrides = dict(kind.overrides)
+    if kind.prefix.endswith('iir_filter'):
+        overrides['origin'] = 'manual'
+        if overrides.get('kind') == 'allpass':
+            overrides.update(allpass_preset='manual', filter_order=2)
+        else:
+            overrides.update(family='linkwitz_riley', filter_order=4)
+    _add_indexed_group_item(kind.prefix, overrides)
+
+
+def _render_catalog_table(catalog, tab, key, nyquist, rows, defaults):
+    from functools import partial
+    from ui.fir_eq_catalog_editor import render_catalog
+    keys = tuple(defaults_key + '_items' for defaults_key in defaults)
+    render_catalog(rows, tab=tab, key=key, nyquist=nyquist, defaults=defaults,
+        token=_eq_table_token(keys), current_token=partial(_eq_table_token, keys),
+        commit=_commit_eq_catalog_edits, add=partial(_add_catalog_item, catalog=catalog),
+        duplicate=partial(_eq_table_action, remove=False), delete=partial(_eq_table_action, remove=True),
+        catalog=catalog)
+
+
+def _target_catalog_tab_changed():
+    st.session_state['target_eq_catalog_tab'] = st.session_state['target_eq_catalog_tab_widget']
+
+
+def _render_target_eq_editor(nyquist):
+    from utils import target_eq_catalog as catalog
+    _sync_plain_option_widget('target_eq_catalog_tab', list(catalog.TABS), 'PEQ / Shelf', canonical_wins=True)
+    tabs = st.tabs(list(catalog.TABS), key='target_eq_catalog_tab_widget', on_change=_target_catalog_tab_changed)
+    for tab, label in zip(tabs, catalog.TABS):
+        if not tab.open:
+            continue
+        with tab:
+            kinds = catalog.TABS[label]
+            rows, defaults = _catalog_rows(kind.prefix for kind in kinds)
+            # A shared IIR owner contains both HP/LP and AP; select each stored row once.
+            rows = [row for row in rows if catalog.kind_for(row['prefix'], row['item']) in kinds]
+            _render_catalog_table(catalog, label, 'target_catalog_' + label, nyquist, rows, defaults)
+            if label == 'Tilt':
+                _auto_edge_smooth_selectbox('Target Gain Tilt total smoothing',
+                    key='target_gain_tilt_smoothing_oct', options=GAIN_TILT_SMOOTH_OPTIONS)
+                _auto_edge_smooth_selectbox('Target Phase Tilt total smoothing', key='target_phase_tilt_smoothing_oct')
+
+
+def _fir_catalog_tab_changed():
+    tab = st.session_state['fir_eq_catalog_tab_widget']
+    st.session_state['fir_eq_catalog_tab'] = tab
+    st.session_state['fir_eq_task'] = 'Auto Phase' if tab == 'Auto EQ' else 'Phase'
+
+
+def _render_fir_eq_overview(nyquist: float) -> None:
+    """Render four lazy tabs over existing FIR registry owners."""
+    from functools import partial
+    from ui.fir_eq_catalog_editor import render_catalog
+    from utils.fir_eq_catalog import TABS, kind_for, tab_for_task
+    requested = str(st.session_state.pop('_fir_eq_requested_task', ''))
+    selected = requested or str(st.session_state.get('fir_eq_task', 'Phase'))
+    if requested or 'fir_eq_catalog_tab' not in st.session_state:
+        st.session_state['fir_eq_catalog_tab'] = tab_for_task(selected)
+        st.session_state['fir_eq_catalog_tab_widget'] = st.session_state['fir_eq_catalog_tab']
+    _sync_plain_option_widget('fir_eq_catalog_tab', list(TABS), 'PEQ / Shelf', canonical_wins=True)
+    tabs = st.tabs(list(TABS), key='fir_eq_catalog_tab_widget', on_change=_fir_catalog_tab_changed)
+    for tab, label in zip(tabs, TABS):
+        if not tab.open:
+            continue
+        with tab:
+            kinds = TABS[label]
+            prefixes = tuple(dict.fromkeys(kind.prefix for kind in kinds))
+            rows = []
+            list_keys = []
+            defaults = {}
+            for prefix in prefixes:
+                list_key, _spec, items = _indexed_group_registry_items(prefix)
+                list_keys.append(list_key)
+                defaults[prefix] = _indexed_group_item_defaults(prefix)
+                for idx, stored in enumerate(items):
+                    item = _live_registry_item(list_key, stored)
+                    rows.append({'number': idx + 1, 'label': kind_for(prefix, item).label,
+                                 'prefix': prefix, 'list_key': list_key, 'item': item})
+            if label == 'Auto EQ':
+                for operation in ('fir_auto_gain', 'fir_auto_phase'):
+                    availability = _input_operation_availability(operation)
+                    if not availability.allowed:
+                        _render_input_unavailable(availability, key=operation + '_catalog_navigation')
+                _render_auto_iir_input_shaping()
+                st.caption(display_text('入力整形はAuto Gainに適用します。Auto Phaseには適用しません。'))
+            keys = tuple(list_keys)
+            render_catalog(rows, tab=label, key='fir_catalog_' + label, nyquist=nyquist,
+                defaults=defaults, token=_eq_table_token(keys), current_token=partial(_eq_table_token, keys),
+                commit=_commit_eq_catalog_edits, add=partial(_add_fir_eq_item, nyquist=nyquist),
+                duplicate=partial(_eq_table_action, remove=False), delete=partial(_eq_table_action, remove=True),
+                auto_available=APP_EDITION.auto_eq_available)
+            if label == 'Tilt':
+                _auto_edge_smooth_selectbox('Gain Tilt total smoothing', key='gain_tilt_smoothing_oct',
+                                           options=GAIN_TILT_SMOOTH_OPTIONS)
+                _auto_edge_smooth_selectbox('Phase Tilt total smoothing', key='phase_tilt_smoothing_oct')
+            if label == 'Auto EQ':
+                st.caption(display_text('終了周波数の0はNyquistです。同じ補正対象で区間が重なる場合は、変更した区間を優先します。'))
 
 
 def _db_record_column_config(*, id_label: str = "ID") -> dict[str, Any]:
@@ -9348,188 +9473,44 @@ def _render_rew_iir_import(nyquist: float, sample_rate: int) -> None:
             st.rerun()
 
 
-def _render_iir_editor(nyquist: float, sample_rate: int, *, view: str) -> list[IIRFilter]:
-    list_key, _spec, items = _indexed_group_registry_items("iir_filter")
-    visible_kinds = (
-        ("peq", "high_shelf", "low_shelf", "high_pass", "low_pass", "biquad")
-        if view == "Gain"
-        else ("allpass", "biquad")
-    )
-    rows = [
-        (
-            IIR_KIND_LABELS.get(str(_registry_current_item_value(list_key, item, "kind", "peq")), "PEQ"),
-            "iir_filter",
-            idx,
-            item,
-        )
-        for idx, item in enumerate(items)
-        if str(_registry_current_item_value(list_key, item, "kind", "peq")) in visible_kinds
-    ]
-    control_cols = st.columns([0.18, 0.42, 0.27, 0.13], gap="small", vertical_alignment="bottom")
-    with control_cols[0]:
-        add_clicked = localized_button(st, ui_message('ui.9fd728c66c9a25'), key="iir_eq_add", width="stretch")
-    with control_cols[1]:
-        add_type = selectbox_indexed(
-            ui_message('ui.e520df698000f8'),
-            [IIR_KIND_LABELS[kind] for kind in visible_kinds if kind != "biquad"],
-            settings_key="iir_eq_add_type",
-            default="PEQ",
-            key="iir_eq_add_type_widget",
-            help=ui_message('ui.de66b22eaa937c'),
-        )
-    with control_cols[2]:
-        sort_mode = selectbox_indexed(
-            ui_message('ui.bec69036aa27e7'),
-            ["None", "Frequency", "Type"],
-            settings_key="iir_eq_display_sort",
-            default="None",
-            key="iir_eq_display_sort_widget",
-        format_func=localized_formatter(str))
-    with control_cols[3]:
-        st.caption(ui_message('ui.53528979ac6e7b', p0=f'{len(rows)}'))
-    if add_clicked:
-        kind = IIR_LABEL_KINDS[str(add_type)]
-        defaults: dict[str, Any] = {"kind": kind, "origin": "manual"}
-        if kind in {"high_pass", "low_pass"}:
-            defaults.update({"family": "linkwitz_riley", "filter_order": 4})
-        elif kind == "allpass":
-            defaults.update({"allpass_preset": "manual", "filter_order": 2})
-        _add_indexed_group_item(
-            "iir_filter",
-            defaults,
-            selection_key="iir_eq_selected_filter",
-        )
-        _queue_result_detail_view_restore()
-        st.rerun()
-    apply_sort = len(rows) > 1 and sort_mode != "None"
-    if apply_sort:
-        _reset_sort_select("iir_eq_display_sort", "iir_eq_display_sort_widget")
-    ordered_rows = _combined_one_frequency_rows(rows, str(sort_mode), cache_key="iir_eq_display", refresh=apply_sort)
-    if apply_sort:
-        _queue_result_detail_view_restore()
-        st.rerun()
-    overview_identifiers = _iir_overview_identifiers(ordered_rows)
-    selected_row = _render_filter_overview_selector(
-        ordered_rows,
-        key="iir_eq_selected_filter",
-        include_q=True,
-        identifiers=overview_identifiers,
-    )
-    if selected_row is not None:
-        display_idx = ordered_rows.index(selected_row)
-        filter_type, prefix, idx, item = selected_row
-        with st.container(border=True, key="iir_eq_selected_card"):
-            header_slot = st.empty()
-            kind = str(_registry_current_item_value(list_key, item, "kind", "peq"))
-            base_cols = st.columns([0.14, 0.38, 0.48], gap="small")
-            with base_cols[0]:
-                enabled = _registry_checkbox(ui_message('ui.e8a01133b1351e'), list_key=list_key, item=item, field="enabled", default=True)
-            if kind == "biquad":
-                with base_cols[1]:
-                    st.write(display_text("Biquad coefficients"))
-                with base_cols[2]:
-                    st.caption(ui_message("ui.1e60b68259d7a7", p0=item.get("coefficient_sample_rate")))
-            else:
-                with base_cols[1]:
-                    kind = _registry_selectbox(
-                        "IIR type",
-                        [value for value in visible_kinds if value != "biquad"],
-                        list_key=list_key,
-                        item=item,
-                        field="kind",
-                        default=kind,
-                        labels=[IIR_KIND_LABELS[value] for value in visible_kinds if value != "biquad"],
-                        help="IIRフィルターの種類です。",
-                    )
-                with base_cols[2]:
-                    _registry_number_input(
-                        "Frequency Hz",
-                        list_key=list_key,
-                        item=item,
-                        field="fc",
-                        min_value=1.0,
-                        max_value=max(nyquist - 1.0, 1.0),
-                        default=1000.0,
-                        step=1.0,
-                        format="%.0f",
-                    )
-            if kind in {"peq", "high_shelf", "low_shelf"}:
-                quantized_q = quantize_iir_q(
-                    kind,
-                    float(_registry_current_item_value(list_key, item, "q", 0.7)),
-                )
-                _update_registry_item_value(list_key, item, "q", quantized_q)
-                # Avoid a second initialization through the widget state API.
-                value_cols = st.columns(2, gap="small")
-                with value_cols[0]:
-                    q_max = IIR_PEQ_Q_MAX if kind == "peq" else IIR_SHELF_Q_MAX
-                    _registry_number_input(
-                        "Q",
-                        list_key=list_key,
-                        item=item,
-                        field="q",
-                        min_value=0.1,
-                        max_value=q_max,
-                        default=0.7,
-                        step=0.1,
-                        format="%.1f",
-                    )
-                with value_cols[1]:
-                    _registry_number_input(
-                        "Gain dB",
-                        list_key=list_key,
-                        item=item,
-                        field="gain_db",
-                        min_value=-30.0,
-                        max_value=20.0,
-                        default=0.0,
-                        step=0.1,
-                        format="%.1f",
-                    )
-            elif kind == "biquad":
-                st.caption(ui_message("ui.7391e2803fec2d"))
-                st.dataframe([dict(zip(("b0", "b1", "b2", "a0", "a1", "a2"), item.get("coefficients", ())))], hide_index=True)
-            elif kind == "allpass":
-                _render_iir_allpass_controls(
-                    list_key=list_key,
-                    item=item,
-                    default_preset="manual",
-                )
-            else:
-                crossover_cols = st.columns(2, gap="small")
-                with crossover_cols[0]:
-                    family = _registry_selectbox(
-                        "Family",
-                        [f for f in IIR_FAMILY_LABELS if f != "ntm4" or list_key == "iir_filter_items"],
-                        list_key=list_key,
-                        item=item,
-                        field="family",
-                        default="linkwitz_riley",
-                        labels=[label for f, label in IIR_FAMILY_LABELS.items() if f != "ntm4" or list_key == "iir_filter_items"],
-                        help=ui_message("ui.24667d50d8aa0e"),
-                    )
-                with crossover_cols[1]:
-                    orders = [4] if family == "ntm4" else [2] if family == "variable_q" else list(range(1, 9)) if family == "elliptic" else list(IIR_LINKWITZ_RILEY_ORDERS if family == "linkwitz_riley" else IIR_CROSSOVER_ORDERS)
-                    _registry_selectbox(
-                        "Order",
-                        orders,
-                        list_key=list_key,
-                        item=item,
-                        field="filter_order",
-                        default=4 if family in {"linkwitz_riley", "ntm4"} else 2,
-                        format_func=lambda value, family=family: str(value) if family in {"elliptic", "ntm4"} else f"{value} ({int(value) * 6} dB/oct)",
-                        help="Crossoverの次数です。複数Biquadへ展開されます。",
-                    )
-                _render_iir_prototype_parameters(list_key, item, family, nyquist)
-            origin = str(_registry_current_item_value(list_key, item, "origin", "manual"))
-            st.caption(ui_message('ui.26e02adcf0b714', p0=f"{('自動生成（編集可能）' if origin == 'auto' else '手動')}"))
-            with header_slot.container():
-                _render_eq_card_header(
-                    f"{overview_identifiers[display_idx]} | {'ON' if enabled else 'OFF'}",
-                    prefix,
-                    idx,
-                )
+from ui.eq_editor_fragment import eq_editor_fragment
 
+
+@eq_editor_fragment('iir')
+def _render_iir_editor(nyquist: float, sample_rate: int, *, view: str = 'Gain') -> list[IIRFilter]:
+    list_key, _spec, items = _indexed_group_registry_items('iir_filter')
+    rows = [(IIR_KIND_LABELS.get(str(item.get('kind', 'peq')), 'PEQ'), 'iir_filter', idx, item)
+            for idx, item in enumerate(items)]
+    groups = [('PEQ / Shelf', {'peq', 'high_shelf', 'low_shelf'}, 'peq'),
+              ('HP / LP / AP', {'high_pass', 'low_pass', 'allpass'}, 'high_pass'),
+              ('Biquad', {'biquad'}, None)]
+    tab_key = '_iir_list_tab_Gain'
+    if st.session_state.get(tab_key) in {'All Pass', 'HP / LP'}:
+        st.session_state[tab_key] = 'HP / LP / AP'
+    if tab_key not in st.session_state and st.session_state.get('iir_eq_view') == 'Phase':
+        st.session_state[tab_key] = 'HP / LP / AP'
+    tabs = st.tabs([label for label, _, _ in groups], key=tab_key, on_change='rerun')
+    for tab, (label, kinds, add_kind) in zip(tabs, groups):
+        if not tab.open:
+            continue
+        with tab:
+            if label == 'HP / LP / AP':
+                from utils import iir_eq_catalog as catalog
+                entries, defaults = _catalog_rows(('iir_filter',))
+                entries = [row for row in entries if row['item'].get('kind') in kinds]
+                _render_catalog_table(catalog, label, 'iir_pass_catalog', nyquist, entries, defaults)
+            else:
+                _render_eq_tables([row for row in rows if row[3].get('kind', 'peq') in kinds],
+                                  key=f'iir_Gain_{label}', nyquist=nyquist)
+            if add_kind is not None and label != 'HP / LP / AP' and st.button(display_text('新規追加'), key=f'iir_add_{label}', type='primary'):
+                defaults = {'kind': add_kind, 'origin': 'manual'}
+                if add_kind == 'high_pass':
+                    defaults.update(family='linkwitz_riley', filter_order=4)
+                _add_indexed_group_item('iir_filter', defaults)
+                _queue_result_detail_view_restore()
+                st.rerun()
+            if label == 'HP / LP / AP':
+                st.caption(display_text('種類をHP／LP／APへ変更できます。APのInv 1は1次APの出力極性反転です。'))
     return _collect_iir_state(nyquist)
 
 
@@ -13537,7 +13518,10 @@ def _series_chart(
             roles=series_roles, reference_series=reference_series,
             highlight_series=highlight_series,
         )
-        return _prepare_response_chart(_build_series_chart(*args, styles), styles=styles)
+        chart = _build_series_chart(*args, styles)
+        from ui.render_requests import yield_to_newer_request
+        yield_to_newer_request()
+        return _prepare_response_chart(chart, styles=styles)
 
     chart = prepared_value(st.session_state, "_series_spec_cache_v1",
                           ("response-presentation-v1", STYLE_REVISION, *args, series_roles, reference_series, *context),
@@ -13555,6 +13539,8 @@ def _prepare_response_chart(chart, *, styles):
 
 
 def _render_response_chart(chart, chart_key: str | None = None) -> None:
+    from ui.render_requests import yield_to_newer_request
+    yield_to_newer_request()
     if _graph_mode() == "Interactive":
         from response_display.plotly_charts import PLOTLY_CONFIG
         st.plotly_chart(chart, key=chart_key, width="stretch", theme=None,
@@ -13979,7 +13965,10 @@ def _error_chart(
 
     def prepare():
         styles = phaseeq_response_styles(["Gain Error", "Phase Error"], theme=_current_theme_mode())
-        return _prepare_response_chart(_build_error_chart(*args, styles), styles=styles)
+        chart = _build_error_chart(*args, styles)
+        from ui.render_requests import yield_to_newer_request
+        yield_to_newer_request()
+        return _prepare_response_chart(chart, styles=styles)
 
     chart = prepared_value(st.session_state, "_error_spec_cache_v1",
                           ("response-presentation-v1", STYLE_REVISION, *args, *context),
@@ -14400,6 +14389,8 @@ def _cached_stage_design_result(
         apply_linear_fir_overlay=apply_linear_fir_overlay,
         reserve_missing_fir_eq=reserve_missing_fir_eq,
     )
+    from ui.render_requests import yield_to_newer_request
+    yield_to_newer_request()
     if apply_linear_fir_overlay:
         if standalone_output_taps is not None:
             result, _tap_result = result_for_standalone_output_taps(
@@ -17224,6 +17215,34 @@ def _add_target_filter(view: str, add_type: str) -> None:
     added = _add_indexed_group_item(prefix, overrides, selection_key=common_selection_key)
     if added is not None:
         _set_filter_editor_selection(common_selection_key, f"{prefix}:{added.get('id', '')}")
+        st.session_state[f'_target_{view}_eq_tabs'] = (
+            ('IIR All Pass' if view == 'Phase' else 'IIR HP / LP') if prefix == 'target_iir_filter' else
+            'HP / LP' if prefix == 'target_gain_linear' else 'Tilt' if 'tilt' in prefix else 'PEQ / Shelf')
+
+
+def _render_target_eq_tables(rows, nyquist, *, view):
+    from utils.eq_table_model import group_for
+    buckets = {}
+    for row in rows:
+        group = group_for(row[1], row[3])
+        label = ('IIR HP / LP' if group.startswith('iir_pass') else
+                 'IIR All Pass' if group.startswith('iir_ap') else
+                 {'gain': 'PEQ / Shelf', 'phase': 'PEQ / Shelf',
+                  'gain_pass': 'HP / LP', 'phase_ap': 'All Pass',
+                  'gain_tilt': 'Tilt', 'phase_tilt': 'Tilt'}.get(group, group))
+        buckets.setdefault(label, []).append(row)
+    if not buckets:
+        st.caption(display_text('No filters in this group.'))
+        return
+    tabs = st.tabs(list(buckets), key=f'_target_{view}_eq_tabs', on_change='rerun')
+    for tab, (label, entries) in zip(tabs, buckets.items()):
+        if tab.open:
+            with tab:
+                _render_eq_tables(entries, key=f'target_{view}_{label}', nyquist=nyquist)
+                if label == 'Tilt':
+                    _auto_edge_smooth_selectbox(f'Target {view} Tilt total smoothing',
+                        key=f'target_{view.lower()}_tilt_smoothing_oct',
+                        **({'options': GAIN_TILT_SMOOTH_OPTIONS} if view == 'Gain' else {}))
 
 
 def _render_target_gain_editor(
@@ -17244,46 +17263,7 @@ def _render_target_gain_editor(
     ordered_rows = _combined_one_frequency_rows(rows, sort_mode, cache_key="target_gain_all_display", refresh=apply_sort)
     if apply_sort:
         st.rerun()
-    selected_row = _render_filter_overview_selector(
-        ordered_rows,
-        key="target_gain_all_selected_filter",
-        include_q=True,
-    )
-    if selected_row is not None:
-        _filter_type, prefix, _idx, item = selected_row
-        option_id = f"{prefix}:{item.get('id', '')}"
-        if prefix in {"target_gain_peq", "target_gain_shelf", "target_gain_linear"}:
-            _set_filter_editor_selection("target_gain_eq_selected_filter", option_id)
-            group = "Linear HP / LP" if prefix == "target_gain_linear" else "PEQ / Shelf"
-            _render_target_gain_one_frequency_eq(nyquist, filter_group=group, show_add=False, show_overview=False)
-        elif prefix in {"target_gain_tilt", "target_gain_lo_tilt"}:
-            _set_filter_editor_selection("target_gain_tilt_selected_filter", option_id)
-            with st.container(border=True):
-                _auto_edge_smooth_selectbox(
-                    "Target Gain Tilt total smoothing",
-                    key="target_gain_tilt_smoothing_oct",
-                    options=GAIN_TILT_SMOOTH_OPTIONS,
-                )
-                st.caption(
-                    ui_message('ui.3856881698e5b8')
-                )
-                _render_gain_tilt_combined_items(
-                    "target_gain_tilt",
-                    hi_prefix="target_gain_tilt",
-                    hi_label="Target Gain High Tilt",
-                    hi_default_start=100.0,
-                    hi_default_end=min(20_000.0, nyquist),
-                    lo_prefix="target_gain_lo_tilt",
-                    lo_label="Target Gain Low Tilt",
-                    lo_default_start=1.0,
-                    lo_default_end=min(1000.0, nyquist),
-                    nyquist=nyquist,
-                    show_add=False,
-                    show_overview=False,
-                )
-        else:
-            _set_filter_editor_selection("target_iir_gain_selected_filter", option_id)
-            _render_target_iir_editor(nyquist, view="Gain", show_add=False, show_overview=False)
+    _render_target_eq_tables(ordered_rows, nyquist, view="Gain")
     return _collect_target_gain_state(nyquist)
 
 
@@ -17447,32 +17427,7 @@ def _render_target_phase_editor(
     ordered_rows = _combined_one_frequency_rows(rows, sort_mode, cache_key="target_phase_all_display", refresh=apply_sort)
     if apply_sort:
         st.rerun()
-    selected_row = _render_filter_overview_selector(
-        ordered_rows,
-        key="target_phase_all_selected_filter",
-        include_q=True,
-    )
-    if selected_row is not None:
-        _filter_type, prefix, _idx, item = selected_row
-        option_id = f"{prefix}:{item.get('id', '')}"
-        if prefix in {"target_phase_peq", "target_phase_shelf"}:
-            _set_filter_editor_selection("target_phase_eq_selected_filter", option_id)
-            _render_target_phase_one_frequency_eq(nyquist, show_add=False, show_overview=False)
-        elif prefix == "target_phase_tilt":
-            _set_filter_editor_selection("target_phase_tilt_selected_filter", option_id)
-            with st.container(border=True, key="target_phase_tilt_selected_card"):
-                _render_phase_tilt_items(
-                    prefix="target_phase_tilt",
-                    label="Target Phase Tilt",
-                    smoothing_label="Target Phase Tilt total smoothing",
-                    smoothing_key="target_phase_tilt_smoothing_oct",
-                    nyquist=nyquist,
-                    show_add=False,
-                    show_overview=False,
-                )
-        else:
-            _set_filter_editor_selection("target_iir_phase_selected_filter", option_id)
-            _render_target_iir_editor(nyquist, view="Phase", show_add=False, show_overview=False)
+    _render_target_eq_tables(ordered_rows, nyquist, view="Phase")
     return _collect_target_phase_state(nyquist)
 
 
@@ -17769,7 +17724,7 @@ if specifications_layout:
     result_pane = None
 else:
     with st.container(key="measurement_workspace" if measurement_guide_layout else "target_workspace" if active_page == "Target" else "processing_workspace"):
-        editor_col, result_col = st.columns([0.60, 0.40] if measurement_guide_layout else [0.55, 0.45] if active_page == "Target" else [0.36, 0.64], gap="medium")
+        editor_col, result_col = st.columns([0.60, 0.40] if measurement_guide_layout else [0.55, 0.45] if active_page == "Target" or navigation_page in {"IIR EQ", "FIR EQ"} else [0.36, 0.64], gap="medium")
     with editor_col:
         with st.container(height=650, border=False, key="editor_scroll"):
             editor_window = st.container(border=False, key="editor_window")
@@ -19778,7 +19733,7 @@ if active_page == "Target" and not target_locked:
     target_save_host = st.container()
     if unified_target_workspace:
         with target_save_host:
-            _flow_section(5, display_text("登録・更新"), tag=display_text("保存"))
+            _flow_section(4, display_text("登録・更新"), tag=display_text("保存"))
             _render_target_editor_header()
     else:
         st.session_state.pop("_target_editor_header_record", None)
@@ -19871,13 +19826,13 @@ if active_page == "Target" and not target_locked:
                         ui_message('ui.0b6f4acc5029d6')
                     )
         if unified_target_workspace:
-            _flow_section(2, display_text("Gain EQ"), tag=display_text("よく調整"))
+            _flow_section(2, display_text("Target EQ"), tag=display_text("よく調整"))
+            _render_target_eq_editor(nyquist)
             (target_gain_peq_filters, target_gain_shelf_filters, target_gain_linear_filters,
-             target_gain_tilt_filters, target_gain_tilt_smoothing_oct) = _render_target_gain_editor(nyquist)
-            _flow_section(3, display_text("Phase EQ"), tag=display_text("よく調整"))
+             target_gain_tilt_filters, target_gain_tilt_smoothing_oct) = _collect_target_gain_state(nyquist)
             (target_phase_peq_filters, target_phase_shelf_filters, target_phase_tilt_filters,
-             target_phase_tilt_smoothing_oct, target_phase_allpass_filters) = _render_target_phase_editor(nyquist)
-            _flow_section(4, ui_message('ui.fde0e51226213d'), tag=ui_message('ui.cd843e170534b0'))
+             target_phase_tilt_smoothing_oct, target_phase_allpass_filters) = _collect_target_phase_state(nyquist)
+            _flow_section(3, ui_message('ui.fde0e51226213d'), tag=ui_message('ui.cd843e170534b0'))
             with st.container(border=True):
                 if st.session_state.get("target_gain_shift_mode") not in TARGET_GAIN_SHIFT_MODE_OPTIONS:
                     st.session_state["target_gain_shift_mode"] = TARGET_GAIN_SHIFT_MODE_OPTIONS[0]
@@ -19984,54 +19939,31 @@ if active_page == "IIR EQ":
     auto_iir_error = st.session_state.pop("_iir_auto_error", None)
     if auto_iir_error:
         st.error(display_text(str(auto_iir_error)))
-    iir_eq_view = _segmented_setting_widget(
-        ui_message('ui.319373df465014'),
-        ["Gain", "Phase"],
-        "iir_eq_view",
-        default="Gain",
-    )
-    _flow_section(1, ui_message('ui.619df5678b58d4', p0=f'{iir_eq_view}'), tag=ui_message('ui.cd843e170534b0'))
+    _flow_section(1, display_text('IIRフィルター編集'), tag=ui_message('ui.cd843e170534b0'))
     with st.container(border=False):
-        st.caption(
-            ui_message('ui.c3a4d9f3c21d6c')
-        )
         _render_rew_iir_import(nyquist, int(sample_rate))
-        iir_filters = _render_iir_editor(nyquist, int(sample_rate), view=iir_eq_view)
-    output_step = 2
-    if iir_eq_view == "Gain":
-        _flow_section(2, ui_message('ui.bf80858aa4c36c'), tag=ui_message('ui.cd843e170534b0'))
-        _render_auto_iir_controls(nyquist, int(sample_rate))
-        output_step = 3
-    _flow_section(output_step, ui_message('ui.86508be7a30455'), tag=ui_message('ui.d38a2a54cf74a6'))
+        iir_filters = _render_iir_editor(nyquist, int(sample_rate))
+    _flow_section(2, ui_message('ui.bf80858aa4c36c'), tag=ui_message('ui.cd843e170534b0'))
+    _render_auto_iir_controls(nyquist, int(sample_rate))
+    _flow_section(3, ui_message('ui.86508be7a30455'), tag=ui_message('ui.d38a2a54cf74a6'))
     with st.container(border=True):
         st.caption(ui_message('ui.81f8bd7c5614b3'))
-        _render_iir_biquad_downloads(_collect_iir_state(nyquist), int(sample_rate), key_prefix="iir_page_biquad", include_rew_iir=True)
+        _render_iir_biquad_downloads(_collect_iir_state(nyquist), int(sample_rate), key_prefix='iir_page_biquad', include_rew_iir=True)
     iir_variant_slot = st.empty()
 
 if navigation_page == "FIR EQ":
   with editor_window:
     fir_variant_output_id = None
-    requested_fir_task = str(st.session_state.get("_fir_eq_requested_task", ""))
-    current_fir_task = requested_fir_task or str(st.session_state.get("fir_eq_task", "Gain"))
-    default_fir_view = "Phase" if current_fir_task in {"Phase", "Auto Phase"} else "Gain"
-    if requested_fir_task:
-        _set_plain_setting_and_widget("fir_eq_view", default_fir_view)
-    fir_eq_view = _segmented_setting_widget(
-        ui_message('ui.e75176aadcaacb'),
-        ["Gain", "Phase"],
-        "fir_eq_view",
-        default=default_fir_view,
-    )
-    visible_fir_tasks = (fir_eq_view, f"Auto {fir_eq_view}")
-    if str(st.session_state.get("fir_eq_task", "Gain")) not in visible_fir_tasks:
-        st.session_state["fir_eq_task"] = fir_eq_view
-        st.rerun()
-    if fir_eq_view == "Gain":
-        _render_auto_iir_input_shaping()
-        st.caption(display_text("入力整形はIIR Auto EQと共通設定です。すべてのFIR Auto Gainに適用します。各フィルターの平滑化・補正量制限は、その後に適用します。"))
-    _render_fir_eq_overview(nyquist, view=fir_eq_view)
+    _render_fir_eq_overview(nyquist)
+    (gain_peq_filters, gain_shelf_filters, gain_linear_filters,
+     gain_tilt_filters, gain_tilt_smoothing_oct) = _collect_manual_gain_state(nyquist)
+    (peq_filters, shelf_filters, tilt_filters, phase_tilt_smoothing_oct,
+     allpass_filters) = _collect_manual_phase_state(nyquist)
+    auto_gain_sections = _collect_auto_gain_sections_state(nyquist)
+    auto_phase_sections = _collect_auto_phase_sections_state(nyquist)
+    auto_eq_sections = [*auto_gain_sections, *auto_phase_sections]
 
-if active_page == "Gain EQ":
+if active_page == "Gain EQ" and navigation_page != "FIR EQ":
   with editor_window:
     gain_item_keys = ("gain_peq_items", "gain_shelf_items", "gain_linear_items", "gain_tilt_items", "gain_lo_tilt_items")
     gain_filter_count = sum(len(_items_for(key)) for key in gain_item_keys)
@@ -20092,7 +20024,7 @@ if active_page == "Gain EQ":
         gain_tilt_smoothing_oct,
     ) = _collect_manual_gain_state(nyquist)
 
-if active_page == "Auto Gain":
+if active_page == "Auto Gain" and navigation_page != "FIR EQ":
   with editor_window:
     auto_gain_items = _items_for("auto_gain_section_items")
     auto_gain_enabled = _enabled_registry_items("auto_gain_section_items")
@@ -20109,7 +20041,7 @@ if active_page == "Auto Gain":
             auto_eq_sections = [*auto_gain_sections, *auto_phase_sections]
     st.caption(ui_message('ui.b803b6c54830cb'))
 
-if active_page == "Auto Phase":
+if active_page == "Auto Phase" and navigation_page != "FIR EQ":
   with editor_window:
     auto_phase_items = _items_for("auto_phase_section_items")
     auto_phase_enabled = _enabled_registry_items("auto_phase_section_items")
@@ -20126,7 +20058,7 @@ if active_page == "Auto Phase":
             auto_eq_sections = [*auto_gain_sections, *auto_phase_sections]
     st.caption(ui_message('ui.0b3ca4e4abfe0a'))
 
-if active_page == "Phase EQ":
+if active_page == "Phase EQ" and navigation_page != "FIR EQ":
   with editor_window:
     phase_item_keys = ("phase_peq_items", "phase_shelf_items", "phase_allpass_items", "phase_tilt_items")
     phase_filter_count = sum(len(_items_for(key)) for key in phase_item_keys)
@@ -21276,15 +21208,12 @@ if assignment_switcher_slot is not None:
             _channel_label.markdown(display_text("編集対象"))
             # This selector must send programmatic rollback values to the browser.
             # The generic choice wrapper consumes Session State as a default only.
-            _selected_assignment_id = _channel_control.selectbox(
+            _selected_assignment_id = _channel_control.segmented_control(
                 ui_message('ui.e3a1ac8c9dfeec'),
                 _assignment_options,
-                index=0,
+                required=True,
                 format_func=lambda assignment_id: "Standalone" if not assignment_id else (
                     f"{_assignment_by_id[assignment_id].group} / {_assignment_by_id[assignment_id].channel_name}"
-                    + (f"（{_assignment_by_id[assignment_id].way}）" if _assignment_by_id[assignment_id].way != _assignment_by_id[assignment_id].channel_name else "")
-                    + f" · {_assignment_by_id[assignment_id].sample_rate_hz / 1000:g} kHz"
-                    + (f" · {_assignment_by_id[assignment_id].tap_count:,} taps" if _assignment_by_id[assignment_id].tap_count > 0 else " · FIR OFF")
                     + (" · " + display_text("更新あり") if assignment_id == active_assignment_id and _latest_same_channel_id and _latest_same_channel_id != active_assignment_id else "")
                 ),
                 key="composite_phaseeq_channel_switcher",
@@ -21815,7 +21744,7 @@ with result_pane:
     live_result_body_window = st.container(border=False, key="live_result_body_window")
 with live_result_window:
     st.markdown('<span class="rf-window-marker-live"></span>', unsafe_allow_html=True)
-    live_title_col, live_refresh_col = st.columns([0.85, 0.15], gap="small", vertical_alignment="center")
+    live_title_col, live_refresh_col = st.columns([0.77, 0.23], gap="small", vertical_alignment="center")
     with live_title_col:
         _window_title(ui_message('ui.35e0d0360a0af6'), ui_message('ui.f45f7be341324e'), ui_message('ui.b0205c1b533f45'))
     with live_refresh_col:
@@ -22192,91 +22121,95 @@ with live_result_body_window:
                 )
             elif preview_stage == "Export FIR":
                 st.caption(ui_message('ui.c5b65c07b93c58'))
-        st.markdown(ui_message('ui.0540656d429ced'))
-        gain_axis_cols = st.columns([0.1, 0.4, 0.1, 0.4], gap="small")
-        with gain_axis_cols[0]:
-            st.markdown(ui_message('ui.646134c1d76907'))
-        with gain_axis_cols[1]:
-            gain_y_min_db = _sync_plain_option_widget(
-                "gain_y_min_db",
-                GAIN_Y_MIN_OPTIONS,
-                DEFAULT_GAIN_Y_MIN_DB,
-                normalize=_normalize_gain_y_min,
+        from ui.eq_graph_controls import eq_graph_quantities
+        show_gain_chart, show_phase_chart = eq_graph_quantities(navigation_page)
+        if show_gain_chart:
+            st.markdown(ui_message('ui.0540656d429ced'))
+            gain_axis_cols = st.columns([0.1, 0.4, 0.1, 0.4], gap="small")
+            with gain_axis_cols[0]:
+                st.markdown(ui_message('ui.646134c1d76907'))
+            with gain_axis_cols[1]:
+                gain_y_min_db = _sync_plain_option_widget(
+                    "gain_y_min_db",
+                    GAIN_Y_MIN_OPTIONS,
+                    DEFAULT_GAIN_Y_MIN_DB,
+                    normalize=_normalize_gain_y_min,
+                )
+                gain_y_min_db = localized_segmented_control(
+                    ui_message('ui.646134c1d76907'),
+                    GAIN_Y_MIN_OPTIONS,
+                    key="gain_y_min_db_widget",
+                    format_func=lambda value: f"{int(value):+d} dB",
+                    label_visibility="collapsed",
+                    width="stretch",
+                )
+                if gain_y_min_db is None:
+                    gain_y_min_db = st.session_state.get("gain_y_min_db", DEFAULT_GAIN_Y_MIN_DB)
+                st.session_state["gain_y_min_db"] = _normalize_gain_y_min(gain_y_min_db)
+            with gain_axis_cols[2]:
+                st.markdown(ui_message('ui.e5e6d18d33b5cc'))
+            with gain_axis_cols[3]:
+                gain_y_max_db = _sync_plain_option_widget(
+                    "gain_y_max_db",
+                    GAIN_Y_MAX_OPTIONS,
+                    DEFAULT_GAIN_Y_MAX_DB,
+                    normalize=_normalize_gain_y_max,
+                )
+                gain_y_max_db = localized_segmented_control(
+                    ui_message('ui.e5e6d18d33b5cc'),
+                    GAIN_Y_MAX_OPTIONS,
+                    key="gain_y_max_db_widget",
+                    format_func=lambda value: f"{int(value):+d} dB",
+                    label_visibility="collapsed",
+                    width="stretch",
+                )
+                if gain_y_max_db is None:
+                    gain_y_max_db = st.session_state.get("gain_y_max_db", DEFAULT_GAIN_Y_MAX_DB)
+                st.session_state["gain_y_max_db"] = _normalize_gain_y_max(gain_y_max_db)
+            _series_chart(
+                chart_data.gain_series,
+                y_domain=[float(gain_y_min_db), float(gain_y_max_db)],
+                boundary_markers=eq_mask_boundary_markers,
+                provenance_bands=speaker_provenance_bands,
+                highlight_series=eq_total_highlight,
+                chart_key="phaseeq_gain_chart",
+                series_roles=component_roles,
+                reference_series="Target Response" if fir_preview.output_comparison_required else None,
             )
-            gain_y_min_db = localized_segmented_control(
-                ui_message('ui.646134c1d76907'),
-                GAIN_Y_MIN_OPTIONS,
-                key="gain_y_min_db_widget",
-                format_func=lambda value: f"{int(value):+d} dB",
+        if show_phase_chart:
+            st.markdown(ui_message('ui.4e7301dde15566'))
+            phase_gain_mask = _sync_plain_option_widget(
+                "phase_gain_mask",
+                PHASE_GAIN_MASK_OPTIONS,
+                DEFAULT_PHASE_GAIN_MASK,
+                normalize=_normalize_phase_gain_mask,
+            )
+            phase_gain_mask = localized_segmented_control(
+                ui_message('ui.30f846073ce1e2'),
+                PHASE_GAIN_MASK_OPTIONS,
+                key="phase_gain_mask_widget",
+                format_func=lambda value: "Off" if value == "Off" else f"Gain < {value}",
                 label_visibility="collapsed",
                 width="stretch",
             )
-            if gain_y_min_db is None:
-                gain_y_min_db = st.session_state.get("gain_y_min_db", DEFAULT_GAIN_Y_MIN_DB)
-            st.session_state["gain_y_min_db"] = _normalize_gain_y_min(gain_y_min_db)
-        with gain_axis_cols[2]:
-            st.markdown(ui_message('ui.e5e6d18d33b5cc'))
-        with gain_axis_cols[3]:
-            gain_y_max_db = _sync_plain_option_widget(
-                "gain_y_max_db",
-                GAIN_Y_MAX_OPTIONS,
-                DEFAULT_GAIN_Y_MAX_DB,
-                normalize=_normalize_gain_y_max,
+            if phase_gain_mask is None:
+                phase_gain_mask = st.session_state.get("phase_gain_mask", DEFAULT_PHASE_GAIN_MASK)
+            st.session_state["phase_gain_mask"] = _normalize_phase_gain_mask(phase_gain_mask)
+            phase_gain_threshold_db = _phase_gain_mask_threshold_db(st.session_state["phase_gain_mask"])
+            chart_data = _mask_chart_phase_by_gain(raw_chart_data, phase_gain_threshold_db)
+            if phase_gain_threshold_db is not None:
+                st.caption(ui_message('ui.1f20d95ec788d0', p0=f'{phase_gain_threshold_db:.0f}'))
+            _series_chart(
+                chart_data.phase_series,
+                y_domain=[-180.0, 180.0],
+                break_wrapped_phase=True,
+                boundary_markers=eq_mask_boundary_markers,
+                provenance_bands=speaker_provenance_bands if "Speaker/Input" in chart_data.phase_series else None,
+                highlight_series=eq_total_highlight,
+                chart_key="phaseeq_phase_chart",
+                series_roles=component_roles,
+                reference_series="Target Response" if fir_preview.output_comparison_required else None,
             )
-            gain_y_max_db = localized_segmented_control(
-                ui_message('ui.e5e6d18d33b5cc'),
-                GAIN_Y_MAX_OPTIONS,
-                key="gain_y_max_db_widget",
-                format_func=lambda value: f"{int(value):+d} dB",
-                label_visibility="collapsed",
-                width="stretch",
-            )
-            if gain_y_max_db is None:
-                gain_y_max_db = st.session_state.get("gain_y_max_db", DEFAULT_GAIN_Y_MAX_DB)
-            st.session_state["gain_y_max_db"] = _normalize_gain_y_max(gain_y_max_db)
-        _series_chart(
-            chart_data.gain_series,
-            y_domain=[float(gain_y_min_db), float(gain_y_max_db)],
-            boundary_markers=eq_mask_boundary_markers,
-            provenance_bands=speaker_provenance_bands,
-            highlight_series=eq_total_highlight,
-            chart_key="phaseeq_gain_chart",
-            series_roles=component_roles,
-            reference_series="Target Response" if fir_preview.output_comparison_required else None,
-        )
-        st.markdown(ui_message('ui.4e7301dde15566'))
-        phase_gain_mask = _sync_plain_option_widget(
-            "phase_gain_mask",
-            PHASE_GAIN_MASK_OPTIONS,
-            DEFAULT_PHASE_GAIN_MASK,
-            normalize=_normalize_phase_gain_mask,
-        )
-        phase_gain_mask = localized_segmented_control(
-            ui_message('ui.30f846073ce1e2'),
-            PHASE_GAIN_MASK_OPTIONS,
-            key="phase_gain_mask_widget",
-            format_func=lambda value: "Off" if value == "Off" else f"Gain < {value}",
-            label_visibility="collapsed",
-            width="stretch",
-        )
-        if phase_gain_mask is None:
-            phase_gain_mask = st.session_state.get("phase_gain_mask", DEFAULT_PHASE_GAIN_MASK)
-        st.session_state["phase_gain_mask"] = _normalize_phase_gain_mask(phase_gain_mask)
-        phase_gain_threshold_db = _phase_gain_mask_threshold_db(st.session_state["phase_gain_mask"])
-        chart_data = _mask_chart_phase_by_gain(raw_chart_data, phase_gain_threshold_db)
-        if phase_gain_threshold_db is not None:
-            st.caption(ui_message('ui.1f20d95ec788d0', p0=f'{phase_gain_threshold_db:.0f}'))
-        _series_chart(
-            chart_data.phase_series,
-            y_domain=[-180.0, 180.0],
-            break_wrapped_phase=True,
-            boundary_markers=eq_mask_boundary_markers,
-            provenance_bands=speaker_provenance_bands if "Speaker/Input" in chart_data.phase_series else None,
-            highlight_series=eq_total_highlight,
-            chart_key="phaseeq_phase_chart",
-            series_roles=component_roles,
-            reference_series="Target Response" if fir_preview.output_comparison_required else None,
-        )
 
     detail_options = RESULT_DETAIL_VIEWS if pro_feature_available() else [
         view for view in RESULT_DETAIL_VIEWS if view != "Wavelet"
@@ -22288,7 +22221,7 @@ with live_result_body_window:
         "Detail",
         card_title="Detail view",
         summary=detail_view_summary,
-        default_open=True,
+        default_open=navigation_page not in {"IIR EQ", "FIR EQ"},
     ):
         detail_view = _segmented_setting_widget(
             ui_message('ui.b8b662feb978ff'),

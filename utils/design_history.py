@@ -133,7 +133,7 @@ def _prepare(value, assets, inputs, path=""):
 VIEW_KEYS = {"active_page", "navigation_page", "auto_update", "graph_max_points", "graph_mode",
              "gain_y_min_db", "gain_y_max_db", "phase_gain_mask", "result_detail_view",
              "card_open_state", "auto_iir_last_diagnostics", "target_task", "input_edit_mode",
-             "fir_eq_task", "iir_eq_view", "phase_edit_group", "gain_edit_group"}
+             "fir_eq_task", "fir_eq_catalog_tab", "target_eq_catalog_tab", "iir_eq_view", "phase_edit_group", "gain_edit_group"}
 
 
 def _view_key(key):

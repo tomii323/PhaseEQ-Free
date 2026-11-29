@@ -381,6 +381,8 @@ PROFILE_SCALAR_KEYS = (
     "phase_edit_group",
     "fir_eq_view",
     "fir_eq_task",
+    "fir_eq_catalog_tab",
+    "target_eq_catalog_tab",
     "linear_fir_profile",
     "current_project_id",
     "project_name",
