@@ -9473,7 +9473,7 @@ def _render_rew_iir_import(nyquist: float, sample_rate: int) -> None:
             st.rerun()
 
 
-from ui.eq_editor_fragment import eq_editor_fragment
+from ui.eq_editor_fragment import eq_editor_fragment, local_editor_tabs
 
 
 @eq_editor_fragment('iir')
@@ -9489,10 +9489,9 @@ def _render_iir_editor(nyquist: float, sample_rate: int, *, view: str = 'Gain') 
         st.session_state[tab_key] = 'HP / LP / AP'
     if tab_key not in st.session_state and st.session_state.get('iir_eq_view') == 'Phase':
         st.session_state[tab_key] = 'HP / LP / AP'
-    tabs = st.tabs([label for label, _, _ in groups], key=tab_key, on_change='rerun')
+    tabs = local_editor_tabs([label for label, _, _ in groups], key=tab_key,
+                             default=st.session_state.get(tab_key))
     for tab, (label, kinds, add_kind) in zip(tabs, groups):
-        if not tab.open:
-            continue
         with tab:
             if label == 'HP / LP / AP':
                 from utils import iir_eq_catalog as catalog

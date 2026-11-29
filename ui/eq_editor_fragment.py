@@ -6,10 +6,22 @@ import json
 import streamlit as st
 
 
+def local_editor_tabs(labels, *, key, default=None):
+    """Pre-render lightweight editors so navigation never queues behind a plot.
+
+    Native browser tabs keep hidden editors mounted, including uncommitted cells
+    and accepted cumulative edits. Do not put numerical design in these panels.
+    Selection stays in the browser; this helper creates no domain state.
+    """
+    return st.tabs(labels, key=key, default=default if default in labels else labels[0],
+                   on_change='ignore')
+
+
 def eq_editor_fragment(name):
     """Reuse the existing renderer/collector without skipping numerical edits.
 
-    Tab switches run only the fragment. Changes made by its callbacks are
+    Local tabs switch in the browser. Other editor events run the fragment.
+    Changes made by its callbacks are
     detected after collection, outside the callback where app rerun is valid.
     The new signature is recorded before rerun so the next app pass settles.
     """
