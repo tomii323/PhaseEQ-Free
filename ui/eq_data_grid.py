@@ -2,27 +2,32 @@
 from __future__ import annotations
 
 import math
+from hashlib import sha256
 
 import streamlit as st
 
 from utils.eq_table_model import display_decimals
 
 
-_GRID = st.components.v2.component(
-    'phaseeq_eq_data_grid',
+def _declare_grid(*, html, css, js):
+    # A live source update must not overwrite a different definition by name.
+    revision = sha256('\0'.join((html, css, js)).encode('utf-8')).hexdigest()
+    return st.components.v2.component(f'phaseeq_eq_data_grid_{revision}', html=html, css=css, js=js)
+
+
+_GRID = _declare_grid(
     html='<div id="eq-grid"></div>',
     css='''
     * {box-sizing:border-box}
     .scroll {overflow:auto;max-height:330px;border:1px solid var(--st-border-color,#7775);border-radius:5px}
     table {border-collapse:collapse;width:100%;font:14px var(--st-font,sans-serif);color:var(--st-text-color);white-space:nowrap}
-    th {position:sticky;top:0;z-index:1;background:var(--st-secondary-background-color)}
+    th {position:sticky;top:0;z-index:1;background:var(--st-secondary-background-color);white-space:normal;word-break:keep-all}
     th,td {border-bottom:1px solid var(--st-border-color,#7775);padding:3px 5px;height:35px;text-align:center;vertical-align:middle}
     th button {font:inherit;color:inherit;background:none;border:0;padding:4px;cursor:pointer;text-align:center;width:100%}
     th.number button {text-align:right;padding-right:1em}
     td input:not([type=checkbox]),td select {font:inherit;color:inherit;background:var(--st-background-color);border:1px solid transparent;border-radius:3px;width:100%;min-width:72px;padding:5px 4px;text-align:center}
     td input[type=number] {text-align:right;min-width:85px;padding-right:1em}
-    td select {min-width:125px;text-align-last:center}
-    td[data-field="_kind"] select {min-width:175px}
+    td select {width:auto;min-width:100%;text-align-last:center}
     td input:focus,td select:focus {outline:2px solid var(--st-primary-color);outline-offset:-1px}
     td input[type=checkbox] {accent-color:var(--st-primary-color);margin:0 8px}
     .unused {color:var(--st-text-color);opacity:.6;display:block;padding:5px}
@@ -38,11 +43,11 @@ _GRID = st.components.v2.component(
     js='''
     export default function({data, parentElement, setStateValue}) {
       const root = parentElement.querySelector('#eq-grid');
-      const signature = JSON.stringify(data);
+      const signature = JSON.stringify({...data, initial_edits:undefined});
       if (root._signature === signature) return;
       root._signature = signature;
       const rows = data.rows, columns = data.columns;
-      const pending = {};
+      const pending = JSON.parse(JSON.stringify(data.initial_edits ?? {}));
       const sent = new Map();
       let sort = null, direction = 1;
       const commit = (row, field, value) => {
@@ -188,7 +193,10 @@ def data_editor(frame, *, key, column_config, disabled, on_change, args, cell_co
             'decimals': display_decimals(name),
             'required': config.get('required', False),
             'disabled': name in disabled_fields or config.get('disabled', False)})
+    # Preserve cumulative edits when updated assets replace the component instance.
+    initial_edits = st.session_state.get(key, {}).get('edited_rows', {})
     return _GRID(data={'rows': records, 'columns': columns, 'cells': cell_config,
+                      'initial_edits': initial_edits,
                       'disabled': disabled is True,
-                      'label': 'EQ'}, key=key, default={'edited_rows': {}},
+                      'label': 'EQ'}, key=key, default={'edited_rows': initial_edits},
                  on_edited_rows_change=lambda: on_change(*args), width='stretch', height='content')
