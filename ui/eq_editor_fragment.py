@@ -6,15 +6,17 @@ import json
 import streamlit as st
 
 
-def local_editor_tabs(labels, *, key, default=None):
+def local_editor_tabs(labels, *, key, default=None, on_change='ignore'):
     """Pre-render lightweight editors so navigation never queues behind a plot.
 
     Native browser tabs keep hidden editors mounted, including uncommitted cells
     and accepted cumulative edits. Do not put numerical design in these panels.
-    Selection stays in the browser; this helper creates no domain state.
+    Optional callbacks still notify owners of stage/quantity changes. Displaying
+    a prepared panel does not wait for those notifications. This helper creates
+    no domain state.
     """
     return st.tabs(labels, key=key, default=default if default in labels else labels[0],
-                   on_change='ignore')
+                   on_change=on_change)
 
 
 def eq_editor_fragment(name):

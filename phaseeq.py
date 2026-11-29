@@ -7704,10 +7704,8 @@ def _target_catalog_tab_changed():
 def _render_target_eq_editor(nyquist):
     from utils import target_eq_catalog as catalog
     _sync_plain_option_widget('target_eq_catalog_tab', list(catalog.TABS), 'PEQ / Shelf', canonical_wins=True)
-    tabs = st.tabs(list(catalog.TABS), key='target_eq_catalog_tab_widget', on_change=_target_catalog_tab_changed)
+    tabs = local_editor_tabs(list(catalog.TABS), key='target_eq_catalog_tab_widget', on_change=_target_catalog_tab_changed)
     for tab, label in zip(tabs, catalog.TABS):
-        if not tab.open:
-            continue
         with tab:
             kinds = catalog.TABS[label]
             rows, defaults = _catalog_rows(kind.prefix for kind in kinds)
@@ -7727,7 +7725,7 @@ def _fir_catalog_tab_changed():
 
 
 def _render_fir_eq_overview(nyquist: float) -> None:
-    """Render four lazy tabs over existing FIR registry owners."""
+    """Prepare four editing panels; preserve existing stage/quantity callbacks."""
     from functools import partial
     from ui.fir_eq_catalog_editor import render_catalog
     from utils.fir_eq_catalog import TABS, kind_for, tab_for_task
@@ -7737,10 +7735,8 @@ def _render_fir_eq_overview(nyquist: float) -> None:
         st.session_state['fir_eq_catalog_tab'] = tab_for_task(selected)
         st.session_state['fir_eq_catalog_tab_widget'] = st.session_state['fir_eq_catalog_tab']
     _sync_plain_option_widget('fir_eq_catalog_tab', list(TABS), 'PEQ / Shelf', canonical_wins=True)
-    tabs = st.tabs(list(TABS), key='fir_eq_catalog_tab_widget', on_change=_fir_catalog_tab_changed)
+    tabs = local_editor_tabs(list(TABS), key='fir_eq_catalog_tab_widget', on_change=_fir_catalog_tab_changed)
     for tab, label in zip(tabs, TABS):
-        if not tab.open:
-            continue
         with tab:
             kinds = TABS[label]
             prefixes = tuple(dict.fromkeys(kind.prefix for kind in kinds))
