@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.20**
+リリースバージョン: **v2.0.21**
 
 文書更新日: **2026-11-29**
 
@@ -12,7 +12,7 @@ PhaseEQはスピーカーの測定応答から、目標特性、IIR／FIR補正�
 
 **PhaseEQ Free／Proの初版は v2.0.0 です。** Freeは [PhaseEQ-Free](https://github.com/tomii323/PhaseEQ-Free/releases) で公開しています。分離前の旧版は v1.21.13 で更新を終了し、[PhaseEQ-publicの旧版履歴](https://github.com/tomii323/PhaseEQ-public/releases)に残しています。
 
-FreeとProは、IIR自動EQ、手動FIR EQ、通常のFIR設計・書き出し、出力Auto Gainを共通で利用できます。**Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、Reverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeのMultiwayはMono／StereoのFullrange、Fullrange+SUB、2Wayに対応します。
+FreeとProは、IIR自動EQ、手動FIR EQ、通常のFIR設計・書き出し、出力Auto Gainを共通で利用できます。**Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、帯域分割タブのReverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeのMultiwayはMono／StereoのFullrange、Fullrange+SUB、2Wayに対応します。
 
 保存済みデータの引き継ぎと更新は[インストールガイド](docs/distribution/installation.md#edition-migration)を参照してください。同梱PDFには分離前の画面例があるため、版による操作の違いは[操作ガイド](docs/distribution/user-guide.md#fir-auto-eq-editions)で確認してください。
 
@@ -40,14 +40,14 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 
 | 文書 | 内容 |
 |---|---|
-| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.19_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.19・改訂63） |
+| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.20_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.20・改訂64） |
 | [マルチウェイ簡易操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_Multiway_QuickGuide_15p_Dark_JA.pdf) | ダーク画面で設計・補正・合成確認・DSP出力を案内（15ページ） |
 | [操作ガイド](docs/distribution/user-guide.md) | 現在の画面名、操作順、設定条件、グラフの読み方 |
 | [出力ファイル仕様](docs/distribution/output-format.md) | FIR／IIR係数、作業保存、DSP用パッケージ |
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
-| [v2.0.20 更新案内](docs/distribution/release-notes-v2.0.20.md) | マルチウェイ一覧・チャンネル編集移動・連続編集とSystem切替試験の改善 |
+| [v2.0.21 更新案内](docs/distribution/release-notes-v2.0.21.md) | マルチウェイ一覧の画像付きマニュアル改訂64・全64ページと関連文書の整備 |
 | [v2.0.19 更新案内](docs/distribution/release-notes-v2.0.19.md) | 画像付きマニュアルの余白・画像サイズを調整し、全64ページへ更新 |
 | [v2.0.5 更新案内](docs/distribution/release-notes-v2.0.5.md) | C-DSP 8x12（192 kHz）のマルチウェイ専用出力 |
 | [v2.0.2 更新案内](docs/distribution/release-notes-v2.0.2.md) | REW IIR／CamillaDSP対応とマルチウェイ出力修正 |
