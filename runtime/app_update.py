@@ -39,7 +39,6 @@ PRO_MODULE = 'src/phase_fir_designer/_pro_auto_eq.py'
 
 PRO_FILES = (PRO_MODULE,
     'src/composite_engine/display_projection/reverse_null.py',
-    'src/composite_engine/reverse_null/__init__.py',
     'ui/multiway_reverse_null.py',
     'ui/wavelet_view.py',
     'src/composite_engine/wavelet/view.py',
