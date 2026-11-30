@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ui.numeric_input import number_input as precision_number_input
 from utils.ui_localization import ui_message, display_text, localized_formatter, display_notice, current_language
 
 from utils.exchange_retry import record_failure, record_success, retry_ready, reset_retries
@@ -22,7 +23,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 from ui.multiway_channel_editor import channel_field
-from ui.speaker_input_status import alignment_input_notice, returned_speaker_status, speaker_source_label
+from ui.speaker_input_status import alignment_input_notice, returned_speaker_status, speaker_source_label, channel_measurement_label
 from utils.list_menu_ui import selectbox as shared_selectbox, radio as shared_radio, segmented_control as shared_segmented_control
 
 from crossover_engine.recipe import METHODS as CROSSOVER_METHODS, from_studio as band_split_from_studio
@@ -210,6 +211,7 @@ def _phaseeq_connection_view(sessions: object) -> _PhaseEQConnectionView:
         incomplete_assignment_count=incomplete_count,
     )
 from composite_engine.multiway_studio.utils.display_rounding import format_for_display
+from utils.display_rounding import format_frequency
 from composite_engine.validation import CompositeValidationError
 from composite_engine.phase_alignment import AllPassSection, allpass_response
 from composite_engine.phase_alignment import (
@@ -416,12 +418,10 @@ def render_shared_iir_crossover_ui(
     _prefix = f"composite_studio_{mode_key}"
     polarity_key = f"{_prefix}_lr2_auto_polarity"
     st.session_state.setdefault(polarity_key, bool(initial_lr2_auto_polarity))
-    location = (
-        st.container(border=True)
-        if render_methods else
-        st.expander(ui_message('ui.2b6ef034f57451'), expanded=False)
-    )
-    with location:
+    st.session_state[polarity_key] = bool(st.session_state[polarity_key])
+    if not render_methods:
+        return st.container()
+    with st.container(border=True):
         if render_methods:
             st.markdown(ui_message('ui.d23a182d5bd1e6'))
         st.toggle(
@@ -449,7 +449,7 @@ def render_shared_iir_crossover_ui(
                 lp = float(common_fc) * 2.0 ** (float(overlap) / 2.0)
                 hp = float(common_fc) * 2.0 ** (-float(overlap) / 2.0)
                 if method != "Through":
-                    st.caption(ui_message('ui.25adf695ed2f1c', p0=f'{CROSSOVER_METHOD_LABELS[method]}', p1=f'{float(common_fc):,.1f}', p2=f'{lp:,.1f}', p3=f'{hp:,.1f}'))
+                    st.caption(ui_message('ui.25adf695ed2f1c', p0=f'{CROSSOVER_METHOD_LABELS[method]}', p1=f'{format_frequency(float(common_fc))}', p2=format_frequency(lp), p3=format_frequency(hp)))
     # The realized responses needed by the analyzer are built later in the
     # Streamlit run. Keep the previous controls mounted until their replacement
     # arrives: st.empty() collapses this area on every rerun and scrolls the
@@ -466,6 +466,7 @@ def render_crossover_method_control(
     on_method_change: Callable[[], None] | None = None,
     on_acoustic_target_change: Callable[[], None] | None = None,
     fir_enabled: bool = True,
+    render_primary: bool = True,
 ) -> str:
     """Render the primary method selector inside one boundary design block."""
     method_key = method_state_key(mode_key, index)
@@ -491,12 +492,12 @@ def render_crossover_method_control(
     st.session_state[method_key] = convert_studio_methods(
         [st.session_state[method_key]], fir_enabled=fir_enabled,
     )[0]
-    method = shared_segmented_control(
+    method = (shared_segmented_control(
         ui_message('ui.b47dba7d9b82bd', p0=f'{label}'), methods,
         format_func=localized_formatter(lambda value: CROSSOVER_METHOD_LABELS[value]),
         key=method_key, width="stretch", required=True, on_change=_on_change,
         help=method_selector_help(methods, current_language()),
-    ) or "Kaiser FIR"
+    ) or "Kaiser FIR") if render_primary else st.session_state[method_key]
     if method == "NTM4":
         from .processing.crossover_controls import lobe_state_key
         from ui.ntm4_controls import render_lobe_height
@@ -514,11 +515,13 @@ def render_crossover_method_control(
         st.session_state[target_key] = bool(initial_targets[index]) if index < len(initial_targets) else target_allowed
     if not target_allowed:
         st.session_state[target_key] = False
-    st.checkbox(ui_message('ui.6af081827d6a12', p0=f'{label}'), key=target_key, disabled=not target_allowed,
-                on_change=on_acoustic_target_change or on_method_change,
-                help=(
-                    ui_message('ui.8abe5699daf84b')
-                ))
+    st.session_state[target_key] = bool(st.session_state[target_key])
+    if render_primary:
+        st.checkbox(ui_message('ui.6af081827d6a12', p0=f'{label}'), key=target_key, disabled=not target_allowed,
+                    on_change=on_acoustic_target_change or on_method_change,
+                    help=(
+                        ui_message('ui.8abe5699daf84b')
+                    ))
     if method == "Kaiser FIR":
         from ui.crossover_help import render_kaiser_usage_guide
         render_kaiser_usage_guide()
@@ -534,13 +537,8 @@ def render_crossover_method_control(
 
 
 def _boundary_overlap_from_state(mode_key: str, index: int) -> float:
-    legacy_keys = {
-        "2Way": ("kaiser_overlap_oct",),
-        "3Way": ("kaiser_overlap_low_mid_oct", "kaiser_overlap_mid_high_oct"),
-        "3Way+SUB": ("kaiser_overlap_sub_low_oct", "kaiser_overlap_low_mid_oct", "kaiser_overlap_mid_high_oct"),
-    }
-    key = legacy_keys.get(str(mode_key), ())[index] if str(mode_key) in legacy_keys else f"boundary_overlap_{mode_key}_{index}"
-    return float(st.session_state.get(key, 0.0))
+    from .processing.channel_adjustments import overlap_state_key
+    return float(st.session_state.get(overlap_state_key(mode_key, index), 0.0))
 
 
 def _shared_iir_configs(
@@ -1924,6 +1922,9 @@ def render_composite_sidebar(
     resume_upload: object | None = None,
     resume_feedback: object | None = None,
     assignment_controls_host: object | None = None,
+    channel_matrix_host: object | None = None,
+    channel_adjustment_host: object | None = None,
+    on_boundary_change: Callable[[], None] | None = None,
 ) -> None:
     """Append PhaseEQ-owned transport controls without replacing Studio controls."""
     st.session_state['_multiway_channel_snapshot_ready'] = False
@@ -1968,7 +1969,7 @@ def render_composite_sidebar(
             fallback_lobes=mode_settings.get("boundary_lobe_heights_db", ()),
         )
         structural_sections = alignment_structure.automatic_sections(
-            st.session_state.get("settings", {}), MODE_WAYS[mode_key], crossover_frequencies_hz,
+            {**st.session_state.get("settings", {}), "phase_alignment_auto_structure": True}, MODE_WAYS[mode_key], crossover_frequencies_hz,
             boundary_controls.methods,
             lobe_heights_db=boundary_controls.lobe_heights_db,
             acoustic_targets=boundary_controls.acoustic_targets,
@@ -2038,6 +2039,7 @@ def render_composite_sidebar(
         for band in reversed(bands):
             groups = ("Main",) if not stereo else (("Sub",) if band == "SUB" and shared_sub else ("Left", "Right"))
             channel_specs.extend((band, group) for group in groups)
+        matrix_specs = []
         for band, default_group in channel_specs:
             prefix = _channel_state_prefix(band, default_group, stereo=stereo)
             default_name = band if not stereo else f"{default_group} {band}"
@@ -2047,12 +2049,37 @@ def render_composite_sidebar(
             st.session_state.setdefault(f"{prefix}_polarity", "Normal (+)")
             st.session_state.setdefault(f"{prefix}_delay", 0.0)
             st.session_state.setdefault(f"{prefix}_auto_alignment_delay", 0.0)
-            alignment_structure.refresh_automatic_channel(
-                st.session_state, prefix,
+            alignment_structure.refresh_structural_channel(
+                st.session_state, mode_key, prefix,
                 structural_sections[band] if structural_sections is not None else None,
             )
             st.session_state.setdefault(f"{prefix}_enabled", True)
             st.session_state.setdefault(f"{prefix}_speaker_package_id", "")
+            name = str(st.session_state[f'{prefix}_name'])
+            label = f'{default_group}\n{band}' if stereo and name == default_name else name
+            matrix_specs.append((band, prefix, label))
+        if channel_matrix_host is not None:
+            from ui.multiway_channel_matrix import render_channel_matrix
+
+            def _matrix_boundary_changed():
+                _clear_applied_phase_alignment()
+                if on_boundary_change is not None:
+                    on_boundary_change()
+
+            for host, section in ((channel_matrix_host, 'boundaries'),):
+                if host is None:
+                    continue
+                with host:
+                    render_channel_matrix(
+                        matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
+                        controls=boundary_controls, sample_rate=sample_rate_hz,
+                        fir_enabled=bool(mode_settings.get('fir_output_enabled', True)),
+                        on_boundary_change=_matrix_boundary_changed, section=section,
+                        on_adjustment_change=on_boundary_change, structural_sections=structural_sections,
+                    )
+        for band, default_group in channel_specs:
+            prefix = _channel_state_prefix(band, default_group, stereo=stereo)
+            default_name = band if not stereo else f"{default_group} {band}"
             missing_package_id = (
                 str(st.session_state[f"{prefix}_speaker_package_id"]).strip()
                 if st.session_state[f"{prefix}_speaker_package_id"] not in package_options
@@ -2063,7 +2090,9 @@ def render_composite_sidebar(
             with st.expander(ui_message('ui.ab230f2e6e2c40', p0=f'{default_name}'), expanded=False):
                 if missing_package_id:
                     st.warning(ui_message('ui.a57c26aeed4f75', p0=f'{missing_package_id}'))
-                enabled = channel_field(st.checkbox, ui_message('ui.d0941e1ca405c3'), key=f"{prefix}_enabled")
+                enabled = bool(st.session_state[f"{prefix}_enabled"])
+                if channel_matrix_host is None:
+                    enabled = channel_field(st.checkbox, ui_message('ui.d0941e1ca405c3'), key=f"{prefix}_enabled")
                 name = channel_field(st.text_input, ui_message('ui.ce4683e7013a18'), key=f"{prefix}_name")
                 group = channel_field(st.text_input, ui_message('ui.aa513354c66d58'), key=f"{prefix}_group")
                 from ui.multiway_dc_gain import render_channel_dc_gain
@@ -2072,15 +2101,17 @@ def render_composite_sidebar(
                 )
                 speaker_package_id = str(st.session_state.get(f"{prefix}_speaker_package_id", ""))
                 measurement_source_slots.append(st.empty())
-                gain_db = channel_field(st.number_input,
-                    ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain",
-                )
-                polarity = channel_field(shared_selectbox,
-                    ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
-                format_func=localized_formatter(str))
-                delay = channel_field(st.number_input,
-                    ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay",
-                )
+                gain_db = st.session_state[f"{prefix}_gain"]
+                polarity = st.session_state[f"{prefix}_polarity"]
+                delay = st.session_state[f"{prefix}_delay"]
+                if channel_matrix_host is None:
+                    gain_db = channel_field(precision_number_input,
+                        ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain")
+                    polarity = channel_field(shared_selectbox,
+                        ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
+                        format_func=localized_formatter(str))
+                    delay = channel_field(precision_number_input,
+                        ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay")
                 speaker_response = None
                 iir_response = st.file_uploader(
                     ui_message('ui.20d4212f64ac83'), type=["wav", "frd", "csv", "txt"],
@@ -2097,7 +2128,7 @@ def render_composite_sidebar(
                 )
                 resolved_iir = common_iir_configs[band]
                 st.caption(
-                    ui_message('ui.c8c3b5ba41f77d', p0=f"{('LR' + str(resolved_iir.order) if resolved_iir.enabled else 'OFF')}", p1=f'{resolved_iir.highpass_hz:,.1f}', p2=f'{resolved_iir.lowpass_hz:,.1f}')
+                    ui_message('ui.c8c3b5ba41f77d', p0=f"{('LR' + str(resolved_iir.order) if resolved_iir.enabled else 'OFF')}", p1=f'{format_frequency(resolved_iir.highpass_hz)}', p2=f'{format_frequency(resolved_iir.lowpass_hz)}')
                 )
             package_record = package_by_id.get(str(speaker_package_id))
             if package_record is not None:
@@ -2155,7 +2186,7 @@ def render_composite_sidebar(
         st.session_state.setdefault("composite_studio_extra_count", 0)
         count_column, add_column, remove_column = st.columns([1.5, 1, 1])
         with count_column:
-            extra_count = channel_field(st.number_input,
+            extra_count = channel_field(precision_number_input,
                 ui_message('ui.cbecd3ed842460'), min_value=0, max_value=32, step=1,
                 key="composite_studio_extra_count",
             )
@@ -2189,13 +2220,13 @@ def render_composite_sidebar(
                 name = channel_field(st.text_input, ui_message('ui.ce4683e7013a18'), key=f"{prefix}_name")
                 way = channel_field(st.text_input, ui_message('ui.bea4d7970552bd'), key=f"{prefix}_way")
                 group = channel_field(st.text_input, ui_message('ui.aa513354c66d58'), key=f"{prefix}_group")
-                gain_db = channel_field(st.number_input,
+                gain_db = channel_field(precision_number_input,
                     ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain",
                 )
                 polarity = channel_field(shared_selectbox,
                     ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
                 format_func=localized_formatter(str))
-                delay = channel_field(st.number_input,
+                delay = channel_field(precision_number_input,
                     ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay",
                 )
                 upload = st.file_uploader(
@@ -2551,6 +2582,25 @@ def render_composite_sidebar(
             )
         assignment_rows = _phaseeq_assignment_rows(channel_rows)
         assignment_options = list(assignment_rows)
+        if channel_adjustment_host is not None:
+            from ui.multiway_channel_matrix import render_channel_matrix
+            with channel_adjustment_host:
+                render_channel_matrix(
+                    matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
+                    controls=boundary_controls, sample_rate=sample_rate_hz,
+                    fir_enabled=bool(mode_settings.get('fir_output_enabled', True)),
+                    on_boundary_change=_matrix_boundary_changed, section='levels',
+                    on_adjustment_change=on_boundary_change, structural_sections=structural_sections,
+                    navigation_channels={row['_state_prefix']: dict(channel_id=str(row['channel_id']),
+                                                                   enabled=str(row['channel_id']) in assignment_rows,
+                                                                   measurement=channel_measurement_label(row),
+                                                                   fir_enabled=int((band_tap_lengths or {}).get(str(row['way']), 0)) > 0)
+                                         for row in channel_rows
+                                         if row.get('_state_prefix')},
+                )
+        editor_send = st.session_state.pop('_multiway_editor_send', None)
+        if editor_send and editor_send[0] != st.session_state.get('_multiway_channel_editor_owner'):
+            editor_send = None
         from ui.studio_stereo_link import render_studio_link
         try:
             render_studio_link(st.session_state, _exchange_root(),
@@ -2636,13 +2686,15 @@ def render_composite_sidebar(
                 ui_message('ui.6ace5aa46d1bfc') + ", ".join(mismatched_names)
                 + ui_message('ui.f2a940931e1d3e')
             )
-        if send_all_assignments:
+        if send_all_assignments or editor_send:
             completed_names = []
             try:
-                from composite_engine.adapter.control import validate_phaseeq_assignment_request
+                from composite_engine.adapter.control import validate_phaseeq_assignment_request, phaseeq_assignment_signature
                 prepared_requests = []
                 exchange_root = _exchange_root()
                 for assignment_channel_id, assignment_row in assignment_rows.items():
+                    if editor_send and assignment_channel_id != editor_send[1]:
+                        continue
                     assignment_band = str(assignment_row["way"])
                     assignment_taps = int((band_tap_lengths or {}).get(assignment_band, 0))
                     assignment_hpf_hz, assignment_lpf_hz = _way_band_limits(
@@ -2742,6 +2794,14 @@ def render_composite_sidebar(
                 for request in prepared_requests:
                     validate_phaseeq_assignment_request(request)
                 for request in prepared_requests:
+                    if editor_send and not st.session_state.get('_history_pending_phaseeq', {}).get(request.channel_id):
+                        from utils.composite_exchange import read_composite_assignment
+                        previous_id = latest_phaseeq_assignment_id(exchange_root, channel_id=request.channel_id)
+                        previous = read_composite_assignment(exchange_root, previous_id, require_current=True) if previous_id else None
+                        if previous is not None and previous.assignment_signature == phaseeq_assignment_signature(request):
+                            assignment_rows[request.channel_id]['latest_assignment_id'] = previous.assignment_id
+                            completed_names.append(f'{request.group} / {request.channel_name}')
+                            continue
                     assignment_path = write_phaseeq_assignment(exchange_root, request)
                     pending_history = st.session_state.get("_history_pending_phaseeq", {})
                     restored_payload = pending_history.get(request.channel_id)
@@ -2764,6 +2824,20 @@ def render_composite_sidebar(
                 st.error(ui_message('ui.c7d231c08217f3', p0=f'{exc}') + (", ".join(completed_names) or "なし"))
             else:
                 st.success(ui_message('ui.865a95d452cb84', p0=f'{len(completed_names)}'))
+                if editor_send and completed_names:
+                    from utils.phaseeq_editor_navigation import request_editor, editor_url
+                    channel_id, page = editor_send[1:]
+                    assignment_id = assignment_rows[channel_id]['latest_assignment_id']
+                    try:
+                        navigation = request_editor(exchange_root, assignment_id, channel_id, page)
+                    except (OSError, ValueError) as exc:
+                        st.error(display_text('設定は送信しましたが、画面を切り替えられませんでした：') + str(exc))
+                    else:
+                        if navigation:
+                            st.info(display_text('PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。'))
+                        else:
+                            st.link_button(display_text('送信したWayをPhaseEQで開く'), editor_url(
+                                os.environ.get('PHASEEQ_URL', 'http://localhost:8501'), assignment_id, channel_id, page))
 
         _render_studio_history(channel_rows)
 
@@ -3464,11 +3538,11 @@ def _render_phase_alignment_controls(
                                 "DSP追加Delay [samples]": item.dsp_delay_samples,
                                 "All-pass": " / ".join(
                                     (
-                                        f"{format_for_display(section.frequency_hz, 1)} Hz, 1st"
+                                        f"{format_frequency(section.frequency_hz)} Hz, 1st"
                                         f"{' + 180°' if section.polarity == -1 else ''}"
                                         if section.order == 1
                                         else (
-                                            f"{format_for_display(section.frequency_hz, 1)} Hz, "
+                                            f"{format_frequency(section.frequency_hz)} Hz, "
                                             f"Q {format_for_display(section.q, 2)}"
                                         )
                                     )
@@ -3482,8 +3556,8 @@ def _render_phase_alignment_controls(
                                 "Boundary": f"{item.lower} / {item.upper}",
                                 "Fc [Hz]": item.crossover_hz,
                                 "解析範囲 [Hz]": (
-                                    f"{format_for_display(item.analysis_low_hz, 1)}–"
-                                    f"{format_for_display(item.analysis_high_hz, 1)}"
+                                    f"{format_frequency(item.analysis_low_hz)}–"
+                                    f"{format_frequency(item.analysis_high_hz)}"
                                 ),
                                 "Lower傾斜 [ms]": item.lower_phase_slope_ms,
                                 "Upper傾斜 [ms]": item.upper_phase_slope_ms,
@@ -3533,8 +3607,8 @@ def _render_phase_alignment_controls(
                 "Boundary": f"{item.lower} / {item.upper}",
                 "Fc [Hz]": item.crossover_hz,
                 "解析範囲 [Hz]": (
-                    f"{format_for_display(item.analysis_low_hz, 1)}–"
-                    f"{format_for_display(item.analysis_high_hz, 1)}"
+                    f"{format_frequency(item.analysis_low_hz)}–"
+                    f"{format_frequency(item.analysis_high_hz)}"
                 ),
                 "Lower傾斜 [ms]": item.lower_phase_slope_ms,
                 "Upper傾斜 [ms]": item.upper_phase_slope_ms,
@@ -3581,11 +3655,11 @@ def _render_phase_alignment_controls(
                 "DSP追加Delay [samples]": item.dsp_delay_samples,
                 "All-pass": " / ".join(
                     (
-                        f"{format_for_display(section.frequency_hz, 1)} Hz, 1st"
+                        f"{format_frequency(section.frequency_hz)} Hz, 1st"
                         f"{' + 180°' if section.polarity == -1 else ''}"
                         if section.order == 1
                         else (
-                            f"{format_for_display(section.frequency_hz, 1)} Hz, "
+                            f"{format_frequency(section.frequency_hz)} Hz, "
                             f"Q {format_for_display(section.q, 2)}"
                         )
                     )
@@ -3779,6 +3853,7 @@ def _render_alignment_target_control(mode):
     st.checkbox(display_text("位相構造補償を自動適用"), key=automatic_key,
                 on_change=automatic_changed,
                 help=structural_phase_labels(current_language())['tooltip'])
+    st.caption(display_text('一括変更するとAPの個別指定を解除します。チャンネル別のON/OFFは帯域分割一覧で設定します。'))
     render_structural_phase_guide()
     selected = bool(settings.get(mode, {}).get("phase_alignment_acoustic_target", False))
     key = f"composite_alignment_target_{mode}"
@@ -3821,7 +3896,8 @@ def _render_system_phase_alignment_controls(
             st.warning(ui_message('ui.360d62475abddc'))
             return
         rows, branches, responses, frequency, sample_rate = context
-        automatic_structure = bool(settings.get("phase_alignment_auto_structure", False))
+        from .processing.channel_adjustments import structural_enabled
+        automatic_structure = any(structural_enabled(settings, mode, _alignment_state_prefix(row)) for row in rows)
         mode_settings = settings.get(mode, {}) if isinstance(settings, dict) else {}
         crossovers = tuple(float(value) for value in mode_settings.get("cross_freqs", ()))
         if len(crossovers) != len(ways) - 1:
@@ -3958,7 +4034,7 @@ def _render_system_phase_alignment_controls(
                     )
                     distance_key = f"composite_alignment_external_distance_{channel_id}"
                     st.session_state.setdefault(distance_key, initial_distance * 1_000.0)
-                    distance_mm = st.number_input(
+                    distance_mm = precision_number_input(
                         ui_message('ui.5a4d26afc1e1a2', p0=f"{row.get('name', row.get('way', 'Channel'))}"),
                         min_value=0.0, step=1.0, format="%.1f", key=distance_key,
                     )
@@ -4192,7 +4268,7 @@ def _render_system_phase_alignment_controls(
                                 _alignment_timing_source_label(applied.timing_source)
                             ),
                             "All-pass": " / ".join(
-                                f"{format_for_display(section.frequency_hz, 1)} Hz"
+                                f"{format_frequency(section.frequency_hz)} Hz"
                                 for section in item.allpass_sections
                             ) or "未使用",
                         }

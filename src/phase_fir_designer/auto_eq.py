@@ -14,13 +14,14 @@ from octave_boundary_smoothing import (
 )
 
 from .config import AutoEQSection
+from utils.display_rounding import format_frequency
 
 
 def auto_eq_range_label(f_min: float, f_max: float, *, nyquist_label: str = "Nyq") -> str:
     start = float(f_min)
     end = float(f_max)
-    end_text = nyquist_label if end == 0.0 else f"{end:.0f}"
-    return f"{start:.0f}-{end_text} Hz"
+    end_text = nyquist_label if end == 0.0 else format_frequency(end)
+    return f"{format_frequency(start)}-{end_text} Hz"
 
 
 def auto_eq_card_title(

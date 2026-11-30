@@ -115,6 +115,12 @@ def validate_phaseeq_assignment_request(request: PhaseEQAssignmentRequest) -> No
             raise ValueError("Assignment Target provenance is incomplete")
 
 
+def phaseeq_assignment_signature(request: PhaseEQAssignmentRequest) -> str:
+    payload = {key: value for key, value in asdict(request).items() if key != 'assignment_signature'}
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                    separators=(',', ':'), default=str).encode('utf-8')).hexdigest()
+
+
 @locked_exchange
 def write_phaseeq_assignment(
     exchange_root: str | Path,
@@ -129,16 +135,7 @@ def write_phaseeq_assignment(
     assignment_id = uuid.uuid4().hex
     created_at = _utc_now()
     request_payload = asdict(request)
-    signature_payload = {
-        key: value for key, value in request_payload.items()
-        if key != "assignment_signature"
-    }
-    calculated_signature = hashlib.sha256(
-        json.dumps(
-            signature_payload, ensure_ascii=False, sort_keys=True,
-            separators=(",", ":"), default=str,
-        ).encode("utf-8")
-    ).hexdigest()
+    calculated_signature = phaseeq_assignment_signature(request)
     if request.assignment_signature and request.assignment_signature != calculated_signature:
         raise ValueError("Assignment signature mismatch")
     assignment_signature = request.assignment_signature or calculated_signature

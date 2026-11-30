@@ -37,6 +37,8 @@ UI_COMMANDS = frozenset({
 
 
 def _ui_call(node):
+    if isinstance(node.func, ast.Name) and node.func.id == 'precision_number_input':
+        return 'number_input'
     if isinstance(node.func, ast.Attribute) and node.func.attr in UI_COMMANDS:
         return node.func.attr
     if isinstance(node.func, ast.Name) and node.func.id.startswith(

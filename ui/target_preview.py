@@ -34,7 +34,7 @@ def render_target_preview(definition, sample_rate, *, key):
             strokeDash=style.vega_dash, opacity=style.opacity).encode(
             x=alt.X("frequency_hz:Q", title=ui_message('ui.f11c5c8bac5aeb'), scale=alt.Scale(type="log")),
             y=alt.Y("value:Q", title=unit, scale=alt.Scale(zero=False)),
-            tooltip=[alt.Tooltip("frequency_hz:Q", title=ui_message('ui.f11c5c8bac5aeb'), format=".1f"), alt.Tooltip("value:Q", title=unit, format=".2f")],
+            tooltip=[alt.Tooltip("frequency_hz:Q", title=ui_message('ui.f11c5c8bac5aeb'), format=".0f"), alt.Tooltip("value:Q", title=unit, format=".2f")],
         ).properties(height=210)
         st.altair_chart(chart, width="stretch")
         st.caption(ui_message('ui.f9ec9b586682c8'))

@@ -1,6 +1,7 @@
 """Quiet history controls shared by PhaseEQ and Multiway."""
 from __future__ import annotations
 
+from ui.numeric_input import number_input as precision_number_input
 import streamlit as st
 from utils import design_history as history
 
@@ -17,7 +18,7 @@ def render_settings(path):
         with st.form("design_history_preferences"):
             enabled = st.checkbox(text("自動履歴", "Automatic history"), value=preferences["enabled"])
             interval = st.selectbox(text("保存間隔（分）", "Interval (minutes)"), [5, 10, 15, 30, 60], index=[5, 10, 15, 30, 60].index(preferences["interval_minutes"]))
-            limit = st.number_input(text("対象ごとの自動履歴上限", "Automatic entries per design"), min_value=5, max_value=100, value=preferences["limit"])
+            limit = precision_number_input(text("対象ごとの自動履歴上限", "Automatic entries per design"), min_value=5, max_value=100, value=preferences["limit"])
             st.caption(text("手動保存・保護した履歴は自動整理しません。", "Manual and protected entries are retained."))
             if st.form_submit_button(text("設定を保存", "Save settings")):
                 history.configure(path, enabled=enabled, interval_minutes=interval, limit=limit)

@@ -1,4 +1,5 @@
 """Experimental measured-response builder; explicit generation and acceptance."""
+from ui.numeric_input import number_input as precision_number_input
 import json
 
 import streamlit as st
@@ -37,12 +38,12 @@ def render_room_eq_builder(restore, chart_renderer):
             st.caption(tr('各周波数で上下各20%（最低各1測点）を除外します。本当の位置差まで除く場合があるため、通常の電力平均とも比較してください。'))
         level_match = st.checkbox(tr('共通帯域で全体レベル差を除く'), value=True, key=prefix+'level')
         columns = st.columns(2)
-        level_low = columns[0].number_input(tr('レベル合わせ下限 [Hz]'), 1., 100000., 500., key=prefix+'level_low', disabled=not level_match)
-        level_high = columns[1].number_input(tr('レベル合わせ上限 [Hz]'), 1., 100000., 1500., key=prefix+'level_high', disabled=not level_match)
+        level_low = precision_number_input(tr('レベル合わせ下限 [Hz]'), 1., 100000., 500., format='%.0f', key=prefix+'level_low', disabled=not level_match, container=columns[0])
+        level_high = precision_number_input(tr('レベル合わせ上限 [Hz]'), 1., 100000., 1500., format='%.0f', key=prefix+'level_high', disabled=not level_match, container=columns[1])
         with st.expander(tr('平滑化の詳細'), expanded=False):
             columns = st.columns(2)
-            first = columns[0].number_input(tr('低中域の境界 [Hz]'), 1., 100000., 200., key=prefix+'first')
-            second = columns[1].number_input(tr('中高域の境界 [Hz]'), 1., 100000., 2000., key=prefix+'second')
+            first = precision_number_input(tr('低中域の境界 [Hz]'), 1., 100000., 200., format='%.0f', key=prefix+'first', container=columns[0])
+            second = precision_number_input(tr('中高域の境界 [Hz]'), 1., 100000., 2000., format='%.0f', key=prefix+'second', container=columns[1])
             columns = st.columns(3)
             widths = []
             options = [0., 1/24, 1/12, 1/6, 1/3, .5]
@@ -52,12 +53,12 @@ def render_room_eq_builder(restore, chart_renderer):
                     format_func=lambda value: '0' if value == 0 else f'1/{round(1/value)}', key=prefix+f'width{i}'))
         st.markdown(tr('**3. 補正する帯域と上限を設定する**'))
         columns = st.columns(2)
-        low = columns[0].number_input(tr('補正下限 [Hz]'), 1., 100000., 300., key=prefix+'low')
-        high = columns[1].number_input(tr('補正上限 [Hz]'), 1., 100000., 3000., key=prefix+'high')
+        low = precision_number_input(tr('補正下限 [Hz]'), 1., 100000., 300., format='%.0f', key=prefix+'low', container=columns[0])
+        high = precision_number_input(tr('補正上限 [Hz]'), 1., 100000., 3000., format='%.0f', key=prefix+'high', container=columns[1])
         columns = st.columns(3)
-        boost = columns[0].number_input(tr('最大ブースト [dB]'), 0., 12., 0., .5, key=prefix+'boost')
-        cut = columns[1].number_input(tr('最大カット [dB]'), 0., 24., 6., .5, key=prefix+'cut')
-        guard = columns[2].number_input(tr('測定席の悪化上限 [dB]'), 0., 6., 1., .5, key=prefix+'guard')
+        boost = precision_number_input(tr('最大ブースト [dB]'), 0., 12., 0., .5, key=prefix+'boost', container=columns[0])
+        cut = precision_number_input(tr('最大カット [dB]'), 0., 24., 6., .5, key=prefix+'cut', container=columns[1])
+        guard = precision_number_input(tr('測定席の悪化上限 [dB]'), 0., 6., 1., .5, key=prefix+'guard', container=columns[2])
         st.caption(tr('3帯域は1/3octで滑らかに接続し、補正帯域の端を各1/3octで0dBへ戻します。悪化上限は入力サンプル上の制限で、未測定席や実際のフィルターを保証しません。'))
         settings = dict(correction_band=(low,high), level_band=(level_low,level_high) if level_match else None,
                         average_mode=mode, smoothing='three_band', max_boost_db=boost, max_cut_db=cut,

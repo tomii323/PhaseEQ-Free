@@ -17,7 +17,12 @@ def automatic_sections(settings, ways, crossovers, methods, *, lobe_heights_db=(
 def commit_automatic_mode(state, enabled, prefixes):
     """Release automatic phase stages on disable; keep independent timing intact."""
     settings = dict(state.get('settings', {}))
-    was_enabled = bool(settings.get('phase_alignment_auto_structure', False))
+    from .channel_adjustments import STRUCTURAL_CHANNELS
+    was_enabled = bool(settings.get('phase_alignment_auto_structure', False)) or any(
+        any(conf.get(STRUCTURAL_CHANNELS, {}).values()) for conf in settings.values() if isinstance(conf, dict))
+    # The legacy global action is an explicit batch operation.
+    settings = {key: ({k: v for k, v in value.items() if k != STRUCTURAL_CHANNELS}
+                      if isinstance(value, dict) else value) for key, value in settings.items()}
     settings['phase_alignment_auto_structure'] = bool(enabled)
     if was_enabled and not enabled:
         # ON owns these stages. OFF must release them before rows and output
@@ -46,6 +51,25 @@ def refresh_automatic_channel(state, prefix, sections):
     if state[key] != values:
         state[key] = values
         state['_alignment_refresh_requested'] = True
+
+
+
+def refresh_structural_channel(state, mode, prefix, candidates):
+    from .channel_adjustments import STRUCTURAL_CHANNELS, structural_enabled
+    state.setdefault(f'{prefix}_auto_alignment_allpass', [])
+    settings = state.get('settings', {})
+    enabled = structural_enabled(settings, mode, prefix)
+    explicit = prefix in settings.get(mode, {}).get(STRUCTURAL_CHANNELS, {})
+    if enabled:
+        refresh_automatic_channel(state, prefix, candidates)
+    elif explicit or prefix in state.get(AUTOMATIC_OWNERS_KEY, {}):
+        # Delay and manually fitted AP remain independent of structural ownership.
+        owners = dict(state.get(AUTOMATIC_OWNERS_KEY, {}))
+        old = owners.pop(prefix, None)
+        if old is not None and state.get(f'{prefix}_auto_alignment_allpass') == old:
+            state[f'{prefix}_auto_alignment_allpass'] = []
+            state['_alignment_refresh_requested'] = True
+        state[AUTOMATIC_OWNERS_KEY] = owners
 
 
 def analysis_response(row, response, frequency, sample_rate, *, time_only):

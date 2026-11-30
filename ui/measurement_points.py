@@ -1,4 +1,5 @@
 """Guided point setup and completion UI; acquisition remains in the engine."""
+from ui.numeric_input import number_input as precision_number_input
 from datetime import datetime
 from pathlib import Path
 import sqlite3
@@ -31,7 +32,7 @@ def render_point_setup(config):
         for key, value in defaults.items():
             st.session_state.setdefault(PREFIX+key, previous.get(key, value))
         label = st.text_input(tr('測点名（例：基準1m、客席3m中央）'), key=PREFIX+'label', persist_state='session')
-        distance = st.number_input(tr('測定距離 [m]'), .01, 100., step=.1, key=PREFIX+'distance_m', persist_state='session')
+        distance = precision_number_input(tr('測定距離 [m]'), .01, 100., step=.1, key=PREFIX+'distance_m', persist_state='session')
         directory = st.text_input(tr('保存フォルダー'), key=PREFIX+'directory', persist_state='session')
         st.caption(tr('PhaseEQを実行しているPCのフォルダーです。パスを入力するか、下の一覧で選択します。'))
         with st.expander(tr('フォルダーを選択'), expanded=False):
@@ -55,8 +56,8 @@ def render_point_setup(config):
                             key=kind_key, persist_state='session')
         if kind == 'gated':
             st.caption(tr('IRの最初の反射を確認し、ゲートを設定してください。低域の近接合成は別途行います。'))
-            st.number_input(tr('ゲート開始 [ms]'), -100., 999., step=.1, key=PREFIX+'gate_start_ms', persist_state='session')
-            st.number_input(tr('ゲート終了 [ms]'), -99., 1000., step=.1, key=PREFIX+'gate_end_ms', persist_state='session')
+            precision_number_input(tr('ゲート開始 [ms]'), -100., 999., step=.1, key=PREFIX+'gate_start_ms', persist_state='session')
+            precision_number_input(tr('ゲート終了 [ms]'), -99., 1000., step=.1, key=PREFIX+'gate_end_ms', persist_state='session')
         spec = PointCapture(Path(directory), prefix, label, distance, kind,
                             st.session_state[PREFIX+'gate_start_ms'], st.session_state[PREFIX+'gate_end_ms'])
         config['point_capture'] = dict(enabled=True, directory=directory, prefix=prefix, label=label,

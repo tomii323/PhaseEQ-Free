@@ -1,4 +1,5 @@
 from __future__ import annotations
+from ui.numeric_input import number_input as precision_number_input
 from runtime.matplotlib_cache import configure_matplotlib_cache
 
 configure_matplotlib_cache()
@@ -423,7 +424,7 @@ from utils.storage_paths import (
     migrate_legacy_storage,
     write_text_if_revision,
 )
-from utils.display_rounding import format_for_display, round_for_display
+from utils.display_rounding import format_for_display, round_for_display, format_frequency, FREQUENCY_FIELDS
 from utils.composite_exchange import (
     list_active_phaseeq_sessions,
     assignment_working_session_path,
@@ -2204,7 +2205,7 @@ def _limit_response_to_nyquist_with_message(
     if removed <= 0:
         return limited, None
     source_text = f" ({source_name})" if source_name else ""
-    max_text = f"{max_frequency:.0f} Hz" if max_frequency is not None else "unknown"
+    max_text = f"{format_frequency(max_frequency)} Hz" if max_frequency is not None else "unknown"
     return (
         limited,
         f"{label}{source_text}: 現在のSample rate {sample_rate / 1000:.0f} kHzでは"
@@ -2602,7 +2603,7 @@ def _registry_number_fragment(label: str, widget_args: dict[str, Any]) -> Any:
     render_args = dict(widget_args)
     if "value" in render_args:
         render_args["value"] = st.session_state.pop(widget_key, current_value)
-    value = st.number_input(display_text(label), **render_args)
+    value = precision_number_input(display_text(label), **render_args)
     if st.session_state.get('_numeric_edit_deadline') is not None:
         _flush_numeric_edits()
     return value
@@ -2652,7 +2653,9 @@ def _registry_number_input(
         "on_change": on_change,
         "args": args,
     }
-    if format is not None:
+    if field in FREQUENCY_FIELDS:
+        widget_args['format'] = '%.0f'
+    elif format is not None:
         widget_args["format"] = format
     # Coupled controls retain their full-page callbacks. Independent EQ values
     # commit immediately, but coalesce the expensive graph rerun after typing.
@@ -2668,7 +2671,7 @@ def _registry_number_input(
         # Consume programmatic/coupled edits through the widget default only.
         # Supplying both Session State and value triggers Streamlit's warning.
         widget_args["value"] = st.session_state.pop(widget_key, desired_value)
-        value = st.number_input(display_text(label), **widget_args)
+        value = precision_number_input(display_text(label), **widget_args)
     _update_registry_item_value(list_key, item, field, value)
     return value
 
@@ -6346,13 +6349,13 @@ def _format_eq_frequency_label(prefix: str, idx: int, item: dict[str, Any], spec
         for field in ("fc", "f_start", "f_min"):
             if field in item:
                 try:
-                    return f"{float(item[field]):.0f} Hz"
+                    return f"{format_frequency(item[field])} Hz"
                 except Exception:
                     return str(item[field])
         return ""
     if "fc" in spec["fields"]:
         try:
-            return f"{float(_indexed_group_value(prefix, idx, item, spec, 'fc')):.0f} Hz"
+            return f"{format_frequency(_indexed_group_value(prefix, idx, item, spec, 'fc'))} Hz"
         except Exception:
             return ""
     start_field = "f_start" if "f_start" in spec["fields"] else "f_min" if "f_min" in spec["fields"] else ""
@@ -6364,9 +6367,9 @@ def _format_eq_frequency_label(prefix: str, idx: int, item: dict[str, Any], spec
                 end = float(_indexed_group_value(prefix, idx, item, spec, end_field))
                 if spec.get("item_type") == "auto_eq_section":
                     return auto_eq_range_label(start, end, nyquist_label="Nyq")
-                end_text = "Nyq" if end == 0.0 else f"{end:.0f}"
-                return f"{start:.0f}-{end_text} Hz"
-            return f"{start:.0f} Hz"
+                end_text = "Nyq" if end == 0.0 else f"{format_frequency(end)}"
+                return f"{format_frequency(start)}-{end_text} Hz"
+            return f"{format_frequency(start)} Hz"
         except Exception:
             return ""
     return ""
@@ -6660,7 +6663,7 @@ def _eq_cell_text(text: str, *, muted: bool = False) -> None:
 
 def _format_plain_hz(value: Any) -> str:
     try:
-        return f"{format_for_display(value, 0)} Hz"
+        return f"{format_frequency(value)} Hz"
     except Exception:
         return "0 Hz"
 
@@ -8686,7 +8689,7 @@ def _render_linear_fir_preset_manager() -> None:
                 ) if _linear_fir_preset_filter(item, "lp") else "-",
                 "Cycles": _linear_fir_preset_parameter_text(item, "cycles"),
                 "Beta": _linear_fir_preset_parameter_text(item, "beta"),
-                "Overlap Hz": f"{float(item.get('overlap_hz', 0.0)):.0f}",
+                "Overlap Hz": f"{format_frequency(float(item.get('overlap_hz', 0.0)))}",
                 "Source": item.get("source", "User"),
             }
             for item in catalog
@@ -8769,13 +8772,13 @@ def _render_linear_fir_preset_manager() -> None:
         ui_message('ui.0bd9cec57e506e'), ["Pass", "High", "Mid", "Mid-High", "Mid-Low", "Low", "SUB"], key="linear_fir_preset_band"
     , format_func=localized_formatter(str))
     frequencies_text = meta_cols[2].text_input(ui_message('ui.54c697c561424f'), key="linear_fir_preset_frequencies")
-    overlap_hz = meta_cols[3].number_input(ui_message('ui.a7538bf495cdfd'), min_value=0.0, step=1.0, key="linear_fir_preset_overlap")
+    overlap_hz = precision_number_input(ui_message('ui.a7538bf495cdfd'), min_value=0.0, step=1.0, format='%.0f', key="linear_fir_preset_overlap", container=meta_cols[3])
     st.caption(ui_message('ui.e8f7475d9d76b5'))
     overlap_cols = st.columns(2)
-    hp_overlap_oct = overlap_cols[0].number_input(ui_message('ui.c47572bf9e9e09'), min_value=-1.0,
-        max_value=1.0, step=.01, format="%.3f", key="linear_fir_preset_hp_overlap_oct")
-    lp_overlap_oct = overlap_cols[1].number_input(ui_message('ui.f38c4f9aedfe78'), min_value=-1.0,
-        max_value=1.0, step=.01, format="%.3f", key="linear_fir_preset_lp_overlap_oct")
+    hp_overlap_oct = precision_number_input(ui_message('ui.c47572bf9e9e09'), min_value=-1.0,
+        max_value=1.0, step=.01, format="%.3f", key="linear_fir_preset_hp_overlap_oct", container=overlap_cols[0])
+    lp_overlap_oct = precision_number_input(ui_message('ui.f38c4f9aedfe78'), min_value=-1.0,
+        max_value=1.0, step=.01, format="%.3f", key="linear_fir_preset_lp_overlap_oct", container=overlap_cols[1])
     method_cols = st.columns(2, gap="small")
     hp_method = method_cols[0].selectbox(
         ui_message('ui.ff3b0d7f7d9846'),
@@ -8795,7 +8798,7 @@ def _render_linear_fir_preset_manager() -> None:
             render_lobe_height(f"linear_fir_preset_{side}_lobe_height_db",
                                default=float(st.session_state.get(f"linear_fir_preset_{side}_lobe_height_db", -36.0)))
     parameter_cols = st.columns(4, gap="small")
-    hp_cycles = parameter_cols[0].number_input(
+    hp_cycles = precision_number_input(
         ui_message('ui.e8647f7ca1fb3d'),
         min_value=float(LINEAR_FIR_CYCLES_MIN),
         max_value=float(LINEAR_FIR_CYCLES_MAX),
@@ -8803,8 +8806,8 @@ def _render_linear_fir_preset_manager() -> None:
         format="%.2f",
         key="linear_fir_preset_hp_cycles",
         help=ui_message('ui.41eb221eda42ac'),
-    )
-    hp_beta = parameter_cols[1].number_input(
+     container=parameter_cols[0])
+    hp_beta = precision_number_input(
         ui_message('ui.13a2682c1ed98d'),
         min_value=float(LINEAR_FIR_BETA_MIN),
         max_value=float(LINEAR_FIR_BETA_MAX),
@@ -8812,8 +8815,8 @@ def _render_linear_fir_preset_manager() -> None:
         format="%.2f",
         key="linear_fir_preset_hp_beta",
         help=ui_message('ui.41eb221eda42ac'),
-    )
-    lp_cycles = parameter_cols[2].number_input(
+     container=parameter_cols[1])
+    lp_cycles = precision_number_input(
         ui_message('ui.cfe05088e974e2'),
         min_value=float(LINEAR_FIR_CYCLES_MIN),
         max_value=float(LINEAR_FIR_CYCLES_MAX),
@@ -8821,8 +8824,8 @@ def _render_linear_fir_preset_manager() -> None:
         format="%.2f",
         key="linear_fir_preset_lp_cycles",
         help=ui_message('ui.96ccaa0c2abd8e'),
-    )
-    lp_beta = parameter_cols[3].number_input(
+     container=parameter_cols[2])
+    lp_beta = precision_number_input(
         ui_message('ui.82ab7d6cbd3fcb'),
         min_value=float(LINEAR_FIR_BETA_MIN),
         max_value=float(LINEAR_FIR_BETA_MAX),
@@ -8830,7 +8833,7 @@ def _render_linear_fir_preset_manager() -> None:
         format="%.2f",
         key="linear_fir_preset_lp_beta",
         help=ui_message('ui.96ccaa0c2abd8e'),
-    )
+     container=parameter_cols[3])
     def current_record(record_id: str) -> dict[str, Any]:
         frequencies = _parse_split_frequencies(
             frequencies_text,
@@ -9279,7 +9282,7 @@ def _iir_result_rows(filters: list[IIRFilter], *, origin: str | None = None) -> 
                 "#": f"{origin_label} {kind_label}{identity_counts[identity_key]}",
                 "ON": bool(item.enabled),
                 "Type": IIR_KIND_LABELS.get(item.kind, item.kind),
-                "Frequency": "-" if item.kind == "biquad" else f"{item.fc:.0f} Hz",
+                "Frequency": "-" if item.kind == "biquad" else f"{format_frequency(item.fc)} Hz",
                 "Q": (
                     _iir_overview_q(
                         {
@@ -9636,7 +9639,7 @@ def _input_shaping_oct_denominator(label, settings_key, *, allow_off=False, help
         st.session_state[settings_key] = width
         st.session_state["__num_val_" + settings_key] = width
 
-    st.number_input(display_text(label), min_value=0.0 if allow_off else 2.0,
+    precision_number_input(display_text(label), min_value=0.0 if allow_off else 2.0,
                     max_value=None if allow_off else 12.0, step=1.0,
                     format="%.3f", key=widget_key, on_change=commit,
                     help=display_text(help) if help else None)
@@ -9790,7 +9793,7 @@ def _render_auto_iir_controls(nyquist: float, sample_rate: int) -> None:
                     st.caption(display_text("計算用データの振幅誤差 RMS（補正前 → 補正後）"))
                 st.write(f"{diagnostics['before_weighted_rms_db']:.2f} → {diagnostics['after_weighted_rms_db']:.2f} dB")
                 st.caption(display_text("評価帯域 / 生成PEQ数 / 処理時間"))
-                st.write(f"{diagnostics['correction_f_min_hz']:.0f}–{diagnostics['correction_f_max_hz']:.0f} Hz / {diagnostics['peq_count']} / {diagnostics['ui_elapsed_seconds']:.2f} s")
+                st.write(f"{format_frequency(diagnostics['correction_f_min_hz'])}–{format_frequency(diagnostics['correction_f_max_hz'])} Hz / {diagnostics['peq_count']} / {diagnostics['ui_elapsed_seconds']:.2f} s")
                 st.caption(display_text("合成IIRの最大ゲイン / ヘッドルーム上限"))
                 st.write(f"{diagnostics['filter_headroom_db']:.2f} / {diagnostics['filter_headroom_limit_db']:.2f} dB")
                 if auto_result_rows:
@@ -10386,8 +10389,8 @@ def _render_linear_fir_eq_mask_summary(nyquist: float) -> None:
     if mask is None:
         st.caption(ui_message('ui.e1b93b661f5c68'))
         return
-    lo_text = "-" if mask.lo_hz is None else f"{mask.lo_hz:.0f} Hz"
-    hi_text = "-" if mask.hi_hz is None else f"{mask.hi_hz:.0f} Hz"
+    lo_text = "-" if mask.lo_hz is None else f"{format_frequency(mask.lo_hz)} Hz"
+    hi_text = "-" if mask.hi_hz is None else f"{format_frequency(mask.hi_hz)} Hz"
     phase_lo_text = (
         "-" if mask.phase_lo_smoothing_oct is None else f"{mask.phase_lo_smoothing_oct:.2f} oct"
     )
@@ -13111,6 +13114,8 @@ if (
     st.session_state["_query_page_request_applied"] = _page_request_key
 from ui.phaseeq_target_navigation import receive_target_menu_request
 receive_target_menu_request(STORAGE_PATHS["composite_exchange"])
+from ui.phaseeq_editor_navigation import receive_editor_request, complete_editor_navigation
+receive_editor_request(STORAGE_PATHS["composite_exchange"])
 _open_registered_target_menu = st.session_state.pop("_open_registered_target_menu", False)
 _target_menu_source_assignment = st.session_state.get("_active_context_assignment")
 if _open_registered_target_menu:
@@ -14596,8 +14601,8 @@ def _render_auto_candidate_plan(config: DesignConfig, frequency: np.ndarray, *, 
         {
             "section": idx,
             "kind": group.kind,
-            "range Hz": f"{group.f_min:.0f}-{group.f_max:.0f}",
-            "peak Hz": round_for_display(group.peak_frequency_hz, 1),
+            "range Hz": f"{format_frequency(group.f_min)}-{format_frequency(group.f_max)}",
+            "peak Hz": int(format_frequency(group.peak_frequency_hz)),
             f"peak {unit}": round_for_display(group.peak_value, 2),
             "suggested Q": round_for_display(group.suggested_q, 2),
             "points": group.point_count,
@@ -14688,7 +14693,7 @@ def _auto_candidate_section_range_label(
     if index < 0 or index >= len(sections):
         return "-"
     f_min, f_max = auto_effective_range(sections[index], frequency)
-    return f"{f_min:.0f}-{f_max:.0f}"
+    return f"{format_frequency(f_min)}-{format_frequency(f_max)}"
 
 
 def _format_estimated_smoothing(value: float | None) -> str:
@@ -15796,8 +15801,8 @@ def _render_response_advisor(cards: list[DiagnosisCard]) -> None:
         {
             "判定": ADVISOR_SEVERITY_LABELS.get(card.severity, "参考"),
             "内容": _advisor_japanese_title(card),
-            "中心Hz": round_for_display(card.f_center_hz, 1),
-            "範囲Hz": f"{card.f_start_hz:.0f}-{card.f_end_hz:.0f}",
+            "中心Hz": int(format_frequency(card.f_center_hz)),
+            "範囲Hz": f"{format_frequency(card.f_start_hz)}-{format_frequency(card.f_end_hz)}",
             "対応": ADVISOR_ACTION_LABELS.get(card.action, "確認"),
         }
         for card in cards
@@ -15806,7 +15811,7 @@ def _render_response_advisor(cards: list[DiagnosisCard]) -> None:
     for card in cards:
         with st.container(border=True):
             st.markdown(ui_message('ui.dd92e1b4b77753', p0=f"{ADVISOR_SEVERITY_LABELS.get(card.severity, '参考')}", p1=f'{_advisor_japanese_title(card)}'))
-            st.caption(ui_message('ui.55a1b0c6ef87d5', p0=f'{card.f_center_hz:.0f}', p1=f'{card.f_start_hz:.0f}', p2=f'{card.f_end_hz:.0f}'))
+            st.caption(ui_message('ui.55a1b0c6ef87d5', p0=f'{format_frequency(card.f_center_hz)}', p1=f'{format_frequency(card.f_start_hz)}', p2=f'{format_frequency(card.f_end_hz)}'))
             st.write(_advisor_japanese_summary(card))
             st.info(ADVISOR_ACTION_LABELS.get(card.action, "測定とTargetを確認してください。"))
             metric_text = _advisor_metric_summary(card)
@@ -16760,16 +16765,16 @@ def _render_auto_eq_sections_legacy(nyquist: float, *, mode: str) -> list[AutoEQ
         if effective_end <= start and start < nyquist:
             effective_end = min(nyquist, float(start) + 1.0)
             if end != 0.0:
-                st.caption(ui_message('ui.020e7211e2c483', p0=f'{effective_end:.0f}'))
+                st.caption(ui_message('ui.020e7211e2c483', p0=f'{format_frequency(effective_end)}'))
         section_end = 0.0 if float(end) == 0.0 else float(effective_end)
 
         section_enabled = bool(enabled and effective_end > start)
         if enabled and not section_enabled:
             st.caption(ui_message('ui.e6783cc8e97bee'))
-        range_end_label = "Nyquist" if float(end) == 0.0 else f"{effective_end:.0f} Hz"
+        range_end_label = "Nyquist" if float(end) == 0.0 else f"{format_frequency(effective_end)} Hz"
         state_label = "Active" if section_enabled else "Inactive"
         mode_label = "Gain" if is_gain_page else "Phase"
-        st.caption(ui_message('ui.375c8f9fe8f5fb', p0=f'{state_label}', p1=f'{mode_label}', p2=f'{start:.0f}', p3=f'{range_end_label}'))
+        st.caption(ui_message('ui.375c8f9fe8f5fb', p0=f'{state_label}', p1=f'{mode_label}', p2=f'{format_frequency(start)}', p3=f'{range_end_label}'))
         if section_enabled:
             previous_end = effective_end
         if not is_gain_page:
@@ -16974,7 +16979,7 @@ def _render_auto_eq_sections(
         if end_mode == "Nyquist":
             end = 0.0
             _update_registry_item_value(list_key, item, "f_max", 0.0)
-            st.number_input(ui_message('ui.3d9fb3c137e8ba'), value=float(nyquist), disabled=True, key=f"{prefix}_{selected_id}_nyquist_display")
+            precision_number_input(ui_message('ui.3d9fb3c137e8ba'), value=float(nyquist), format='%.0f', disabled=True, key=f"{prefix}_{selected_id}_nyquist_display")
         else:
             if current_end == 0.0:
                 current_end = float(nyquist)
@@ -16996,7 +17001,7 @@ def _render_auto_eq_sections(
     effective_end = nyquist if float(end) == 0.0 else min(max(float(end), float(start)), nyquist)
     if float(end) != 0.0 and float(end) <= float(start):
         effective_end = min(nyquist, float(start) + 1.0)
-        st.warning(ui_message('ui.d498a774bb7dba', p0=f'{start:.0f}', p1=f'{effective_end:.0f}'))
+        st.warning(ui_message('ui.d498a774bb7dba', p0=f'{format_frequency(start)}', p1=f'{format_frequency(effective_end)}'))
     if enabled and effective_end <= float(start):
         st.warning(ui_message('ui.24fb86d5692ceb'))
 
@@ -17597,6 +17602,7 @@ if active_composite_assignment is not None:
     fir_auto_gain_enabled = False
 
 browser_presence(STORAGE_PATHS["composite_exchange"], "phaseeq")
+complete_editor_navigation(st.session_state, _navigate_to_page, STORAGE_PATHS['composite_exchange'])
 with st.container(key="compact_navigation", gap="small"):
     selected_page = _render_app_header()
     if APP_EDITION.distribution == "pro" and not APP_EDITION.auto_eq_available:
@@ -17628,6 +17634,8 @@ _browser_session_id = str(
 @st.fragment(run_every=2.0)
 def _publish_phaseeq_session_heartbeat() -> None:
     from ui.phaseeq_target_navigation import receive_target_menu_request
+    from ui.phaseeq_editor_navigation import receive_editor_request
+    receive_editor_request(STORAGE_PATHS["composite_exchange"])
     receive_target_menu_request(STORAGE_PATHS["composite_exchange"])
     assignment = active_composite_assignment
     target_session = _active_target_edit_session
@@ -19846,7 +19854,7 @@ if active_page == "Target" and not target_locked:
                 with level_cols[1]:
                     level_key = _target_editor_menu_key("target_gain_shift_db_input")
                     st.session_state.setdefault(level_key, float(st.session_state.get("target_gain_shift_db", 0.0)))
-                    target_gain_shift_db = st.number_input(
+                    target_gain_shift_db = precision_number_input(
                         ui_message('ui.b3a2716a0595ff'),
                         key=level_key,
                         value=None,
@@ -20137,7 +20145,7 @@ if active_page == "Linear FIR":
         with st.container(border=True):
             st.markdown(ui_message('ui.567b03f46b48c4'))
             st.caption(
-                ui_message('ui.f11be6a5b9f233', p0=f"{composite_iir.get('type', 'OFF')}", p1=f"{float(composite_iir.get('highpass_hz', 0.0)):,.1f}", p2=f"{float(composite_iir.get('lowpass_hz', 0.0)):,.1f}", p3=f"{float(composite_iir.get('overlap_oct', 0.0)):+.2f}")
+                ui_message('ui.f11be6a5b9f233', p0=f"{composite_iir.get('type', 'OFF')}", p1=f"{format_frequency(float(composite_iir.get('highpass_hz', 0.0)))}", p2=f"{format_frequency(float(composite_iir.get('lowpass_hz', 0.0)))}", p3=f"{float(composite_iir.get('overlap_oct', 0.0)):+.2f}")
             )
             st.caption(
                 ui_message('ui.a713575d831d98', p0=f"{int(composite_iir.get('coefficient_sample_rate_hz', 0)):,}")
@@ -20234,7 +20242,7 @@ if active_page == "Export":
                 on_change=change_fir_enabled,
             )
         with taps_column:
-            draft_taps = int(st.number_input(
+            draft_taps = int(precision_number_input(
                 ui_message('ui.48ecf773577d95'),
                 min_value=0,
                 max_value=262_143,
@@ -20825,7 +20833,7 @@ if speaker_response is not None:
     if speaker_gain_shift_mode == SPEAKER_GAIN_SHIFT_MODE_OPTIONS[0]:
         input_messages.append(
             f"Speaker/Input Gain Shift: {speaker_gain_shift_applied_db:+.2f} dB "
-            f"(高音圧・平坦帯域 {speaker_gain_shift_estimate.reference_low_hz:.0f}〜{speaker_gain_shift_estimate.reference_high_hz:.0f} Hz, ref {speaker_gain_shift_estimate.reference_gain_db:+.2f} dB, "
+            f"(高音圧・平坦帯域 {format_frequency(speaker_gain_shift_estimate.reference_low_hz)}〜{format_frequency(speaker_gain_shift_estimate.reference_high_hz)} Hz, ref {speaker_gain_shift_estimate.reference_gain_db:+.2f} dB, "
             f"range >= {speaker_gain_shift_estimate.threshold_db:+.2f} dB, "
             f"{speaker_gain_shift_estimate.candidate_count} pts, manual {speaker_gain_shift_db:+.2f} dB)"
         )
@@ -20901,12 +20909,12 @@ if _level_plan.match_input_to_target:
             applied_gain_shift_db=_match.shift_db,
             gain_shift_estimate=replace(input_pipeline_result.gain_shift_estimate, shift_db=_match.shift_db))
         input_messages = [m for m in input_messages if not m.startswith("Speaker/Input Gain Shift:")]
-        input_messages.append(f"入力レベル合わせ: {_match.shift_db:+.2f} dB / 基準 {_match.low_hz:.0f}〜{_match.high_hz:.0f} Hz")
+        input_messages.append(f"入力レベル合わせ: {_match.shift_db:+.2f} dB / 基準 {format_frequency(_match.low_hz)}〜{format_frequency(_match.high_hz)} Hz")
     if level_match_status_slot is not None:
         with level_match_status_slot.container():
             if _match.valid:
                 st.success(ui_message('ui.93f242f61a5f91', p0=f'{_match.shift_db:+.2f}'))
-                st.caption(ui_message('ui.89b87108c8de70', p0=f'{_match.low_hz:,.0f}', p1=f'{_match.high_hz:,.0f}', p2=f'{_match.residual_db:+.2f}'))
+                st.caption(ui_message('ui.89b87108c8de70', p0=f'{format_frequency(_match.low_hz)}', p1=f'{format_frequency(_match.high_hz)}', p2=f'{_match.residual_db:+.2f}'))
                 if _match.method == "stable_band":
                     st.caption(display_text("平坦な共通帯域がないため、音圧が高く、Targetとの差が安定した実測帯域を自動選択しました。"))
             else:
@@ -20975,7 +20983,7 @@ if target_response is not None:
     elif target_gain_shift_mode == TARGET_GAIN_SHIFT_MODE_OPTIONS[0]:
         input_messages.append(
             f"Target Gain Shift: {target_gain_shift_applied_db:+.2f} dB "
-            f"(スピーカー高音圧・平坦部 {target_gain_shift_estimate.reference_low_hz:,.0f}〜{target_gain_shift_estimate.reference_high_hz:,.0f} Hz, "
+            f"(スピーカー高音圧・平坦部 {format_frequency(target_gain_shift_estimate.reference_low_hz)}〜{format_frequency(target_gain_shift_estimate.reference_high_hz)} Hz, "
             f"{target_gain_shift_estimate.candidate_count} pts, manual {target_gain_shift_db:+.2f} dB)"
         )
     else:

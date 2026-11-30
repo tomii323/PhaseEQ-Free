@@ -20,7 +20,7 @@ from utils.ui_semantic_colors import semantic_chart_colors
 from utils.response_visual_style import response_style, way_color_index
 
 
-PROJECTION_REVISION = 3
+PROJECTION_REVISION = 4
 CHART_IDS = (
     "band_impulse",
     "band_step",
@@ -138,10 +138,12 @@ def _series(
     segmented=False, source_scope="", source_id="",
 ):
     visual_role = {"WAY": "way", "SYSTEM_SUM": "sum", "PHASEEQ": "correction",
-                   "SPEAKER": "input", "BAFFLE": "correction"}[source_scope or role]
+                   "SPEAKER": "input", "BAFFLE": "correction", "REVERSE_NULL": "reverse_null"}[source_scope or role]
     quantity = "phase" if axis_id in {"phase", "design_phase"} else "gain"
     style = response_style(visual_role, quantity, way_id=source_id, source_id=source_id)
     token = f"band:{way_color_index(source_id)}" if visual_role == "way" else visual_role
+    if visual_role == 'reverse_null':
+        token = 'reference'
     x_values = _readonly(x)
     y_values = _readonly(y)
     return ChartSeries(
@@ -270,6 +272,10 @@ def build_studio_chart_bundle(
 
     frequency_domain = (10.0, fs / 2.0)
     gain_phase_series = []
+    from composite_engine.reverse_null import ReverseNullChannel, calculate_reverse_null
+    reverse_null = calculate_reverse_null({label: tuple(
+        ReverseNullChannel(key, way_ids[key], responses[key])
+        for key in keys if key in responses) for label, keys in groups.items()})
     frequency_mask = (frequency >= 10.0) & (frequency <= fs / 2.0)
     for label, keys in groups.items():
         selected = [np.asarray(responses[key], dtype=np.complex128) for key in keys if key in responses]
@@ -287,6 +293,12 @@ def build_studio_chart_bundle(
             _series(f'sum:{label}:gain', label, 'SYSTEM_SUM', 'gain', x_gain, y_gain, source_id=sum_ids.get(label, label)),
             _series(f'sum:{label}:phase', label, 'PHASE', 'phase', x_phase, y_phase, legend_visible=True, segmented=True, source_scope='SYSTEM_SUM', source_id=sum_ids.get(label, label)),
         ))
+        if label in reverse_null:
+            magnitude_null = 20.0 * np.log10(np.maximum(np.abs(reverse_null[label]), 1e-12))
+            x_null, y_null = _sample_frequency(frequency[frequency_mask], magnitude_null[frequency_mask], limit)
+            gain_phase_series.append(_series(
+                f'reverse-null:{label}:gain', f'{label} · Reverse Null', 'REVERSE_NULL',
+                'gain', x_null, y_null, source_id=sum_ids.get(label, label)))
 
     design_series = []
     positive = frequency > 0.0
@@ -460,7 +472,7 @@ def plotly_studio_spec(chart: StudioChart, *, theme="light") -> dict:
         unit = {"design_gain": "dB", "design_phase": "°", "gain": "dB", "phase": "°"}.get(item.axis_id)
         if unit:
             trace["hovertemplate"] = (
-                "%{x:.2f} Hz<br>%{y:.2f} " + unit
+                "%{x:.0f} Hz<br>%{y:.2f} " + unit
                 + "<extra>%{fullData.name}</extra>"
             )
         if item.axis_id == chart.y_axes[-1].axis_id and len(chart.y_axes) > 1:

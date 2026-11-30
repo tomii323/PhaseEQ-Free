@@ -17433,5 +17433,330 @@
     "source": "受信状態を更新",
     "ja": "受信状態を更新",
     "en": "Refresh reception status"
+  },
+  "ui.9526493185f792": {
+    "source": "チャンネル設定一覧",
+    "ja": "チャンネル設定一覧",
+    "en": "Channel settings matrix"
+  },
+  "ui.b0e21b8e8a05a0": {
+    "source": "機能",
+    "ja": "機能",
+    "en": "Function"
+  },
+  "ui.43e40ff80b3f6c": {
+    "source": "ゲイン (dB)",
+    "ja": "ゲイン (dB)",
+    "en": "Gain (dB)"
+  },
+  "ui.1f4b4a7dd5e867": {
+    "source": "極性",
+    "ja": "極性",
+    "en": "Polarity"
+  },
+  "ui.0d03b5bb7deebc": {
+    "source": "ディレー (samples)",
+    "ja": "ディレー (samples)",
+    "en": "Delay (samples)"
+  },
+  "ui.aadb372f4f41da": {
+    "source": "HP境界 (Hz・共通)",
+    "ja": "HP境界 (Hz・共通)",
+    "en": "HP boundary (Hz, shared)"
+  },
+  "ui.67f26a76ff31f0": {
+    "source": "HP方式（共通）",
+    "ja": "HP方式（共通）",
+    "en": "HP method (shared)"
+  },
+  "ui.37387becfbf826": {
+    "source": "HP音響ターゲット（共通）",
+    "ja": "HP音響ターゲット（共通）",
+    "en": "HP acoustic target (shared)"
+  },
+  "ui.5b63cb07afcf72": {
+    "source": "LP境界 (Hz・共通)",
+    "ja": "LP境界 (Hz・共通)",
+    "en": "LP boundary (Hz, shared)"
+  },
+  "ui.cf55f309852e85": {
+    "source": "LP方式（共通）",
+    "ja": "LP方式（共通）",
+    "en": "LP method (shared)"
+  },
+  "ui.b7a181db502cef": {
+    "source": "LP音響ターゲット（共通）",
+    "ja": "LP音響ターゲット（共通）",
+    "en": "LP acoustic target (shared)"
+  },
+  "ui.222cb565c3f1a9": {
+    "source": "横軸はチャンネル、縦軸は調整項目です。帯域分割の境界・方式・音響ターゲットは左右と隣接Wayで共通です。Enterまたはフォーカス移動で確定します。",
+    "ja": "横軸はチャンネル、縦軸は調整項目です。帯域分割の境界・方式・音響ターゲットは左右と隣接Wayで共通です。Enterまたはフォーカス移動で確定します。",
+    "en": "Columns are channels; rows are settings. Crossover boundaries, methods and acoustic targets are shared between left/right and adjacent ways. Press Enter or leave the cell to commit."
+  },
+  "ui.812177a9ed3514": {
+    "source": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の整数で、低域から高域へ昇順にしてください。現在の設定を確認して再入力してください。",
+    "ja": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の整数で、低域から高域へ昇順にしてください。現在の設定を確認して再入力してください。",
+    "en": "The change could not be applied. Frequencies must be integers from 10 Hz to below Nyquist, in ascending order. Check the current settings and enter the value again."
+  },
+  "ui.0d6675d6810018": {
+    "source": "ディレー\n(samples)",
+    "ja": "ディレー\n(samples)",
+    "en": "Delay\n(samples)"
+  },
+  "ui.16e601cd428721": {
+    "source": "HP境界 (Hz)\n共通",
+    "ja": "HP境界 (Hz)\n共通",
+    "en": "HP boundary (Hz)\nshared"
+  },
+  "ui.030b522ea3c285": {
+    "source": "HP方式\n共通",
+    "ja": "HP方式\n共通",
+    "en": "HP method\nshared"
+  },
+  "ui.936355ba996516": {
+    "source": "HP音響目標\n共通",
+    "ja": "HP音響目標\n共通",
+    "en": "HP acoustic target\nshared"
+  },
+  "ui.2354b21114e8ac": {
+    "source": "LP境界 (Hz)\n共通",
+    "ja": "LP境界 (Hz)\n共通",
+    "en": "LP boundary (Hz)\nshared"
+  },
+  "ui.5419352d178fa7": {
+    "source": "LP方式\n共通",
+    "ja": "LP方式\n共通",
+    "en": "LP method\nshared"
+  },
+  "ui.d8799b0149c485": {
+    "source": "LP音響目標\n共通",
+    "ja": "LP音響目標\n共通",
+    "en": "LP acoustic target\nshared"
+  },
+  "ui.7663a197f53991": {
+    "source": "チャンネル調整",
+    "ja": "チャンネル調整",
+    "en": "Channel adjustment"
+  },
+  "ui.10e4fe9dfc5fd2": {
+    "source": "帯域分割一覧",
+    "ja": "帯域分割一覧",
+    "en": "Crossover matrix"
+  },
+  "ui.40874cdcd03c9b": {
+    "source": "周波数・位相",
+    "ja": "周波数・位相",
+    "en": "Frequency / phase"
+  },
+  "ui.3804f778db74fe": {
+    "source": "クロス付近の評価",
+    "ja": "クロス付近の評価",
+    "en": "Crossover evaluation"
+  },
+  "ui.b074138f440ee6": {
+    "source": "数値・選択は上下キー、Enterで確定します。",
+    "ja": "数値・選択は上下キー、Enterで確定します。",
+    "en": "Use Up/Down to edit values or choices; press Enter to commit."
+  },
+  "ui.49cfa1098cddbc": {
+    "source": "境界は左右・隣接Wayで共通です。数値・選択は上下キー、Enterで確定します。",
+    "ja": "境界は左右・隣接Wayで共通です。数値・選択は上下キー、Enterで確定します。",
+    "en": "Boundaries are shared between left/right and adjacent ways. Use Up/Down to edit; press Enter to commit."
+  },
+  "ui.1ee78388207f55": {
+    "source": "ディレー (ms)",
+    "ja": "ディレー (ms)",
+    "en": "Delay (ms)"
+  },
+  "ui.aa0676a2cb3261": {
+    "source": "距離換算 (cm)",
+    "ja": "距離換算 (cm)",
+    "en": "Distance (cm)"
+  },
+  "ui.5916fdfbe9a877": {
+    "source": "LR2極性保証\n全体共通",
+    "ja": "LR2極性保証\n全体共通",
+    "en": "LR2 polarity\nShared system"
+  },
+  "ui.574797fe88b08b": {
+    "source": "HP重ね合わせ\n(oct・共通)",
+    "ja": "HP重ね合わせ\n(oct・共通)",
+    "en": "HP overlap\n(oct, shared)"
+  },
+  "ui.e342be3c999cf0": {
+    "source": "LP重ね合わせ\n(oct・共通)",
+    "ja": "LP重ね合わせ\n(oct・共通)",
+    "en": "LP overlap\n(oct, shared)"
+  },
+  "ui.0525b9716a5de3": {
+    "source": "割当タップ数\n左右共通",
+    "ja": "割当タップ数\n左右共通",
+    "en": "Assigned taps\nShared L/R"
+  },
+  "ui.00c2fdc1af18db": {
+    "source": "AP位相整合\n個別ON/OFF",
+    "ja": "AP位相整合\n個別ON/OFF",
+    "en": "Structural AP\nPer channel"
+  },
+  "ui.04fa79c38ce0ed": {
+    "source": "下側AP (Hz)",
+    "ja": "下側AP (Hz)",
+    "en": "Lower AP (Hz)"
+  },
+  "ui.ade4d1be82f874": {
+    "source": "上側AP (Hz)",
+    "ja": "上側AP (Hz)",
+    "en": "Upper AP (Hz)"
+  },
+  "ui.b621786241ae3c": {
+    "source": "一覧の操作と項目の説明",
+    "ja": "一覧の操作と項目の説明",
+    "en": "Matrix controls and help"
+  },
+  "ui.f6c1a6e39b1bdc": {
+    "source": "リバースヌルは隣接Wayを交互に反転した合成ゲインです。破線で常時表示し、編集極性・DSP出力は変更しません。",
+    "ja": "リバースヌルは隣接Wayを交互に反転した合成ゲインです。破線で常時表示し、編集極性・DSP出力は変更しません。",
+    "en": "Reverse Null shows the alternating-polarity sum as a dashed gain curve. Edited polarity and DSP output remain unchanged."
+  },
+  "ui.6583b47b0e411d": {
+    "source": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 octで入力してください。現在の設定を確認して再入力してください。",
+    "ja": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 octで入力してください。現在の設定を確認して再入力してください。",
+    "en": "Change was not applied. Enter ascending integer frequencies from 10 Hz below Nyquist, nonnegative integer taps within range, and overlap from -1 to 1 oct. Check the current settings and retry."
+  },
+  "ui.e444ae1b97f9a4": {
+    "source": "一括変更するとAPの個別指定を解除します。チャンネル別のON/OFFは帯域分割一覧で設定します。",
+    "ja": "一括変更するとAPの個別指定を解除します。チャンネル別のON/OFFは帯域分割一覧で設定します。",
+    "en": "Changing the batch control clears individual AP overrides. Use the crossover matrix for per-channel ON/OFF."
+  },
+  "ui.6ea95d46cc2561": {
+    "source": "表内を上下・左右にスクロールできます。割当タップ数はチャンネル調整の最下行です。",
+    "ja": "表内を上下・左右にスクロールできます。割当タップ数はチャンネル調整の最下行です。",
+    "en": "Scroll within the table vertically and horizontally. Assigned taps are in the last row of Channel adjustment."
+  },
+  "ui.78a0a8efbeb7c5": {
+    "source": "極性反転",
+    "ja": "極性反転",
+    "en": "Invert polarity"
+  },
+  "ui.00c53176596b14": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\nチェック欄はクリックまたはSpaceで切り替えます。極性反転をチェックすると、当該チャンネルを反転します。\n\nディレーは1 sample刻み、ゲインは0.1 dB、重ね合わせは0.01 octです。\n\nms・cmは手動ディレーの参照値で、距離換算には音速343.42 m/sを使用します。\n\nLR2極性保証はLR2の分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動で、Auto(数値)は現在の割当です。最終出力タップ数は出力明細で確認します。\n\nAP位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。\n\nAPは分割方式と構成から生成する位相構造補償です。OFFで当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。\n\n分割の詳細設計、FIR使用・自動クロップ、測定に基づく位相・時間整合、出力設定は左の既存欄を使用します。\n\n",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\nチェック欄はクリックまたはSpaceで切り替えます。極性反転をチェックすると、当該チャンネルを反転します。\n\nディレーは1 sample刻み、ゲインは0.1 dB、重ね合わせは0.01 octです。\n\nms・cmは手動ディレーの参照値で、距離換算には音速343.42 m/sを使用します。\n\nLR2極性保証はLR2の分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動で、Auto(数値)は現在の割当です。最終出力タップ数は出力明細で確認します。\n\nAP位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。\n\nAPは分割方式と構成から生成する位相構造補償です。OFFで当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。\n\n分割の詳細設計、FIR使用・自動クロップ、測定に基づく位相・時間整合、出力設定は左の既存欄を使用します。\n\n",
+    "en": "Toggle checkboxes by clicking or pressing Space. Invert polarity reverses only that channel.\n\nUse Up/Down, Enter or focus change to commit, and Escape to cancel pending input. Delay steps are 1 sample, gain 0.1 dB, overlap 0.01 oct.\n\nms/cm show manual delay using 343.42 m/s. LR2 polarity is shared system-wide and combines with manual polarity.\n\nOverlap is shared by adjacent Ways and L/R. Taps are shared by L/R in each Way: 0 means automatic, Auto(n) shows the allocation. See output details for final taps.\n\nStructural AP is switched per channel; multiple sections in that channel are linked. Lower/upper rows show candidate AP frequencies, including while OFF. OFF releases owned automatic AP while retaining manual gain, polarity and delay.\n\nUse the existing left controls for detailed split design, FIR/crop settings, measured phase/time alignment and output settings."
+  },
+  "ui.d6845b58fae169": {
+    "source": "帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。",
+    "ja": "帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。",
+    "en": "The crossover matrix shows all rows. Scroll horizontally to reach other channels."
+  },
+  "ui.ed31fbb483ee1b": {
+    "source": "操作",
+    "ja": "操作",
+    "en": "Keys"
+  },
+  "ui.99174002fcab4a": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。帯域分割一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。帯域分割一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。",
+    "en": "Use Up/Down to change a number. Press Enter or move focus to commit; Escape cancels an uncommitted edit.\n\nFor selectors, use Up/Down and Enter. Toggle checkboxes by clicking or pressing Space.\n\nThick lines and alternating background shades separate categories. The crossover matrix shows all rows; scroll horizontally for other channels.\n\nWith automatic graph updates OFF, recalculate after editing before saving or exporting."
+  },
+  "ui.6d9f5c2d34b5d6": {
+    "source": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\n周期数・カイザー窓β・NTM4ローブ深さは左の詳細設計で設定します。",
+    "ja": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\n周期数・カイザー窓β・NTM4ローブ深さは左の詳細設計で設定します。",
+    "en": "HP (high-pass) is the lower-frequency boundary and LP (low-pass) is the upper boundary. Frequency, method and acoustic target are shared by left/right and adjacent Ways. An absent boundary is shown as ---.\n\nFrequency steps are 1 Hz. Set ascending frequencies from 10 Hz to below Nyquist. Acoustic targets are available for supported methods.\n\nLR2 polarity automatically applies the sign required by the crossover, independently of manual polarity. It is shared by the whole system.\n\nAP (all-pass) structural alignment is enabled per channel. Multiple AP stages in one channel are linked. Lower/upper AP rows show candidate frequencies, including when OFF.\n\nTurning AP OFF removes that automatic AP while retaining manual gain, polarity and delay. The detailed batch action clears individual AP overrides.\n\nSet cycles, Kaiser beta and NTM4 lobe depth in the left-side detailed design controls."
+  },
+  "ui.30925eb2d58d6d": {
+    "source": "調整",
+    "ja": "調整",
+    "en": "Adjust"
+  },
+  "ui.432238af75013c": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中は個別タップ数を編集できません。最終出力タップ数は出力明細で確認してください。\n\nFIR使用・自動クロップ・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中は個別タップ数を編集できません。最終出力タップ数は出力明細で確認してください。\n\nFIR使用・自動クロップ・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "en": "Gain steps are 0.1 dB and delay steps are 1 sample. Invert polarity reverses the selected channel.\n\nThe ms and cm rows reference manual delay, using 343.42 m/s for distance.\n\nOverlap widens or narrows the HP/LP edges of an FIR boundary in 0.01 oct steps. Left/right and adjacent Ways sharing that boundary are linked.\n\nAssigned taps are shared by left/right of the same Way. Zero selects automatic allocation; Auto(value) shows its current allocation; FIR OFF shows ---. Individual taps cannot be edited during automatic cropping. Check final output taps in the output details.\n\nFIR output, automatic cropping, output-length alignment, measured phase/time alignment, channel names, groups and file inputs remain in the existing left-side controls."
+  },
+  "ui.eb2ec04b6d9c6a": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\nFIR使用・自動クロップ・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\nFIR使用・自動クロップ・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "en": "Gain steps are 0.1 dB and delay steps are 1 sample. Invert polarity reverses the selected channel.\n\nThe ms and cm rows reference manual delay, using 343.42 m/s for distance.\n\nOverlap widens or narrows the HP/LP edges of an FIR boundary in 0.01 oct steps. Left/right and adjacent Ways sharing that boundary are linked.\n\nAssigned taps are shared by left/right of the same Way. Zero selects automatic allocation; Auto(value) shows its current allocation; FIR OFF shows ---. Manual taps can also be specified during automatic cropping; the final length may differ after processing. Check final output taps in the output details.\n\nFIR output, automatic cropping, output-length alignment, measured phase/time alignment, channel names, groups and file inputs remain in the existing left-side controls."
+  },
+  "ui.88a998a101b42d": {
+    "source": "分割",
+    "ja": "分割",
+    "en": "Split"
+  },
+  "ui.c6252e88b7e056": {
+    "source": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR周期数は0.1、カイザー窓βは0.01刻みです。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4ローブ深さは左の詳細設計で設定します。",
+    "ja": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体で共通です。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR周期数は0.1、カイザー窓βは0.01刻みです。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4ローブ深さは左の詳細設計で設定します。",
+    "en": "HP (high-pass) is the lower-frequency boundary and LP (low-pass) is the upper boundary. Frequency, method and acoustic target are shared by left/right and adjacent Ways. An absent boundary is shown as ---.\n\nFrequency steps are 1 Hz. Set ascending frequencies from 10 Hz to below Nyquist. Acoustic targets are available for supported methods.\n\nLR2 polarity automatically applies the sign required by the crossover, independently of manual polarity. It is shared by the whole system.\n\nAP (all-pass) structural alignment is enabled per channel. Multiple AP stages in one channel are linked. Lower/upper AP rows show candidate frequencies, including when OFF.\n\nTurning AP OFF removes that automatic AP while retaining manual gain, polarity and delay. The detailed batch action clears individual AP overrides.\n\nFIR cycles use 0.1 steps and Kaiser beta uses 0.01 steps. Edit the Kaiser FIR HP/LP cells; channels sharing a boundary use the same value. Other methods show ---. NTM4 lobe depth remains in the left-side detailed design controls."
+  },
+  "ui.e6c7295276cf29": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通で、一覧のどのチャンネルから変更しても全体へ反映します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通で、一覧のどのチャンネルから変更しても全体へ反映します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え、測定に基づく位相・時間整合、チャンネル名・グループ・ファイル入力は左の既存欄にあります。",
+    "en": "Gain steps are 0.1 dB and delay steps are 1 sample. Invert polarity reverses the selected channel.\n\nThe ms and cm rows reference manual delay, using 343.42 m/s for distance.\n\nOverlap widens or narrows the HP/LP edges of an FIR boundary in 0.01 oct steps. Left/right and adjacent Ways sharing that boundary are linked.\n\nAssigned taps are shared by left/right of the same Way. Zero selects automatic allocation; Auto(value) shows its current allocation; FIR OFF shows ---. Manual taps can also be specified during automatic cropping; the final length may differ after processing. Check final output taps in the output details.\n\nAutomatic cropping is shared by the whole system: editing any channel changes the same setting. It is available when a direct FIR crossover is used.\n\nFIR output, output-length alignment, measured phase/time alignment, channel names, groups and file inputs remain in the existing left-side controls."
+  },
+  "ui.810602175e361c": {
+    "source": "HP FIR周期数\n共通",
+    "ja": "HP FIR周期数\n共通",
+    "en": "HP FIR cycles\nshared"
+  },
+  "ui.76bcfabe6d0870": {
+    "source": "LP FIR周期数\n共通",
+    "ja": "LP FIR周期数\n共通",
+    "en": "LP FIR cycles\nshared"
+  },
+  "ui.32bc26c307eac5": {
+    "source": "HPカイザー窓β\n共通",
+    "ja": "HPカイザー窓β\n共通",
+    "en": "HP Kaiser β\nshared"
+  },
+  "ui.b97a97b9010291": {
+    "source": "LPカイザー窓β\n共通",
+    "ja": "LPカイザー窓β\n共通",
+    "en": "LP Kaiser β\nshared"
+  },
+  "ui.5c7bf94f761398": {
+    "source": "自動クロップ\n全体共通",
+    "ja": "自動クロップ\n全体共通",
+    "en": "Auto crop\nShared system"
+  },
+  "ui.67c29273c1be29": {
+    "source": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 oct、FIR周期数・βは各欄の許容範囲内で入力してください。現在の設定を確認して再入力してください。",
+    "ja": "変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 oct、FIR周期数・βは各欄の許容範囲内で入力してください。現在の設定を確認して再入力してください。",
+    "en": "The change could not be applied. Enter ascending integer frequencies from 10 Hz to below Nyquist, nonnegative integer taps within range, overlap from -1 to 1 oct, and FIR cycles/beta within their permitted ranges. Check the current settings and enter the values again."
+  },
+  "ui.ff7b0413418245": {
+    "source": "全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数は最下行です。",
+    "ja": "全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数は最下行です。",
+    "en": "All rows are visible. Scroll horizontally to switch channels. Allocated taps are in the bottom row."
+  },
+  "ui.2620d1c72787a4": {
+    "source": "全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数の下にEQボタンがあります。",
+    "ja": "全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数の下にEQボタンがあります。",
+    "en": "All rows are shown. Scroll horizontally to switch channels. EQ buttons are below the tap allocation."
+  },
+  "ui.96bf8b7abc887b": {
+    "source": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
+    "ja": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
+    "en": "Opening the selected channel and editor in PhaseEQ. Check the PhaseEQ window."
+  },
+  "ui.21baea9ff826dd": {
+    "source": "送信したWayをPhaseEQで開く",
+    "ja": "送信したWayをPhaseEQで開く",
+    "en": "Open the sent Way in PhaseEQ"
+  },
+  "ui.340d64878f1bac": {
+    "source": "設定は送信しましたが、画面を切り替えられませんでした：",
+    "ja": "設定は送信しましたが、画面を切り替えられませんでした：",
+    "en": "Settings were sent, but the editor could not be opened: "
+  },
+  "ui.62dda09649a497": {
+    "source": "移動先のチャンネル設定を確認できません。",
+    "ja": "移動先のチャンネル設定を確認できません。",
+    "en": "The destination channel settings could not be verified."
+  },
+  "ui.769951fe227c6c": {
+    "source": "画面を切り替えられませんでした。元の設定を保持しています: ",
+    "ja": "画面を切り替えられませんでした。元の設定を保持しています: ",
+    "en": "The editor could not be switched. The original settings are retained: "
   }
 }

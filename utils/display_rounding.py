@@ -4,6 +4,27 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import math
 from typing import Any
 
+FREQUENCY_DISPLAY_DIGITS = 0
+FREQUENCY_FIELDS = frozenset({'fc', 'f_start', 'f_end', 'f_min', 'f_max'})
+
+# The browser formats a label over the untouched numeric input. Keep the
+# decimal policy identical to Decimal's ROUND_HALF_UP, including exact halves.
+DISPLAY_NUMBER_JAVASCRIPT = '''
+const displayNumberFormats = new Map();
+function formatDisplayNumber(value, digits) {
+  if(typeof value !== 'number' || digits == null)return String(value ?? '');
+  if(!displayNumberFormats.has(digits))displayNumberFormats.set(digits,
+    new Intl.NumberFormat('en-US', {useGrouping:false,
+      minimumFractionDigits:digits, maximumFractionDigits:digits, roundingMode:'halfExpand'}));
+  return displayNumberFormats.get(digits).format(Object.is(value,-0) ? 0 : value);
+}
+'''
+
+
+def format_frequency(value: Any) -> str:
+    """Hz display only; retain the original value for editing and DSP."""
+    return format_for_display(value, FREQUENCY_DISPLAY_DIGITS)
+
 
 def round_for_display(value: Any, digits: int = 0) -> float:
     """Round a finite display value with conventional decimal half-up rounding."""

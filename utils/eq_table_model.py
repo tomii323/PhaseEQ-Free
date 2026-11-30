@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+from utils.display_rounding import FREQUENCY_DISPLAY_DIGITS, FREQUENCY_FIELDS
 
 from phase_fir_designer.config import IIR_PEQ_Q_MAX, IIR_SHELF_Q_MAX, quantize_iir_q
 from phase_fir_designer.iir import IIR_CROSSOVER_ORDERS, IIR_LINKWITZ_RILEY_ORDERS
@@ -34,8 +35,10 @@ IIR_TYPE_LABELS = {'peq': 'PEQ', 'high_shelf': 'High Shelf', 'low_shelf': 'Low S
 
 def display_decimals(field_name):
     """Display precision only; do not quantize registry or design values."""
+    if field_name in FREQUENCY_FIELDS:
+        return FREQUENCY_DISPLAY_DIGITS
     return 2 if field_name in {
-        'fc', 'f_start', 'f_end', 'f_min', 'f_max', 'gain_db', 'slope_db_per_oct',
+        'gain_db', 'slope_db_per_oct',
         'max_boost_db', 'max_cut_db', 'ripple_db', 'stop_db', 'lobe_height_db',
     } else None
 

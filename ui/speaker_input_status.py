@@ -10,6 +10,21 @@ def speaker_source_label(source):
     return source.label
 
 
+def channel_measurement_label(row):
+    """Show the assigned measurement name using the existing source precedence."""
+    from utils.multiway_measurements import input_is_empty
+    from composite_engine.multiway_studio.processing.speaker_source import resolve_speaker_source
+    item = row.get('measurement_input')
+    if input_is_empty(item):
+        return display_text('未割当')
+    if isinstance(item, dict) and item.get('name'):
+        return str(item['name'])
+    source = resolve_speaker_source(row)
+    if source is None or source.generated_ideal:
+        return speaker_source_label(source)
+    return source.filename
+
+
 def alignment_input_notice(readiness):
     if readiness.mode == "speaker":
         return ""

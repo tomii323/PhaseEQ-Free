@@ -1,4 +1,5 @@
 """Shared hover-help timing, independent of DSP and project settings."""
+from ui.numeric_input import number_input as precision_number_input
 import json
 import math
 from pathlib import Path
@@ -87,7 +88,7 @@ def render_help_setting(*, key):
         except (OSError, ValueError) as exc:
             st.session_state['_help_delay_save_error'] = str(exc)
 
-    st.number_input('ヘルプ表示までの待ち時間（秒）' if japanese else 'Hover help delay (seconds)',
+    precision_number_input('ヘルプ表示までの待ち時間（秒）' if japanese else 'Hover help delay (seconds)',
                     min_value=0.0, max_value=5.0, step=0.5, key=key, on_change=changed)
     st.caption('初期値は2.5秒。PhaseEQとマルチウェイで共通です。もう一方は次の画面更新で反映します。'
                if japanese else 'Default: 2.5 seconds. Shared by PhaseEQ and Multiway; the other app updates on its next rerun.')

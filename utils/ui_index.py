@@ -7,6 +7,7 @@ changes do not silently alter restored settings.
 """
 
 from __future__ import annotations
+from ui.numeric_input import number_input as precision_number_input
 from utils.ui_localization import ui_message, display_text
 
 from collections.abc import Callable, Iterable, Sequence
@@ -335,7 +336,7 @@ def number_input_stateful_safe(
     # renderer. Preserve caller callbacks, but commit domain state first.
     bind_setting_commit(widget_args, settings_key,
                         lambda value: _normalize(max(min_value, min(bounded_max, value)), normalize))
-    raw_value = st.number_input(display_text(label), **widget_args)
+    raw_value = precision_number_input(display_text(label), **widget_args)
     value = _normalize(raw_value, normalize)
     register_ui_entry(
         kind="number_input",

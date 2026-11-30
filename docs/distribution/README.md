@@ -1,6 +1,6 @@
 # 利用者向けドキュメント
 
-文書一覧更新日: **2026-11-29**／対象公開版: **PhaseEQ v2.0.19**
+文書一覧更新日: **2026-11-30**／対象公開版: **PhaseEQ v2.0.20**
 
 **Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、Reverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeのMultiwayはMono／StereoのFullrange、Fullrange+SUB、2Wayに対応します。 IIR自動EQ、手動FIR EQ、FIR書き出し、出力時のAuto GainはFreeでも使えます。
 
@@ -19,12 +19,12 @@
 | 書き出し後の確認をする | [出力データの確認と外部機器での利用](user-guide.md#external-use) |
 | 利用条件と権利表記の確認先を知る | [正式条件：LICENSE.md](../../LICENSE.md)／[要点：利用条件・著作権](user-guide.md#usage-terms) |
 | マルチウェイ構成から各ウェイを測定する | [マイク測定の手順](multiway-microphone-measurement.md) |
-| バージョンごとの変更を確認する | [更新履歴](history.md)／[v2.0.19 更新案内](release-notes-v2.0.19.md) |
+| バージョンごとの変更を確認する | [更新履歴](history.md)／[v2.0.20 更新案内](release-notes-v2.0.20.md) |
 
 操作ガイドは現在の使い方、更新履歴は過去の変更を説明します。設計中の設定を戻すアプリの「履歴」機能は、操作ガイドの「設計設定の履歴」を参照してください。
 
 公開Free版は個人利用向けの無償フリーウェアで、本体の商用・業務利用は禁止です。個人利用で生成した成果物は、その後の商用利用・配布も可能ですが、商用・業務目的で本体を使って新たに生成・調整することは禁止です。正式条件は[LICENSE.md](../../LICENSE.md)を参照してください。
 
-PDFの対応版は表紙に記載しています。配布ZIPにはテスト・開発補助スクリプト・開発文書を含めません。実行用ソースは[一般公開リポジトリ](https://github.com/tomii323/PhaseEQ-Free)で提供します。
+画像付きPDFはv2.0.19・改訂63です。v2.0.20のマルチウェイ一覧配置・周波数表示は[操作ガイド](user-guide.md#チャンネル一覧を編集する)を参照してください。PDFの対応版は表紙に記載しています。配布ZIPにはテスト・開発補助スクリプト・開発文書を含めません。実行用ソースは[一般公開リポジトリ](https://github.com/tomii323/PhaseEQ-Free)で提供します。
 
 年末例会の測定・再生手順は[配布資料（PDF）](manual/PhaseEQ_YearEndDemo_Handout_JA.pdf)を参照してください。PhaseEQ内での構成・測定・補正、マイク位置、REWの代替手順、実機確認と当日の復旧をまとめています。

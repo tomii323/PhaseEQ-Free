@@ -1,4 +1,5 @@
 """Read-only PhaseEQ view of the Studio-owned alignment recipe."""
+from utils.display_rounding import format_frequency
 import streamlit as st
 
 from crossover_engine.recipe import iir_config
@@ -41,10 +42,10 @@ def render_alignment_definition(recipe):
     for item in value["allpass"]:
         if separate_polarity(recipe):
             st.caption(ui_message("ui.f45bcebea7a888", p0=item["order"],
-                                  p1=f"{item['frequency_hz']:g}", p2=f"{item['q']:g}"))
+                                  p1=f"{format_frequency(item['frequency_hz'])}", p2=f"{item['q']:g}"))
         else:
             st.caption(ui_message("ui.5fdd4a866748ce", p0=item["order"],
-                                  p1=f"{item['frequency_hz']:g}", p2=f"{item['q']:g}",
+                                  p1=f"{format_frequency(item['frequency_hz'])}", p2=f"{item['q']:g}",
                                   p3=f"{item['polarity']:+d}"))
     if not value["allpass"]:
         st.caption(ui_message("ui.c402e5379394e8"))

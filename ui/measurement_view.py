@@ -1,4 +1,6 @@
 from __future__ import annotations
+from ui.numeric_input import number_input as precision_number_input
+from utils.display_rounding import format_frequency
 from utils.ui_localization import ui_message, display_text, localized_formatter
 
 from dataclasses import replace
@@ -512,7 +514,7 @@ def _render_manual_microphone_gain(engine: ContinuousMeasurementEngine, snapshot
             }
             if target_min is not None and target_max is not None:
                 number_kwargs.update(min_value=float(target_min), max_value=float(target_max))
-            target = float(st.number_input(ui_message('ui.28b3e9f66eb08f'), **number_kwargs))
+            target = float(precision_number_input(ui_message('ui.28b3e9f66eb08f'), **number_kwargs))
             apply_gain = st.form_submit_button(
                 ui_message('ui.a1cf769c7bbf11'),
                 type="primary",
@@ -994,7 +996,7 @@ def render_measurement_controls(
                 input_channel_max,
             )
             st.session_state["ess_measure_input_channel"] = current_channel
-            input_channel = int(st.number_input(
+            input_channel = int(precision_number_input(
                 ui_message('ui.61a2a53656ee57'),
                 min_value=1,
                 max_value=input_channel_max,
@@ -1061,7 +1063,7 @@ def render_measurement_controls(
             capability_items = []
             if microphone_profile.frequency_min_hz and microphone_profile.frequency_max_hz:
                 capability_items.append(
-                    f"{microphone_profile.frequency_min_hz:g}–{microphone_profile.frequency_max_hz:g} Hz"
+                    f"{format_frequency(microphone_profile.frequency_min_hz)}–{format_frequency(microphone_profile.frequency_max_hz)} Hz"
                 )
             if microphone_profile.calibrated_accuracy_db:
                 capability_items.append(f"校正適用時 ±{microphone_profile.calibrated_accuracy_db:g} dB")
@@ -1621,7 +1623,7 @@ def render_measurement_controls(
 
     with category_tabs[2]:
         st.markdown(ui_message('ui.3f31c46c7e2269'))
-        measurement_distance_m = float(st.number_input(
+        measurement_distance_m = float(precision_number_input(
             ui_message('ui.89ef7b37a61b74'),
             min_value=0.001,
             step=0.01,
@@ -1713,21 +1715,21 @@ def render_measurement_controls(
             if level_mode == "estimated_digital_sensitivity":
                 st.warning(ui_message('ui.4c26a267c82c9f'))
         elif level_mode == "analog_sensitivity":
-            sensitivity_mv_pa = float(st.number_input(
+            sensitivity_mv_pa = float(precision_number_input(
                 ui_message('ui.98cb32a84caf8e'),
                 min_value=0.001,
                 step=0.1,
                 key="ess_measure_sensitivity_mv_pa",
                 disabled=running,
             ))
-            interface_full_scale_vrms = float(st.number_input(
+            interface_full_scale_vrms = float(precision_number_input(
                 ui_message('ui.90ed5a8d0de2a8'),
                 min_value=0.001,
                 step=0.1,
                 key="ess_measure_interface_full_scale_vrms",
                 disabled=running,
             ))
-            input_gain_db = float(st.number_input(
+            input_gain_db = float(precision_number_input(
                 ui_message('ui.b2a818e06f81bc'),
                 step=0.5,
                 key="ess_measure_input_gain_db",
@@ -1739,7 +1741,7 @@ def render_measurement_controls(
                     ui_message('ui.00f6314cac86d3')
                 )
             if analog_interface_mode:
-                input_gain_db = float(st.number_input(
+                input_gain_db = float(precision_number_input(
                     ui_message('ui.a935893bee7312'),
                     step=0.5,
                     key="ess_measure_input_gain_db",
@@ -1748,7 +1750,7 @@ def render_measurement_controls(
                         ui_message('ui.be7f2a648c27c7')
                     ),
                 ))
-            level_reference_spl_db = float(st.number_input(
+            level_reference_spl_db = float(precision_number_input(
                 ui_message('ui.b2502d9a5ec6b2'),
                 min_value=40.0,
                 max_value=150.0,
@@ -1942,7 +1944,7 @@ def render_measurement_controls(
         st.markdown(ui_message('ui.794926c0c5e1f1'))
         gate_cols = st.columns(2)
         with gate_cols[0]:
-            gate_start = float(st.number_input(
+            gate_start = float(precision_number_input(
                 ui_message('ui.630c21fddecee8'),
                 min_value=-100.0,
                 max_value=2000.0,
@@ -1955,7 +1957,7 @@ def render_measurement_controls(
             gate_start_valid = np.isfinite(gate_start)
             st.session_state["ess_measure_gate_start"] = gate_start
         with gate_cols[1]:
-            gate_end = st.number_input(
+            gate_end = precision_number_input(
                 ui_message('ui.b6749e6fbeb147'),
                 min_value=0.1,
                 max_value=2000.0,
@@ -1963,11 +1965,12 @@ def render_measurement_controls(
                 key="ess_measure_gate_end",
                 disabled=running,
             )
-        merge_crossover = st.number_input(
+        merge_crossover = precision_number_input(
             ui_message('ui.d5cec646387d65'),
             min_value=0.0,
             step=10.0,
             key="ess_measure_merge_crossover",
+            format='%.0f',
             disabled=running,
             help=ui_message('ui.7808d0e4c1ab96'),
         )
@@ -1990,7 +1993,7 @@ def render_measurement_controls(
             transition_high = effective_crossover * transition_ratio
             crossover_source = "Auto response match" if float(merge_crossover) <= 0.0 else "Manual"
             st.caption(
-                ui_message('ui.5293f9df98df2f', p0=f'{crossover_source}', p1=f'{effective_crossover:.0f}', p2=f'{transition_low:.0f}', p3=f'{transition_high:.0f}')
+                ui_message('ui.5293f9df98df2f', p0=f'{crossover_source}', p1=f'{format_frequency(effective_crossover)}', p2=f'{transition_low:.0f}', p3=f'{transition_high:.0f}')
             )
         else:
             st.caption(
@@ -2063,7 +2066,7 @@ def render_measurement_controls(
             key="ess_measure_wavelet_mode",
             disabled=running,
         format_func=localized_formatter(str))
-        wavelet_n = st.number_input(
+        wavelet_n = precision_number_input(
             ui_message('ui.8a58c6523dfdfd'),
             min_value=1,
             max_value=100,
@@ -2606,7 +2609,7 @@ def _render_live_measurement_adjustments(
             }.get(snapshot.settings.sync_polarity, "Auto ±")
         live_cols = st.columns(2, vertical_alignment="bottom")
         with live_cols[0]:
-            gate_start = float(st.number_input(
+            gate_start = float(precision_number_input(
                 ui_message('ui.cf73a52934e256'),
                 min_value=-100.0,
                 max_value=2000.0,
@@ -2616,7 +2619,7 @@ def _render_live_measurement_adjustments(
                 help=ui_message('ui.5f9c5ca7699e80'),
             ))
         with live_cols[1]:
-            gate_end = float(st.number_input(
+            gate_end = float(precision_number_input(
                 ui_message('ui.26de15c085b1da'),
                 min_value=0.1,
                 max_value=2000.0,
@@ -2959,7 +2962,7 @@ def render_measurement_results(*, measurement_db_path: Path) -> None:
     if not selected.merge_valid:
         gate_limit_hz = 1.0 / max(snapshot.settings.gate_end_ms / 1000.0, 1e-4)
         st.warning(
-            ui_message('ui.f4f5a137b0d259', p0=f'{snapshot.settings.gate_end_ms:g}', p1=f'{gate_limit_hz:.0f}'),
+            ui_message('ui.f4f5a137b0d259', p0=f'{snapshot.settings.gate_end_ms:g}', p1=f'{format_frequency(gate_limit_hz)}'),
             icon=":material/warning:",
         )
     average_shots = list(snapshot.valid_shots)
@@ -3025,7 +3028,7 @@ def render_measurement_results(*, measurement_db_path: Path) -> None:
                 st.session_state[UNSAVED_KEY] = True
                 st.rerun(scope="fragment")
             st.session_state.setdefault(f"ess_denoise_max_{snapshot.session_id}", 3.0)
-            denoise_max = float(st.number_input(
+            denoise_max = float(precision_number_input(
                 ui_message('ui.7d2c6f07655ee8'),
                 min_value=0.0,
                 step=0.5,
@@ -3564,7 +3567,7 @@ def _resolve_minidsp_level_calibration(
     else:
         response = speaker_response_from_payload(record.response_payload)
         coverage = (
-            f" File coverage {min(response.frequency):g}–{max(response.frequency):g} Hz。"
+            f" File coverage {format_frequency(min(response.frequency))}–{format_frequency(max(response.frequency))} Hz。"
             if response is not None and response.frequency else
             ""
         )
@@ -3957,7 +3960,7 @@ def _quality_chart(result, *, graph_mode: str, graph_points: int) -> None:
             x=alt.X("Frequency:Q", scale=alt.Scale(type="log"), axis=alt.Axis(title=ui_message('ui.5f9597e24414b2'))),
             y=alt.Y("Value:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(title=None)),
             color=alt.Color("Series:N", title=None),
-            tooltip=["Series:N", alt.Tooltip("Frequency:Q", format=".1f"), alt.Tooltip("Value:Q", format=".3f")]
+            tooltip=["Series:N", alt.Tooltip("Frequency:Q", format=".0f"), alt.Tooltip("Value:Q", format=".3f")]
             if graph_mode == "Interactive" else [],
         ).properties(height=280)
         if graph_mode == "Interactive":
@@ -3972,7 +3975,7 @@ def _quality_chart(result, *, graph_mode: str, graph_points: int) -> None:
         repeat_chart = alt.Chart(repeat_frame).mark_line(color="#98652f").encode(
             x=alt.X("Frequency:Q", scale=alt.Scale(type="log"), axis=alt.Axis(title=ui_message('ui.5f9597e24414b2'))),
             y=alt.Y("Repeatability dB:Q", axis=alt.Axis(title=ui_message('ui.baa933f4c7a47f'))),
-            tooltip=[alt.Tooltip("Frequency:Q", format=".1f"), alt.Tooltip("Repeatability dB:Q", format=".3f")]
+            tooltip=[alt.Tooltip("Frequency:Q", format=".0f"), alt.Tooltip("Repeatability dB:Q", format=".3f")]
             if graph_mode == "Interactive" else [],
         ).properties(height=260)
         if graph_mode == "Interactive":
@@ -4066,7 +4069,7 @@ def _measurement_line_chart(
     dash_map = [[], [7, 4], [2, 3], []]
     width_map = [1.8, 2.2, 2.4, 3.0]
     tooltip = (
-        ["Series:N", alt.Tooltip("Frequency:Q", format=".1f"), alt.Tooltip("Value:Q", format=".2f")]
+        ["Series:N", alt.Tooltip("Frequency:Q", format=".0f"), alt.Tooltip("Value:Q", format=".2f")]
         if graph_mode == "Interactive" else []
     )
     chart = alt.Chart(data).mark_line(clip=True).encode(
@@ -4696,7 +4699,7 @@ def _render_ess_source_manager(
             "Legacy ESS without timing marker — ESS correlation fallback is enabled"
         )
         st.caption(
-            ui_message('ui.becccd6f2fc43a', p0=f'{marker_status}', p1=f'{known_reference.start_frequency_hz:.0f}', p2=f'{known_reference.end_frequency_hz:.0f}', p3=f'{known_reference.silence_duration_s:.3f}', p4=f'{known_reference.peak_dbfs:.1f}', p5=f'{known_reference.intro_duration_s:.2f}')
+            ui_message('ui.becccd6f2fc43a', p0=f'{marker_status}', p1=f'{format_frequency(known_reference.start_frequency_hz)}', p2=f'{format_frequency(known_reference.end_frequency_hz)}', p3=f'{known_reference.silence_duration_s:.3f}', p4=f'{known_reference.peak_dbfs:.1f}', p5=f'{known_reference.intro_duration_s:.2f}')
         )
         if reference_rejection_reasons:
             st.error(
@@ -4868,7 +4871,7 @@ def _render_level_check_signal(
             "ess_level_check_rms_dbfs",
             float(np.clip(default_rms_dbfs, -60.0, -18.0)),
         )
-        rms_dbfs = float(st.number_input(
+        rms_dbfs = float(precision_number_input(
             ui_message('ui.7200c04f76d336'),
             min_value=-60.0,
             max_value=-18.0,
@@ -4888,7 +4891,7 @@ def _render_level_check_signal(
             high_hz = min(measurement_end_hz, sample_rate / 2.0 - 1.0)
         invalid_band = not (0.0 < low_hz < high_hz < sample_rate / 2.0)
         st.caption(
-            ui_message('ui.ab08788790638d', p0=f'{low_hz:g}', p1=f'{high_hz:g}', p2=f'{rms_dbfs:.1f}')
+            ui_message('ui.ab08788790638d', p0=f'{format_frequency(low_hz)}', p1=f'{format_frequency(high_hz)}', p2=f'{rms_dbfs:.1f}')
         )
         if localized_button(
             st,
@@ -4911,8 +4914,8 @@ def _render_level_check_signal(
         bundle = st.session_state.get("_ess_level_check_bundle")
         if bundle is not None:
             file_name = (
-                f"phaseeq_level_check_pink_{bundle.start_frequency_hz:g}-"
-                f"{bundle.end_frequency_hz:g}Hz_{bundle.sample_rate // 1000}k.wav"
+                f"phaseeq_level_check_pink_{format_frequency(bundle.start_frequency_hz)}-"
+                f"{format_frequency(bundle.end_frequency_hz)}Hz_{bundle.sample_rate // 1000}k.wav"
             )
             st.download_button(
                 ui_message('ui.b5ed3d4154ff3a'),
@@ -5008,46 +5011,48 @@ def _render_ess_generator(*, disabled: bool) -> None:
         st.session_state["ess_gen_end_hz"] = nyquist
     frequency_cols = st.columns(2)
     with frequency_cols[0]:
-        start_hz = float(st.number_input(
+        start_hz = float(precision_number_input(
             ui_message('ui.a44ddf93a26a38'), min_value=1.0, max_value=max(1.0, nyquist - 1.0), step=10.0,
             key="ess_gen_start_hz", disabled=disabled,
+            format='%.0f',
         ))
     with frequency_cols[1]:
-        end_hz = float(st.number_input(
+        end_hz = float(precision_number_input(
             ui_message('ui.b33d6cc717566c'), min_value=2.0, max_value=float(nyquist), step=100.0,
             key="ess_gen_end_hz", disabled=disabled,
+            format='%.0f',
             help=ui_message('ui.0b7fa0a5a4f267'),
         ))
     timing_cols = st.columns(3)
     with timing_cols[0]:
-        sweep_s = float(st.number_input(
+        sweep_s = float(precision_number_input(
             ui_message('ui.511bfd5aeae01e'), min_value=0.1, max_value=60.0, step=0.5,
             key="ess_gen_sweep_s", disabled=disabled,
         ))
     with timing_cols[1]:
-        silence_s = float(st.number_input(
+        silence_s = float(precision_number_input(
             ui_message('ui.98554584b8e7b8'), min_value=0.05, max_value=30.0, step=0.25,
             key="ess_gen_silence_s", disabled=disabled,
             help=ui_message('ui.d73ef1e3609e0a'),
         ))
     with timing_cols[2]:
-        repeats = int(st.number_input(
+        repeats = int(precision_number_input(
             ui_message('ui.92ee0233f01396'), min_value=3, max_value=1000, step=1,
             key="ess_gen_repeats", disabled=disabled,
         ))
     level_cols = st.columns(3)
     with level_cols[0]:
-        peak_dbfs = float(st.number_input(
+        peak_dbfs = float(precision_number_input(
             ui_message('ui.7569b255465d20'), min_value=-60.0, max_value=-3.0, step=1.0,
             key="ess_gen_peak_dbfs", disabled=disabled,
         ))
     with level_cols[1]:
-        leader_s = float(st.number_input(
+        leader_s = float(precision_number_input(
             ui_message('ui.3c502a8d110740'), min_value=0.0, max_value=60.0, step=0.5,
             key="ess_gen_leader_s", disabled=disabled,
         ))
     with level_cols[2]:
-        trailer_s = float(st.number_input(
+        trailer_s = float(precision_number_input(
             ui_message('ui.f91a9b2285b5f7'), min_value=0.0, max_value=60.0, step=0.5,
             key="ess_gen_trailer_s", disabled=disabled,
         ))
