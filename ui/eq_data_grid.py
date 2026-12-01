@@ -34,7 +34,7 @@ _GRID = _declare_grid(
     .unused {color:var(--st-text-color);opacity:.6;display:block;padding:5px}
     .readonly {display:block;padding:5px}
     .readonly.wrapped {white-space:normal;overflow-wrap:anywhere;line-height:1.3}
-    .cell-navigation {font:inherit;color:inherit;background:var(--st-secondary-background-color);border:1px solid var(--st-border-color,#7775);border-radius:5px;padding:4px 6px;cursor:pointer;text-decoration:none;display:inline-block}
+    .cell-navigation {font:inherit;color:inherit;background:var(--st-secondary-background-color);border:1px solid var(--st-border-color,#7775);border-radius:5px;padding:4px 6px;cursor:pointer;text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cell-navigation:disabled {opacity:.45;cursor:default}
     .readonly.number {text-align:right;padding-right:1em}
     td.formatted-number {position:relative}
@@ -152,6 +152,7 @@ _GRID = _declare_grid(
             if(col.kind === 'navigation') {
               const control=document.createElement(col.href && !col.request ? 'a':'button');
               control.className='cell-navigation';control.textContent=String(value ?? '---');
+              control.title=col.help ?? String(value ?? '');
               if(control.tagName==='A') {control.href=col.href;control.target='phaseeq_assignment_workspace';}
               else {control.type='button';control.disabled=Boolean(col.disabled);
                 control.addEventListener('click',()=>setStateValue('navigation_action',{row,field:col.key,nonce:Date.now()}));}

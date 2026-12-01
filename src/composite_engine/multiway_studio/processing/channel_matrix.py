@@ -19,6 +19,8 @@ class CellTarget:
     maximum: float | None = None
     integer: bool = False
     polarity_checkbox: bool = False
+    disabled: bool = False
+    allow_empty: bool = False
 
 
 def cell_value(state, target):
@@ -35,7 +37,7 @@ def shared_cell_groups(bindings):
     return [cells for cells in groups.values() if len(cells) > 1]
 
 
-def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_rate, method_options, adjustments=False, fir_enabled=False, structural_sections=None):
+def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_rate, method_options, adjustments=False, fir_enabled=False, structural_sections=None, include_metadata=False, fir_capabilities=None):
     """Map repeated boundary cells to one shared owner, retaining channel keys."""
     fields = ('enabled', 'gain', 'polarity', 'delay', 'hp_frequency', 'hp_method',
               'hp_target', 'lp_frequency', 'lp_method', 'lp_target')
@@ -44,6 +46,9 @@ def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_
                    'taps', 'ap_enabled', 'ap_low', 'ap_high')
         fields += ('hp_cycles', 'hp_beta', 'lp_cycles', 'lp_beta', 'auto_crop')
     rows = [dict(function=field) for field in fields]
+    if include_metadata:
+        fields += ('name', 'group', 'dc_gain_normalize', 'memo')
+        rows = [dict(function=field) for field in fields]
     bindings = {}
     bands = MODE_BANDS[mode]
     from .fir_state import bands_requiring_split_fir
@@ -59,6 +64,14 @@ def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_
             'polarity': CellTarget(f'{prefix}_polarity', 'checkbox', state.get(f'{prefix}_polarity', 'Normal (+)') == 'Invert (-)', polarity_checkbox=True),
             'delay': CellTarget(f'{prefix}_delay', 'number', state.get(f'{prefix}_delay', 0.0)),
         }
+        if include_metadata:
+            cells.update({
+                'name': CellTarget(f'{prefix}_name', 'text', state.get(f'{prefix}_name', _name)),
+                'group': CellTarget(f'{prefix}_group', 'text', state.get(f'{prefix}_group', 'Main')),
+                'memo': CellTarget(f'{prefix}_memo', 'text', state.get(f'{prefix}_memo', ''), allow_empty=True),
+                'dc_gain_normalize': CellTarget(f'{prefix}_dc_gain_normalize', 'checkbox', bool(state.get(f'{prefix}_dc_gain_normalize', False)),
+                                                disabled=not (fir_capabilities or {}).get(prefix, False)),
+            })
         if adjustments:
             from .channel_adjustments import structural_state_key, structural_enabled
             mode_settings = state.get('settings', {}).get(mode, {})
@@ -68,7 +81,7 @@ def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_
                 'checkbox', state.get(f'composite_studio_{mode}_lr2_auto_polarity', True)) if 'LR2' in methods else None
             if fir_enabled:
                 from .design_response import ir_length_for_frequency_resolution
-                crop_key = f'{band}_crop'
+                crop_key = f'{prefix}_taps' if prefix in state.get('_output_pool_owners', {}) else f'{band}_crop'
                 cells['taps'] = CellTarget(crop_key, 'number', state.get(crop_key, mode_settings.get('crop_lens', {}).get(band, 0)),
                     minimum=0, maximum=max(ir_length_for_frequency_resolution(sample_rate), 262143), integer=True)
             if (structural_sections or {}).get(band):
@@ -114,6 +127,8 @@ def validated_updates(edits, bindings, *, state, frequencies, frequency_keys):
             target = bindings.get((int(row), column))
             if target is None or value == target.value:
                 continue
+            if target.disabled:
+                raise ValueError('disabled')
             # The grid emits cumulative edits. A prior event may already have
             # committed some cells while a following keystroke was in flight.
             if cell_value(state, target) == value:
@@ -134,6 +149,9 @@ def validated_updates(edits, bindings, *, state, frequencies, frequency_keys):
             elif target.kind == 'checkbox':
                 if not isinstance(value, bool):
                     raise ValueError('boolean')
+            elif target.kind == 'text':
+                if not isinstance(value, str) or (not target.allow_empty and not value.strip()):
+                    raise ValueError('identity')
             elif value not in target.options:
                 raise ValueError('option')
             if target.polarity_checkbox:
@@ -144,3 +162,20 @@ def validated_updates(edits, bindings, *, state, frequencies, frequency_keys):
     if any(a >= b for a, b in zip(new_frequencies, new_frequencies[1:])):
         raise ValueError('frequency_order')
     return updates
+
+
+def validate_channel_identities(state, updates, bindings):
+    """Reject duplicate identities before the parent can stop rendering editors."""
+    merged = {**state, **updates}
+    prefixes = {target.key[:-5] for target in bindings.values() if target.kind == 'text' and target.key.endswith('_name')}
+    identities = []
+    for prefix in prefixes:
+        if not merged.get(f'{prefix}_enabled', True):
+            continue
+        name = str(merged.get(f'{prefix}_name', '')).strip()
+        group = str(merged.get(f'{prefix}_group', '')).strip()
+        if not name or not group:
+            raise ValueError('identity')
+        identities.append((group, name))
+    if len(identities) != len(set(identities)):
+        raise ValueError('identity')

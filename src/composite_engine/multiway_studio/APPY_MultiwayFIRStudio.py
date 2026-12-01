@@ -2323,6 +2323,7 @@ def _apply_imported_config(imported, source_label, resume_filename=None):
     _set_indexed_widget_state("__rad_val_", KEY_DBMIN, int(imported.get("db_min", -30)))
     st.session_state[KEY_BAFFLE_ON] = bool(mode_conf.get("baffle_on", False))
     st.session_state[KEY_BAFFLE_ATTEN] = float(mode_conf.get("baffle_atten", 6.0))
+    st.session_state[KEY_BAFFLE_F1] = int(mode_conf.get("baffle_f1_hz", 1000))
     _set_indexed_widget_state(
         "__num_", KEY_BAFFLE_F1, int(mode_conf.get("baffle_f1_hz", 1000))
     )
@@ -2612,6 +2613,7 @@ with st.sidebar:
         st.session_state[KEY_BAFFLE_ATTEN] = float(
             selected_conf.get("baffle_atten", 6.0)
         )
+        st.session_state[KEY_BAFFLE_F1] = int(selected_conf.get("baffle_f1_hz", 1000))
         _set_indexed_widget_state(
             "__num_", KEY_BAFFLE_F1, int(selected_conf.get("baffle_f1_hz", 1000))
         )
@@ -2678,6 +2680,7 @@ with st.sidebar:
         mode_radio_kwargs["index"] = mode_idx
     current_mode_label = shared_radio(ui_message('ui.d223c7a1df7b05'), mode_label, **mode_radio_kwargs, format_func=localized_formatter(str))
     mode_key = mode_key_map[current_mode_label]
+    channel_configuration_host = st.container()
     if not multiway_mode_available(mode_key):
         from composite_engine.multiway_studio.extension import apply_resume_upload, _render_system_library_header
         st.warning(f"{mode_key} — PhaseEQ Pro")
@@ -2770,7 +2773,30 @@ with st.sidebar:
 
     initial_crossover_methods = tuple(mode_conf.get("crossover_methods", ()))
 
+    # Reserve the unified table before optional help. Its contents are filled
+    # after the validated channel snapshot is available in the extension.
+    channel_settings_host = st.container()
+    function_settings_host = st.container()
+    from ui.multiway_matrix_help import render_matrix_help
+    design_guide_host = render_matrix_help("all", methods=convert_studio_methods(
+        list(initial_crossover_methods), fir_enabled=fir_output_enabled,
+    ))
+    shown_design_notes = set()
+
+    def _design_note(message):
+        if message not in shown_design_notes:
+            shown_design_notes.add(message)
+            with design_guide_host:
+                st.caption(message)
+
+    def _boundary_design_guide(*args, **kwargs):
+        with design_guide_host:
+            lower, upper = bands[kwargs["index"]:kwargs["index"] + 2]
+            st.markdown(f"**{upper} / {lower}**")
+            _show_fir_design_guide(*args, **kwargs)
+
     def _boundary_method(index: int, label: str) -> str:
+        method = initial_crossover_methods[index] if index < len(initial_crossover_methods) else "Kaiser FIR"
         return render_crossover_method_control(
             mode_key, index, label,
             initial_method=(
@@ -2779,7 +2805,7 @@ with st.sidebar:
             ),
             on_method_change=_persist_crossover_methods,
             on_acoustic_target_change=_persist_acoustic_targets,
-            fir_enabled=fir_output_enabled, render_primary=False,
+            fir_enabled=fir_output_enabled, render_primary=False, render_help=False, render_lobe=False,
         )
 
     if mode_key == "Fullrange":
@@ -2789,16 +2815,15 @@ with st.sidebar:
         beta_low = beta_high = beta = float(mode_conf.get("beta", DEFAULT_FIR_BETA))
         st.caption(ui_message('ui.08f68b6d9a95b0'))
     elif mode_key == "2Way":
-        _crossover_header(ui_message('ui.d6d1148df4b85d'))
         boundary_method = _boundary_method(0, "High / Low")
         boundary_uses_fir = boundary_method in {"Kaiser FIR", "Linear-phase LR2 FIR", "Linear-phase LR4 FIR"}
         fc = matrix_number_value('fc', int(mode_conf.get('cross_freqs', [2500])[0]), min_value=10, max_value=max(10, int(fs // 2) - 1))
         cycles = matrix_number_value(KEY_CYCLES, float(mode_conf.get('cycles', DEFAULT_FIR_CYCLES)), min_value=FIR_CYCLES_MIN, max_value=FIR_CYCLES_MAX)
         beta = matrix_number_value(KEY_BETA, float(mode_conf.get('beta', DEFAULT_FIR_BETA)), min_value=FIR_BETA_MIN, max_value=FIR_BETA_MAX)
         if boundary_uses_fir:
-            _show_fir_design_guide(beta, method=boundary_method, sample_rate_hz=fs, crossover_hz=fc, cycles=cycles, mode_key=mode_key, index=0)
+            _boundary_design_guide(beta, method=boundary_method, sample_rate_hz=fs, crossover_hz=fc, cycles=cycles, mode_key=mode_key, index=0)
         else:
-            st.caption(ui_message('ui.1bec2fb1ad1703'))
+            _design_note(ui_message('ui.1bec2fb1ad1703'))
         kaiser_overlap_oct = matrix_number_value('kaiser_overlap_oct', float(mode_conf.get('kaiser_overlap_oct', 0.0)))
         cross_freqs = [int(fc)]
         cycles_low = cycles_high = float(cycles)
@@ -2806,31 +2831,29 @@ with st.sidebar:
     elif mode_key == "3Way":
         default_cross = mode_conf.get('cross_freqs', [500, 2500])
 
-        _crossover_header(ui_message('ui.e871c13d9a91b1'))
         high_method = _boundary_method(1, "High / Mid")
         high_uses_fir = high_method in {"Kaiser FIR", "Linear-phase LR2 FIR", "Linear-phase LR4 FIR"}
         fc2 = matrix_number_value('fc2', int(default_cross[1]), min_value=10, max_value=max(10, int(fs // 2) - 1))
         cycles_high = matrix_number_value(KEY_CYCLES_HIGH, float(mode_conf.get('cycles_high', mode_conf.get('cycles', DEFAULT_FIR_CYCLES))), min_value=FIR_CYCLES_MIN, max_value=FIR_CYCLES_MAX)
         beta_high = matrix_number_value(KEY_BETA_HIGH, float(mode_conf.get('beta_high', mode_conf.get('beta', DEFAULT_FIR_BETA))), min_value=FIR_BETA_MIN, max_value=FIR_BETA_MAX)
         if high_uses_fir:
-            _show_fir_design_guide(beta_high, method=high_method, sample_rate_hz=fs, crossover_hz=fc2, cycles=cycles_high, mode_key=mode_key, index=1)
+            _boundary_design_guide(beta_high, method=high_method, sample_rate_hz=fs, crossover_hz=fc2, cycles=cycles_high, mode_key=mode_key, index=1)
         else:
-            st.caption(ui_message('ui.1bec2fb1ad1703'))
+            _design_note(ui_message('ui.1bec2fb1ad1703'))
         kaiser_overlap_mid_high_oct = matrix_number_value('kaiser_overlap_mid_high_oct', float(mode_conf.get('kaiser_overlap_mid_high_oct', 0.0)))
 
-        _crossover_header(ui_message('ui.5a068956447334'))
         low_method = _boundary_method(0, "Mid / Low")
         low_uses_fir = low_method in {"Kaiser FIR", "Linear-phase LR2 FIR", "Linear-phase LR4 FIR"}
         fc1 = matrix_number_value('fc1', int(default_cross[0]), min_value=10, max_value=max(10, int(fs // 2) - 1))
         cycles_low = matrix_number_value(KEY_CYCLES_LOW, float(mode_conf.get('cycles_low', mode_conf.get('cycles', DEFAULT_FIR_CYCLES))), min_value=FIR_CYCLES_MIN, max_value=FIR_CYCLES_MAX)
         beta_low = matrix_number_value(KEY_BETA_LOW, float(mode_conf.get('beta_low', mode_conf.get('beta', DEFAULT_FIR_BETA))), min_value=FIR_BETA_MIN, max_value=FIR_BETA_MAX)
         if low_uses_fir:
-            _show_fir_design_guide(beta_low, method=low_method, sample_rate_hz=fs, crossover_hz=fc1, cycles=cycles_low, mode_key=mode_key, index=0)
+            _boundary_design_guide(beta_low, method=low_method, sample_rate_hz=fs, crossover_hz=fc1, cycles=cycles_low, mode_key=mode_key, index=0)
         else:
-            st.caption(ui_message('ui.1bec2fb1ad1703'))
+            _design_note(ui_message('ui.1bec2fb1ad1703'))
         kaiser_overlap_low_mid_oct = matrix_number_value('kaiser_overlap_low_mid_oct', float(mode_conf.get('kaiser_overlap_low_mid_oct', 0.0)))
         if high_method == low_method == "Kaiser FIR":
-            st.caption(ui_message('ui.4ce0420ff6f4a9'))
+            _design_note(ui_message('ui.4ce0420ff6f4a9'))
         cross_freqs = [int(fc1), int(fc2)]
         cycles = float(cycles_low)
         beta = float(beta_low)
@@ -2841,7 +2864,6 @@ with st.sidebar:
             title, label, index, frequency_key,
             cycles_key, beta_key, overlap_key, help_prefix
         ):
-            _crossover_header(title)
             crossover_method = _boundary_method(index, label)
             crossover_uses_fir = crossover_method in {
                 "Kaiser FIR", "Linear-phase LR2 FIR", "Linear-phase LR4 FIR",
@@ -2850,9 +2872,9 @@ with st.sidebar:
             crossover_cycles = matrix_number_value(cycles_key, float(mode_conf.get(cycles_key, mode_conf.get('cycles', DEFAULT_FIR_CYCLES))), min_value=FIR_CYCLES_MIN, max_value=FIR_CYCLES_MAX)
             crossover_beta = matrix_number_value(beta_key, float(mode_conf.get(beta_key, mode_conf.get('beta', DEFAULT_FIR_BETA))), min_value=FIR_BETA_MIN, max_value=FIR_BETA_MAX)
             if crossover_uses_fir:
-                _show_fir_design_guide(crossover_beta, method=crossover_method, sample_rate_hz=fs, crossover_hz=crossover, cycles=crossover_cycles, mode_key=mode_key, index=index)
+                _boundary_design_guide(crossover_beta, method=crossover_method, sample_rate_hz=fs, crossover_hz=crossover, cycles=crossover_cycles, mode_key=mode_key, index=index)
             else:
-                st.caption(ui_message('ui.1bec2fb1ad1703'))
+                _design_note(ui_message('ui.1bec2fb1ad1703'))
             crossover_overlap = matrix_number_value(overlap_key, float(mode_conf.get(overlap_key, 0.0)))
             return (
                 int(crossover),
@@ -2900,7 +2922,7 @@ with st.sidebar:
                 fallback_lobes=mode_conf.get("boundary_lobe_heights_db", ()),
             ).methods
         ):
-            st.caption(ui_message('ui.f18c855684f002'))
+            _design_note(ui_message('ui.f18c855684f002'))
         cross_freqs = [fc1, fc2, fc3]
         cycles = float(cycles_sub_low)
         beta = float(beta_sub_low)
@@ -2916,7 +2938,6 @@ with st.sidebar:
         for index in reversed(range(len(cross_freqs))):
             lower_band, upper_band = bands[index], bands[index + 1]
             boundary_label = f"{upper_band} / {lower_band}"
-            _crossover_header(ui_message('ui.6b14fc2dc35def', p0=f'{boundary_label}'))
             boundary_method = _boundary_method(index, boundary_label)
             boundary_uses_fir = boundary_method in {
                 "Kaiser FIR", "Linear-phase LR2 FIR", "Linear-phase LR4 FIR",
@@ -2925,9 +2946,9 @@ with st.sidebar:
             edited_cycles[index] = float(matrix_number_value(f'boundary_cycles_{mode_key}_{index}', float(boundary_cycles[index]), min_value=FIR_CYCLES_MIN, max_value=FIR_CYCLES_MAX))
             edited_betas[index] = float(matrix_number_value(f'boundary_beta_{mode_key}_{index}', float(boundary_betas[index]), min_value=FIR_BETA_MIN, max_value=FIR_BETA_MAX))
             if boundary_uses_fir:
-                _show_fir_design_guide(edited_betas[index], method=boundary_method, sample_rate_hz=fs, crossover_hz=cross_freqs[index], cycles=edited_cycles[index], mode_key=mode_key, index=index)
+                _boundary_design_guide(edited_betas[index], method=boundary_method, sample_rate_hz=fs, crossover_hz=cross_freqs[index], cycles=edited_cycles[index], mode_key=mode_key, index=index)
             else:
-                st.caption(ui_message('ui.1bec2fb1ad1703'))
+                _design_note(ui_message('ui.1bec2fb1ad1703'))
             edited_overlaps[index] = float(matrix_number_value(f'boundary_overlap_{mode_key}_{index}', float(boundary_overlaps[index])))
         boundary_cycles = tuple(edited_cycles)
         boundary_betas = tuple(edited_betas)
@@ -2947,38 +2968,12 @@ with st.sidebar:
         render_methods=False,
     )
 
-    _sidebar_section_header(2, ui_message('ui.7aa3c607f4688b'), tag=ui_message('ui.812293fce89648'))
-    baffle_on = st.checkbox(
-        ui_message('ui.8b1ddefa78498c'),
-        key=KEY_BAFFLE_ON,
-        on_change=clear_results
-    )
-    baffle_f1_hz = number_input_stateful_safe(
-        ui_message('ui.e146e5d7d37bfd'),
-        settings_key=KEY_BAFFLE_F1,
-        min_value=100,
-        max_value=max(100, int(fs//2) - 1),
-        default=int(mode_conf.get("baffle_f1_hz", 1000)),
-        step=50,
-        key=KEY_BAFFLE_F1,
-        on_change=clear_results
-    )
-    baffle_atten = _number_input_with_session_default(
-        ui_message('ui.468001c6d03fef'), min_value=0.0, max_value=12.0,
-        value=mode_conf.get("baffle_atten", 6.0), step=0.1, format="%.1f",
-        key=KEY_BAFFLE_ATTEN,
-        on_change=clear_results
-    )
-    st.caption(ui_message('ui.f990b6f1785d00'))
+    baffle_on = bool(matrix_number_value(KEY_BAFFLE_ON, bool(mode_conf.get('baffle_on', False))))
+    baffle_f1_hz = matrix_number_value(KEY_BAFFLE_F1, int(mode_conf.get('baffle_f1_hz', 1000)), min_value=100, max_value=max(100, int(fs // 2) - 1))
+    baffle_atten = matrix_number_value(KEY_BAFFLE_ATTEN, float(mode_conf.get('baffle_atten', 6.0)), min_value=0., max_value=12.)
+    _design_note(ui_message('ui.f990b6f1785d00'))
     # Filled after FIR state resolution; retain its height during reruns.
     baffle_mode_status = st.container()
-
-    _sidebar_section_header(
-        3,
-        ui_message('ui.83c835a46db247'),
-        "FIRの使用有無を決めてから、自動クロップまたは帯域ごとのタップ長を選びます。",
-        tag=ui_message('ui.cd843e170534b0'),
-    )
 
     def _on_fir_output_change() -> None:
         enabled = bool(st.session_state.get(fir_output_state_key, False))
@@ -3015,14 +3010,7 @@ with st.sidebar:
         save_settings(updated)
         clear_results()
 
-    fir_output_enabled = st.checkbox(
-        ui_message('ui.a0828a6876abd0'),
-        key=fir_output_state_key,
-        on_change=_on_fir_output_change,
-        help=(
-            ui_message('ui.f0108b5de31092')
-        ),
-    )
+    fir_output_enabled = bool(matrix_number_value(fir_output_state_key, bool(mode_conf.get('fir_output_enabled', False))))
     active_controls = boundary_control_snapshot(
         st.session_state, mode_key, len(cross_freqs),
         fallback_methods=mode_conf.get("crossover_methods", ()),
@@ -3045,10 +3033,10 @@ with st.sidebar:
         st.session_state[KEY_AUTO_CROP] = bool(settings.get("auto_crop", False))
     auto_crop = bool(matrix_number_value(KEY_AUTO_CROP, bool(settings.get("auto_crop", False))))
     if _has_fir_split:
-        st.caption(ui_message('ui.0d2ca50b4bd8d3'))
+        _design_note(ui_message('ui.0d2ca50b4bd8d3'))
     else:
-        st.caption(ui_message('ui.d9d9113191c2a6'))
-    st.caption(
+        _design_note(ui_message('ui.d9d9113191c2a6'))
+    _design_note(
         ui_message('ui.6fd2a08b475a3c')
     )
     lr2_bands = set()
@@ -3056,34 +3044,29 @@ with st.sidebar:
         if method == "Linear-phase LR2 FIR":
             lr2_bands.update(bands[boundary_index:boundary_index+2])
     if lr2_bands:
-        st.caption(ui_message('ui.09e51be597a938'))
+        _design_note(ui_message('ui.09e51be597a938'))
     user_crop_lengths = {}
     band_tap_count_hosts = {}
     from composite_engine.multiway_studio.ui.output_timing import render_waiting_band_tap_counts
     crop_lens_conf = mode_conf.get("crop_lens", {})
     application_max_fir_taps = max(ir_length_for_frequency_resolution(int(fs)), 262143)
-    st.caption(
+    _design_note(
         ui_message('ui.222f6bb28785b1', p0=f'{DEFAULT_MANUAL_FIR_TAPS}')
     )
     for band in ui_bands:
         crop_key = f"{band}_crop"
         user_crop_lengths[band] = matrix_number_value(crop_key, int(crop_lens_conf.get(band, 0)))
-        band_tap_count_hosts[band] = st.empty()
-        render_waiting_band_tap_counts({band: band_tap_count_hosts[band]}, "recalculate")
-    st.caption(
+        with design_guide_host:
+            band_tap_count_hosts[band] = st.empty()
+            render_waiting_band_tap_counts({band: band_tap_count_hosts[band]}, "recalculate")
+    _design_note(
         ui_message('ui.6d2408f7090298', p0=f'{application_max_fir_taps:,}')
     )
 
     if KEY_ALIGN_OUTPUT_TAPS not in st.session_state:
         st.session_state[KEY_ALIGN_OUTPUT_TAPS] = bool(settings.get("align_output_taps", False))
-    align_output_taps = st.checkbox(
-        ui_message('ui.ce0c46eace41fa'),
-        key=KEY_ALIGN_OUTPUT_TAPS,
-        on_change=clear_results,
-        disabled=not fir_output_enabled,
-        help=ui_message('ui.6fa299baadb738')
-    )
-    st.caption(
+    align_output_taps = bool(matrix_number_value(KEY_ALIGN_OUTPUT_TAPS, bool(settings.get('align_output_taps', False))))
+    _design_note(
         ui_message('ui.fc418a054c1294')
     )
 
@@ -3144,6 +3127,35 @@ with st.sidebar:
     st.caption(
         ui_message('ui.30562270dcbdb0')
     )
+    from ui.multiway_function_matrix import FunctionSetting, render_function_matrix
+    function_controls = [
+        FunctionSetting(fir_output_state_key, 'FIRを使用する', 'checkbox', fir_output_enabled, 'fir', changed=_on_fir_output_change),
+        FunctionSetting(KEY_AUTO_CROP, '自動クロップ', 'checkbox', auto_crop, 'fir', disabled=not _has_fir_split, changed=clear_results),
+        FunctionSetting(KEY_ALIGN_OUTPUT_TAPS, '出力タップ数を揃える', 'checkbox', align_output_taps, 'fir', disabled=not fir_output_enabled, changed=clear_results),
+        FunctionSetting(KEY_BAFFLE_ON, 'バッフル補正', 'checkbox', baffle_on, 'baffle', changed=clear_results),
+        FunctionSetting(KEY_BAFFLE_F1, 'バッフル上側周波数 (Hz)', 'number', int(baffle_f1_hz), 'baffle', minimum=100, maximum=max(100, int(fs // 2) - 1), step=50, decimals=0, changed=clear_results),
+        FunctionSetting(KEY_BAFFLE_ATTEN, 'バッフル減衰量 (dB)', 'number', baffle_atten, 'baffle', minimum=0, maximum=12, step=.1, decimals=1, changed=clear_results),
+    ]
+    if cross_freqs:
+        lr2_key = f'composite_studio_{mode_key}_lr2_auto_polarity'
+        function_controls.append(FunctionSetting(lr2_key, 'LR2極性保証', 'checkbox', bool(st.session_state.get(lr2_key, True)), 'polarity', changed=clear_results))
+    from composite_engine.multiway_studio.processing.crossover_controls import lobe_state_key
+    from crossover_engine.ntm4 import MIN_LOBE_DB, MAX_LOBE_DB
+    from composite_engine.multiway_studio.extension import notify_lobe_height_change
+    def _persist_matrix_lobe():
+        notify_lobe_height_change(_persist_crossover_methods)
+    for index, method in enumerate(active_controls.methods):
+        if method == 'NTM4':
+            lobe_key = lobe_state_key(mode_key, index)
+            lobe = matrix_number_value(lobe_key, float(active_controls.lobe_heights_db[index]), min_value=MIN_LOBE_DB, max_value=MAX_LOBE_DB)
+            function_controls.append(FunctionSetting(lobe_key, f'{bands[index + 1]} / {bands[index]} Lobe Height (dB)', 'number', lobe, 'ntm4', minimum=MIN_LOBE_DB, maximum=MAX_LOBE_DB, step=.1, decimals=1, changed=_persist_matrix_lobe))
+    from composite_engine.multiway_studio.extension import alignment_function_settings
+    if cross_freqs:
+        function_controls.extend(alignment_function_settings(mode_key))
+    st.session_state['_multiway_functions_integrated'] = True
+    with function_settings_host:
+        render_function_matrix(function_controls, owner=(st.session_state.get('composite_studio_current_system_id', ''), mode_key, int(fs)))
+
     boundary_controls = boundary_control_snapshot(
         st.session_state, mode_key, len(cross_freqs),
         fallback_methods=mode_conf.get("crossover_methods", ()),
@@ -3265,6 +3277,7 @@ with st.sidebar:
     st.session_state["composite_studio_pending_band_fir_states"] = {
         band: state.to_dict() for band, state in sidebar_fir_states.items()
     }
+    st.session_state['_output_pool_split_firs'] = sidebar_split_firs
     st.session_state["composite_studio_band_tap_lengths"] = {
         band: int(state.tap_count or 0) for band, state in sidebar_fir_states.items()
     }
@@ -3278,7 +3291,8 @@ with st.sidebar:
         band_tap_lengths=st.session_state["composite_studio_band_tap_lengths"],
         band_linear_fir_filters=_assignment_band_linear_fir_filters(mode_key, current_conf),
         current_settings=current_settings,
-        channel_matrix_host=st.sidebar,
+        channel_configuration_host=channel_configuration_host,
+        channel_matrix_host=channel_settings_host,
         channel_adjustment_host=channel_adjustment_host,
         on_boundary_change=clear_results,
     )
@@ -3406,6 +3420,8 @@ conf_signature = json.dumps({
             'gain_db': float(row.get('gain_db', 0.0)),
             'polarity': int(row.get('polarity', 1)),
             'delay_samples': float(row.get('delay_samples', 0.0)),
+            'output_taps': int(row.get('output_taps', 0)),
+            'output_number': row.get('output_number'),
             'alignment_delay_samples': float(row.get('auto_alignment_delay_samples', 0.0)),
             'alignment_allpass': [section.to_dict() for section in row.get('auto_alignment_allpass', ())],
         }
@@ -3491,7 +3507,7 @@ if should_generate:
     from composite_engine.multiway_studio.processing.eq_files import load_eq_firs
     eq_firs = load_eq_firs(
         bands, eq_files_conf, EQ_SAVE_DIR,
-        enabled=bool(conf.get("fir_output_enabled", False)),
+        enabled=bool(conf.get("fir_output_enabled", False)) and '_output_pool_draft' not in st.session_state,
     )
 
     # Studio投影用の合成。AdaptiveクロップはCanonical最終FIRだけが所有する。

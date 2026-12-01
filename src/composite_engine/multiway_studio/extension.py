@@ -457,6 +457,13 @@ def render_shared_iir_crossover_ui(
     return st.container()
 
 
+def notify_lobe_height_change(on_method_change=None):
+    """Keep alignment invalidation identical for the old input and the matrix."""
+    _clear_applied_phase_alignment()
+    if on_method_change is not None:
+        on_method_change()
+
+
 def render_crossover_method_control(
     mode_key: str,
     index: int,
@@ -467,6 +474,8 @@ def render_crossover_method_control(
     on_acoustic_target_change: Callable[[], None] | None = None,
     fir_enabled: bool = True,
     render_primary: bool = True,
+    render_help: bool = True,
+    render_lobe: bool = True,
 ) -> str:
     """Render the primary method selector inside one boundary design block."""
     method_key = method_state_key(mode_key, index)
@@ -498,13 +507,11 @@ def render_crossover_method_control(
         key=method_key, width="stretch", required=True, on_change=_on_change,
         help=method_selector_help(methods, current_language()),
     ) or "Kaiser FIR") if render_primary else st.session_state[method_key]
-    if method == "NTM4":
+    if method == "NTM4" and render_lobe:
         from .processing.crossover_controls import lobe_state_key
         from ui.ntm4_controls import render_lobe_height
         def _on_lobe_change() -> None:
-            _clear_applied_phase_alignment()
-            if on_method_change is not None:
-                on_method_change()
+            notify_lobe_height_change(on_method_change)
         saved_lobes = st.session_state.get("settings", {}).get(mode_key, {}).get("boundary_lobe_heights_db", [])
         render_lobe_height(lobe_state_key(mode_key, index),
                            default=float(saved_lobes[index]) if index < len(saved_lobes) else -36.0,
@@ -522,13 +529,13 @@ def render_crossover_method_control(
                     help=(
                         ui_message('ui.8abe5699daf84b')
                     ))
-    if method == "Kaiser FIR":
+    if render_help and method == "Kaiser FIR":
         from ui.crossover_help import render_kaiser_usage_guide
         render_kaiser_usage_guide()
-    elif target_allowed:
+    elif render_help and target_allowed:
         from ui.crossover_help import render_acoustic_target_guide
         render_acoustic_target_guide(label, studio=True, method=method)
-    if method == "Through":
+    if render_help and method == "Through":
         st.caption(
             ui_message('ui.df06f2d052f642'),
             help=method_usage_text(method, current_language()),
@@ -638,30 +645,6 @@ def _alignment_state_prefix(row: dict[str, object]) -> str:
     )
 
 
-def _default_additional_input_group() -> str:
-    if str(st.session_state.get("composite_studio_output_layout", "Mono")) != "Stereo":
-        return "Main"
-    displayed = normalize_display_value(
-        st.session_state.get("composite_studio_result_group", "L+R"), stereo=True,
-    )
-    return "Right" if displayed == DISPLAY_RIGHT else "Left"
-
-
-def _adjust_additional_input_count(delta: int) -> None:
-    current = int(st.session_state.get("composite_studio_extra_count", 0) or 0)
-    updated = min(32, max(0, current + int(delta)))
-    if updated > current:
-        for index in range(current, updated):
-            prefix = f"composite_studio_extra_{index}"
-            st.session_state.setdefault(f"{prefix}_name", f"Input {index + 1}")
-            st.session_state.setdefault(f"{prefix}_way", "Fullrange")
-            st.session_state.setdefault(f"{prefix}_group", _default_additional_input_group())
-            st.session_state.setdefault(f"{prefix}_gain", 0.0)
-            st.session_state.setdefault(f"{prefix}_polarity", "Normal (+)")
-            st.session_state.setdefault(f"{prefix}_delay", 0.0)
-    st.session_state["composite_studio_extra_count"] = updated
-
-
 def _parse_external_distances_mm(text: str, expected_count: int) -> tuple[float, ...]:
     normalized = str(text).translate(str.maketrans({"，": ",", "；": ",", ";": ","}))
     tokens = [
@@ -760,8 +743,16 @@ def _commit_output_taper() -> None:
     st.session_state["settings"] = settings
 
 
-def _apply_library_system(system: MultiwaySystem) -> None:
+def _apply_library_system(system: MultiwaySystem, *, remember=True) -> None:
     """Stage persisted settings and restore editable channel state on the next rerun."""
+    if system.settings.get('output_pool_reference', {}).get('version', 1) != 1:
+        raise ValueError('Unsupported output pool reference version')
+    if remember:
+        from utils.multiway_output_db import remember_system
+        remember_system(_multiway_system_db_path().with_name('multiway_outputs.sqlite3'), system.id)
+    st.session_state.pop('_output_pool_link_mode', None)
+    st.session_state.pop('_output_pool_projected', None)
+    st.session_state.pop('_output_pool_missing_system', None)
     st.session_state["_pending_uploaded_settings"] = system.settings
     if 'speaker_input_assignments' in system.settings:
         st.session_state['_pending_measurement_restore'] = system.settings['speaker_input_assignments']
@@ -1196,7 +1187,7 @@ def _render_system_library_save(
     st.caption(
         ui_message('ui.6943392fcc2551')
     )
-    name = st.text_input(ui_message('ui.03857f0c1902b8'), key="composite_studio_system_name")
+    name = str(st.session_state["composite_studio_system_name"]) if "_output_pool_draft" in st.session_state else st.text_input(ui_message('ui.03857f0c1902b8'), key="composite_studio_system_name")
     references = tuple(
         MultiwayChannelReference(
             channel_id=_library_channel_id(row, current),
@@ -1242,7 +1233,7 @@ def _render_system_library_save(
         try:
             new_references = tuple(
                 replace(
-                    reference, channel_id=str(uuid.uuid4()), latest_assignment_id="",
+                    reference, channel_id=(reference.channel_id if '_output_pool_draft' in st.session_state else str(uuid.uuid4())), latest_assignment_id="",
                 )
                 for reference in references
             )
@@ -1270,6 +1261,9 @@ def _render_system_library_save(
             # record without mutating that widget's state during the same run.
             st.session_state["_history_manual_pending"] = True
             st.session_state["composite_studio_current_system_id"] = created.system.id
+            if '_output_pool_draft' in st.session_state:
+                from utils.multiway_output_db import remember_system
+                remember_system(_multiway_system_db_path().with_name('multiway_outputs.sqlite3'), created.system.id)
             st.success(ui_message('ui.e2879846f43161', p0=f'{created.system.name}'))
             st.rerun()
     if update_col.button(
@@ -1626,6 +1620,8 @@ def _enabled_phaseeq_iir_definitions(row: dict[str, object]) -> tuple[dict[str, 
 
 
 def _restore_cached_phaseeq_bundle(row: dict[str, object]) -> None:
+    if '_output_pool_draft' in st.session_state:
+        return  # The fixed-output source is re-generated for the current Recipe.
     cache = st.session_state.get("_composite_phaseeq_bundle_cache", {})
     if not isinstance(cache, dict):
         return
@@ -1723,10 +1719,18 @@ def apply_resume_upload(resume_upload, resume_feedback=None):
             try:
                 from composite_engine.export import load_dsp_resume_zip
                 _resume_manifest, resume_workspace = load_dsp_resume_zip(resume_upload.getvalue())
+                if 'output_pool_backup' in resume_workspace:
+                    from utils.multiway_output_migration import import_pool_payload
+                    imported_pool = import_pool_payload(resume_workspace['output_pool_backup'])
+                else:
+                    imported_pool = None
             except (ValueError, OSError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
                 feedback = resume_feedback if resume_feedback is not None else st
                 feedback.error(ui_message('ui.46f99654e2a9f2', p0=f'{exc}'))
             else:
+                if imported_pool is not None:
+                    st.session_state['_output_pool_import_candidate'] = imported_pool
+                    st.session_state.pop('_output_pool_link_mode', None)
                 st.session_state["composite_studio_current_system_id"] = ""
                 imported_settings = resume_workspace.get("multiway_settings")
                 if isinstance(imported_settings, dict) and 'speaker_input_assignments' in imported_settings:
@@ -1922,6 +1926,7 @@ def render_composite_sidebar(
     resume_upload: object | None = None,
     resume_feedback: object | None = None,
     assignment_controls_host: object | None = None,
+    channel_configuration_host: object | None = None,
     channel_matrix_host: object | None = None,
     channel_adjustment_host: object | None = None,
     on_boundary_change: Callable[[], None] | None = None,
@@ -1930,7 +1935,26 @@ def render_composite_sidebar(
     st.session_state['_multiway_channel_snapshot_ready'] = False
     if not multiway_mode_available(mode_key):
         return
+    if not st.session_state.get('_output_pool_system_initialized'):
+        from utils.multiway_output_db import selected_system
+        import sqlite3
+        try:
+            selected = selected_system(_multiway_system_db_path().with_name('multiway_outputs.sqlite3'))
+        except (ValueError, OSError, sqlite3.Error) as exc:
+            st.error(str(exc))
+            return
+        st.session_state['_output_pool_system_initialized'] = True
+        if selected:
+            record = get_multiway_system(_multiway_system_db_path(), selected)
+            if record is None or record.archived:
+                st.session_state['_output_pool_missing_system'] = True
+            else:
+                _apply_library_system(record.system, remember=False)
+                st.rerun()
     with st.sidebar:
+        identity_host = channel_matrix_host.container() if channel_matrix_host is not None else st.container()
+        reserved_matrix_host = channel_matrix_host.container() if channel_matrix_host is not None else None
+        management_host = channel_matrix_host.container() if channel_matrix_host is not None else st.container()
         st.markdown(ui_message('ui.c5910f25faa7ae'))
         st.caption(
             ui_message('ui.fdc4b992027ba1')
@@ -1959,7 +1983,21 @@ def render_composite_sidebar(
                 )
         apply_resume_upload(resume_upload, resume_feedback)
         st.markdown(ui_message('ui.ff35ad6419c9cd'))
-        _render_system_library_header()
+        with management_host:
+            _render_system_library_header()
+        if st.session_state.get('_output_pool_missing_system'):
+            st.error(display_text('前回選択したSystemを開けません。Systemライブラリーで保存済み設定を選び直してください。'))
+            return
+        from ui.multiway_output_library import render_output_library
+        pool_path = _multiway_system_db_path().with_name('multiway_outputs.sqlite3')
+        with management_host:
+            if not render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), initial=True, current_mode=mode_key):
+                return
+        if int(st.session_state.get('composite_studio_extra_count', 0) or 0) > 0 or (
+                current_record is not None and any(item.band not in VALID_GENERATED_BANDS for item in current_record.system.channels)):
+            st.session_state.pop('_history_studio_candidate', None)
+            st.error(display_text('この設定には廃止した追加チャンネル入力が含まれるため、計算・保存を停止しています。元データは保持しています。対応する旧版で追加入力を除いた設定を別名保存するか、別のSystemを選択してください。'))
+            st.stop()
         common_iir_configs = _shared_iir_configs(mode_key, crossover_frequencies_hz)
         mode_settings = st.session_state.get("settings", {}).get(mode_key, {})
         boundary_controls = boundary_control_snapshot(
@@ -1974,64 +2012,75 @@ def render_composite_sidebar(
             lobe_heights_db=boundary_controls.lobe_heights_db,
             acoustic_targets=boundary_controls.acoustic_targets,
         )
-        st.markdown(ui_message('ui.e5f113fdc5fdf7'))
-        layout_key = "composite_studio_output_layout"
-        settings_payload = (
-            current_settings
-            if isinstance(current_settings, dict)
-            else st.session_state.get("settings", {})
-        )
-        saved_layout = str(
-            settings_payload.get("output_layout", "Mono")
-            if isinstance(settings_payload, dict) else "Mono"
-        )
-        if st.session_state.get(layout_key) not in {"Mono", "Stereo"}:
-            st.session_state[layout_key] = (
-                saved_layout if saved_layout in {"Mono", "Stereo"} else "Mono"
+        configuration_location = channel_configuration_host if channel_configuration_host is not None else st.container()
+        with configuration_location:
+            if channel_configuration_host is None:
+                st.markdown(ui_message('ui.e5f113fdc5fdf7'))
+            layout_key = "composite_studio_output_layout"
+            settings_payload = (
+                current_settings
+                if isinstance(current_settings, dict)
+                else st.session_state.get("settings", {})
             )
+            saved_layout = str(
+                settings_payload.get("output_layout", "Mono")
+                if isinstance(settings_payload, dict) else "Mono"
+            )
+            if st.session_state.get(layout_key) not in {"Mono", "Stereo"}:
+                st.session_state[layout_key] = (
+                    saved_layout if saved_layout in {"Mono", "Stereo"} else "Mono"
+                )
 
-        def _commit_output_layout() -> None:
-            value = str(st.session_state[layout_key])
-            st.session_state[layout_key] = value
-            stored = dict(st.session_state.get("settings", {}))
-            stored["output_layout"] = value
-            st.session_state["settings"] = stored
+            def _commit_output_layout() -> None:
+                value = str(st.session_state[layout_key])
+                st.session_state[layout_key] = value
+                stored = dict(st.session_state.get("settings", {}))
+                stored["output_layout"] = value
+                st.session_state["settings"] = stored
+                if isinstance(current_settings, dict):
+                    current_settings["output_layout"] = value
+
+            linked_key = '_output_pool_link_mode'
+            if linked_key not in st.session_state:
+                st.session_state[linked_key] = st.session_state.get('settings', {}).get(
+                    'output_link_mode', 'common' if saved_layout == 'Mono' else 'independent')
+            def commit_link_mode():
+                updated = dict(st.session_state.get('settings', {}))
+                updated['output_link_mode'] = st.session_state[linked_key]
+                updated['output_layout'] = 'Stereo'
+                st.session_state['settings'] = updated
+                st.session_state.pop('_output_pool_projected', None)
+            link_mode = shared_segmented_control(ui_message('ui.132f96868b537c'), ['common', 'independent'],
+                key=linked_key, width='stretch', required=True, on_change=commit_link_mode,
+                format_func=lambda value: display_text('左右共通' if value == 'common' else '左右独立')) or 'common'
+            layout = 'Stereo'
+            st.session_state[layout_key] = layout
+            stereo = True
             if isinstance(current_settings, dict):
-                current_settings["output_layout"] = value
-
-        layout = shared_segmented_control(
-            ui_message('ui.132f96868b537c'), ["Mono", "Stereo"],
-            key=layout_key, width="stretch", required=True,
-            on_change=_commit_output_layout,
-        format_func=localized_formatter(str)) or "Mono"
-        stereo = layout == "Stereo"
-        st.session_state['_multiway_channel_editor_owner'] = (
-            current_record.system.id if current_record is not None else '',
-            mode_key, int(sample_rate_hz), layout,
-        )
-        shared_sub_key = "composite_studio_shared_sub"
-        if shared_sub_key not in st.session_state:
-            st.session_state[shared_sub_key] = bool(
-                settings_payload.get("shared_sub", False)
-                if isinstance(settings_payload, dict) else False
+                current_settings['output_link_mode'] = link_mode
+            st.session_state['_multiway_channel_editor_owner'] = (
+                current_record.system.id if current_record is not None else '',
+                mode_key, int(sample_rate_hz), layout,
             )
-        shared_sub = bool(st.session_state[shared_sub_key]) if stereo else False
-        if stereo and "SUB" in bands:
-            shared_sub = st.toggle(
-                ui_message('ui.4cc08e9908770c'), key=shared_sub_key,
-                help=ui_message('ui.6488afdeaec633'),
-            )
-        if isinstance(current_settings, dict):
-            current_settings["output_layout"] = layout
-            current_settings["shared_sub"] = bool(st.session_state[shared_sub_key])
-        stored = dict(st.session_state.get("settings", {}))
-        stored["output_layout"] = layout
-        stored["shared_sub"] = bool(st.session_state[shared_sub_key])
-        st.session_state["settings"] = stored
-        st.markdown(ui_message('ui.a640673607e1d9'))
-        st.caption(
-            ui_message('ui.3e67cb1be0bed3')
-        )
+            shared_sub_key = "composite_studio_shared_sub"
+            if shared_sub_key not in st.session_state:
+                st.session_state[shared_sub_key] = bool(
+                    settings_payload.get("shared_sub", False)
+                    if isinstance(settings_payload, dict) else False
+                )
+            shared_sub = bool(st.session_state[shared_sub_key]) if stereo else False
+            if stereo and "SUB" in bands:
+                shared_sub = st.toggle(
+                    ui_message('ui.4cc08e9908770c'), key=shared_sub_key,
+                    help=ui_message('ui.6488afdeaec633'),
+                )
+            if isinstance(current_settings, dict):
+                current_settings["output_layout"] = layout
+                current_settings["shared_sub"] = bool(st.session_state[shared_sub_key])
+            stored = dict(st.session_state.get("settings", {}))
+            stored["output_layout"] = layout
+            stored["shared_sub"] = bool(st.session_state[shared_sub_key])
+            st.session_state["settings"] = stored
         package_options, package_by_id = _speaker_package_options()
         channel_rows: list[dict[str, object]] = []
         measurement_source_slots = []
@@ -2039,6 +2088,33 @@ def render_composite_sidebar(
         for band in reversed(bands):
             groups = ("Main",) if not stereo else (("Sub",) if band == "SUB" and shared_sub else ("Left", "Right"))
             channel_specs.extend((band, group) for group in groups)
+        from ui.multiway_output_routes import render_routes
+        with identity_host:
+            from ui.multiway_system_matrix import render_system_matrix
+            render_system_matrix(current_record.system if current_record is not None else None,
+                                 current_record.management_no if current_record is not None else '',
+                                 st.session_state.get('_output_pool_revision', 0))
+            routes = render_routes(mode_key, channel_specs, st.session_state['settings'])
+        if routes is None:
+            with management_host:
+                render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), current_mode=mode_key)
+            return
+        from utils.multiway_output_state import project_channels
+        project_channels(st.session_state, [
+            (band, _channel_state_prefix(band, group, stereo=True), group) for band, group in channel_specs],
+            mode=mode_key, routes=routes, common=link_mode == 'common')
+        from utils.multiway_output_db import assignment_bindings
+        st.session_state['_output_pool_outgoing'] = assignment_bindings(pool_path,
+            revision=st.session_state.get('_output_pool_revision', 0),
+            context=st.session_state['_output_pool_binding_context'])
+        from composite_engine.multiway_studio.processing.output_projection import restore_output_assets
+        restore_output_assets(st.session_state)
+        from utils.multiway_output_state import output_frames
+        st.session_state['_output_pool_frames'] = output_frames(st.session_state, mode_key,
+            (current_settings or st.session_state['settings'])[mode_key], st.session_state.get('_output_pool_split_firs', {}))
+        if isinstance(current_settings, dict):
+            current_settings['output_routes'] = st.session_state['settings'].get('output_routes', {})
+            current_settings['output_pool_reference'] = {'version': 1, 'revision': st.session_state.get('_output_pool_revision', 0)}
         matrix_specs = []
         for band, default_group in channel_specs:
             prefix = _channel_state_prefix(band, default_group, stereo=stereo)
@@ -2058,6 +2134,7 @@ def render_composite_sidebar(
             name = str(st.session_state[f'{prefix}_name'])
             label = f'{default_group}\n{band}' if stereo and name == default_name else name
             matrix_specs.append((band, prefix, label))
+        combined_matrix_host = None
         if channel_matrix_host is not None:
             from ui.multiway_channel_matrix import render_channel_matrix
 
@@ -2066,17 +2143,7 @@ def render_composite_sidebar(
                 if on_boundary_change is not None:
                     on_boundary_change()
 
-            for host, section in ((channel_matrix_host, 'boundaries'),):
-                if host is None:
-                    continue
-                with host:
-                    render_channel_matrix(
-                        matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
-                        controls=boundary_controls, sample_rate=sample_rate_hz,
-                        fir_enabled=bool(mode_settings.get('fir_output_enabled', True)),
-                        on_boundary_change=_matrix_boundary_changed, section=section,
-                        on_adjustment_change=on_boundary_change, structural_sections=structural_sections,
-                    )
+            combined_matrix_host = reserved_matrix_host
         for band, default_group in channel_specs:
             prefix = _channel_state_prefix(band, default_group, stereo=stereo)
             default_name = band if not stereo else f"{default_group} {band}"
@@ -2087,49 +2154,62 @@ def render_composite_sidebar(
             )
             if missing_package_id:
                 st.session_state[f"{prefix}_speaker_package_id"] = ""
-            with st.expander(ui_message('ui.ab230f2e6e2c40', p0=f'{default_name}'), expanded=False):
-                if missing_package_id:
-                    st.warning(ui_message('ui.a57c26aeed4f75', p0=f'{missing_package_id}'))
-                enabled = bool(st.session_state[f"{prefix}_enabled"])
-                if channel_matrix_host is None:
-                    enabled = channel_field(st.checkbox, ui_message('ui.d0941e1ca405c3'), key=f"{prefix}_enabled")
-                name = channel_field(st.text_input, ui_message('ui.ce4683e7013a18'), key=f"{prefix}_name")
-                group = channel_field(st.text_input, ui_message('ui.aa513354c66d58'), key=f"{prefix}_group")
-                from ui.multiway_dc_gain import render_channel_dc_gain
-                dc_gain_normalize = render_channel_dc_gain(
-                    prefix, fir_enabled=int((band_tap_lengths or {}).get(band, 0) or 0) > 0,
-                )
-                speaker_package_id = str(st.session_state.get(f"{prefix}_speaker_package_id", ""))
-                measurement_source_slots.append(st.empty())
-                gain_db = st.session_state[f"{prefix}_gain"]
-                polarity = st.session_state[f"{prefix}_polarity"]
-                delay = st.session_state[f"{prefix}_delay"]
-                if channel_matrix_host is None:
-                    gain_db = channel_field(precision_number_input,
-                        ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain")
-                    polarity = channel_field(shared_selectbox,
-                        ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
-                        format_func=localized_formatter(str))
-                    delay = channel_field(precision_number_input,
-                        ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay")
-                speaker_response = None
-                iir_response = st.file_uploader(
-                    ui_message('ui.20d4212f64ac83'), type=["wav", "frd", "csv", "txt"],
-                    key=f"{prefix}_iir",
-                    on_change=_capture_channel_upload,
-                    args=(f"{prefix}_iir", f"{prefix}:iir"),
-                    help=ui_message('ui.11919f80f9fca6'),
-                )
-                additional_fir = st.file_uploader(
-                    ui_message('ui.4efd52d954b9c3'), type=["wav", "csv", "txt"],
-                    key=f"{prefix}_additional_fir",
-                    on_change=_capture_channel_upload,
-                    args=(f"{prefix}_additional_fir", f"{prefix}:additional_fir"),
-                )
-                resolved_iir = common_iir_configs[band]
-                st.caption(
-                    ui_message('ui.c8c3b5ba41f77d', p0=f"{('LR' + str(resolved_iir.order) if resolved_iir.enabled else 'OFF')}", p1=f'{format_frequency(resolved_iir.highpass_hz)}', p2=f'{format_frequency(resolved_iir.lowpass_hz)}')
-                )
+            enabled = bool(st.session_state[f"{prefix}_enabled"])
+            name = st.session_state[f"{prefix}_name"]
+            group = st.session_state[f"{prefix}_group"]
+            st.session_state.setdefault(f'{prefix}_dc_gain_normalize', False)
+            dc_gain_normalize = bool(st.session_state[f'{prefix}_dc_gain_normalize'])
+            speaker_package_id = str(st.session_state.get(f"{prefix}_speaker_package_id", ""))
+            gain_db = st.session_state[f"{prefix}_gain"]
+            polarity = st.session_state[f"{prefix}_polarity"]
+            delay = st.session_state[f"{prefix}_delay"]
+            speaker_response = iir_response = additional_fir = None
+            if missing_package_id:
+                st.warning(ui_message('ui.a57c26aeed4f75', p0=f'{missing_package_id}'))
+            if channel_matrix_host is None:
+                with st.expander(ui_message('ui.ab230f2e6e2c40', p0=f'{default_name}'), expanded=False):
+                    if missing_package_id:
+                        st.warning(ui_message('ui.a57c26aeed4f75', p0=f'{missing_package_id}'))
+                    enabled = bool(st.session_state[f"{prefix}_enabled"])
+                    if channel_matrix_host is None:
+                        enabled = channel_field(st.checkbox, ui_message('ui.d0941e1ca405c3'), key=f"{prefix}_enabled")
+                    name = channel_field(st.text_input, ui_message('ui.ce4683e7013a18'), key=f"{prefix}_name")
+                    group = channel_field(st.text_input, ui_message('ui.aa513354c66d58'), key=f"{prefix}_group")
+                    from ui.multiway_dc_gain import render_channel_dc_gain
+                    dc_gain_normalize = render_channel_dc_gain(
+                        prefix, fir_enabled=int((band_tap_lengths or {}).get(band, 0) or 0) > 0,
+                    )
+                    speaker_package_id = str(st.session_state.get(f"{prefix}_speaker_package_id", ""))
+                    measurement_source_slots.append(st.empty())
+                    gain_db = st.session_state[f"{prefix}_gain"]
+                    polarity = st.session_state[f"{prefix}_polarity"]
+                    delay = st.session_state[f"{prefix}_delay"]
+                    if channel_matrix_host is None:
+                        gain_db = channel_field(precision_number_input,
+                            ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain")
+                        polarity = channel_field(shared_selectbox,
+                            ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
+                            format_func=localized_formatter(str))
+                        delay = channel_field(precision_number_input,
+                            ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay")
+                    speaker_response = None
+                    iir_response = st.file_uploader(
+                        ui_message('ui.20d4212f64ac83'), type=["wav", "frd", "csv", "txt"],
+                        key=f"{prefix}_iir",
+                        on_change=_capture_channel_upload,
+                        args=(f"{prefix}_iir", f"{prefix}:iir"),
+                        help=ui_message('ui.11919f80f9fca6'),
+                    )
+                    additional_fir = st.file_uploader(
+                        ui_message('ui.4efd52d954b9c3'), type=["wav", "csv", "txt"],
+                        key=f"{prefix}_additional_fir",
+                        on_change=_capture_channel_upload,
+                        args=(f"{prefix}_additional_fir", f"{prefix}:additional_fir"),
+                    )
+                    resolved_iir = common_iir_configs[band]
+                    st.caption(
+                        ui_message('ui.c8c3b5ba41f77d', p0=f"{('LR' + str(resolved_iir.order) if resolved_iir.enabled else 'OFF')}", p1=f'{format_frequency(resolved_iir.highpass_hz)}', p2=f'{format_frequency(resolved_iir.lowpass_hz)}')
+                    )
             package_record = package_by_id.get(str(speaker_package_id))
             if package_record is not None:
                 package_record = get_speaker_package(*_design_library_paths(), str(speaker_package_id))
@@ -2179,69 +2259,10 @@ def render_composite_sidebar(
                 "channel_id": str(st.session_state.get(f"{prefix}_channel_id", "")),
                 "speaker_package_id": str(speaker_package_id),
                 "latest_assignment_id": str(st.session_state.get(f"{prefix}_latest_assignment_id", "")),
-            })
-
-        st.markdown(ui_message('ui.cac680f272cec5'))
-        st.caption(ui_message('ui.9518853e34b063'))
-        st.session_state.setdefault("composite_studio_extra_count", 0)
-        count_column, add_column, remove_column = st.columns([1.5, 1, 1])
-        with count_column:
-            extra_count = channel_field(precision_number_input,
-                ui_message('ui.cbecd3ed842460'), min_value=0, max_value=32, step=1,
-                key="composite_studio_extra_count",
-            )
-        with add_column:
-            st.button(
-                ui_message('ui.06ec8903e807d0'), icon=":material/add:", width="stretch",
-                key="composite_studio_add_extra_input",
-                on_click=_adjust_additional_input_count, args=(1,),
-            )
-        with remove_column:
-            st.button(
-                ui_message('ui.4b66e955a52442'), icon=":material/remove:", width="stretch",
-                key="composite_studio_remove_extra_input",
-                disabled=int(extra_count) <= 0,
-                on_click=_adjust_additional_input_count, args=(-1,),
-                help=ui_message('ui.2095766f8d5b5c'),
-            )
-        if int(extra_count) > 0:
-            st.caption(
-                ui_message('ui.bab34832a3829f', p0=f'{_default_additional_input_group()}')
-            )
-        for index in range(int(extra_count)):
-            prefix = f"composite_studio_extra_{index}"
-            st.session_state.setdefault(f"{prefix}_name", f"Input {index + 1}")
-            st.session_state.setdefault(f"{prefix}_way", "Fullrange")
-            st.session_state.setdefault(f"{prefix}_group", "Main")
-            st.session_state.setdefault(f"{prefix}_gain", 0.0)
-            st.session_state.setdefault(f"{prefix}_polarity", "Normal (+)")
-            st.session_state.setdefault(f"{prefix}_delay", 0.0)
-            with st.expander(ui_message('ui.d4dbd6762febb7', p0=f'{index + 1}'), expanded=False):
-                name = channel_field(st.text_input, ui_message('ui.ce4683e7013a18'), key=f"{prefix}_name")
-                way = channel_field(st.text_input, ui_message('ui.bea4d7970552bd'), key=f"{prefix}_way")
-                group = channel_field(st.text_input, ui_message('ui.aa513354c66d58'), key=f"{prefix}_group")
-                gain_db = channel_field(precision_number_input,
-                    ui_message('ui.c2c39b6c05e00a'), step=0.1, format="%.3f", key=f"{prefix}_gain",
-                )
-                polarity = channel_field(shared_selectbox,
-                    ui_message('ui.589bc4b7a26b66'), ["Normal (+)", "Invert (-)"], key=f"{prefix}_polarity",
-                format_func=localized_formatter(str))
-                delay = channel_field(precision_number_input,
-                    ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay",
-                )
-                upload = st.file_uploader(
-                    ui_message('ui.d6c7b397d0754c'),
-                    type=["wav", "frd", "csv", "txt"], key=f"{prefix}_upload",
-                )
-            channel_rows.append({
-                "band": f"Additional {index + 1}", "source": "upload", "enabled": True,
-                "name": str(name).strip(), "way": str(way).strip(),
-                "group": str(group).strip(), "gain_db": float(gain_db),
-                "polarity": 1 if polarity == "Normal (+)" else -1,
-                "delay_samples": float(delay), "upload": upload,
-                "channel_id": str(st.session_state.get(f"{prefix}_channel_id", "")),
-                "speaker_package_id": str(st.session_state.get(f"{prefix}_speaker_package_id", "")),
-                "latest_assignment_id": str(st.session_state.get(f"{prefix}_latest_assignment_id", "")),
+                "output_number": int(st.session_state[f'{prefix}_output_number']),
+                "output_taps": int(st.session_state[f'{prefix}_taps']),
+                "output_frame": st.session_state['_output_pool_frames'][prefix],
+                "memo": str(st.session_state[f'{prefix}_memo']),
             })
 
         current_library_system = _current_library_system()
@@ -2470,7 +2491,7 @@ def render_composite_sidebar(
                 row["phase_alignment_recipe"] = band_split_from_studio(
                     mode_key, int(sample_rate_hz),
                     (current_settings or st.session_state.get("settings", {}))[mode_key], row["way"],
-                    fir_enabled=int((band_tap_lengths or {}).get(row["band"], 0)) > 0,
+                    fir_enabled=bool(row.get('output_frame', {}).get('enabled', False)),
                     phase_alignment=alignment_target.recipe_definition(row),
                 )
             if alignment_target.pending(row):
@@ -2478,6 +2499,13 @@ def render_composite_sidebar(
                 # Exclude stale correction FIRs. Target-only phase stages stay
                 # absent from the direct response while waiting for a return.
                 row.pop("phaseeq_fir_response", None)
+
+        from composite_engine.multiway_studio.processing.output_projection import apply_output_sources
+        try:
+            apply_output_sources(st.session_state, channel_rows, int(sample_rate_hz), band_tap_lengths or {})
+        except (ValueError, OSError) as exc:
+            st.error(str(exc))
+            return
 
         from utils.eq_link_exchange import invalidate_stale_returns
         try:
@@ -2499,16 +2527,17 @@ def render_composite_sidebar(
             st.error(ui_message('ui.cf57d567867352'))
             return
         st.markdown(ui_message('ui.42cbe1ed92e65b'))
-        current_system = _render_system_library_save(
-            channel_rows,
-            mode_key=mode_key,
-            sample_rate_hz=sample_rate_hz,
-            current_settings=dict(
-                current_settings
-                if current_settings is not None
-                else st.session_state.get("settings", {})
-            ),
-        )
+        with management_host:
+            current_system = _render_system_library_save(
+                channel_rows,
+                mode_key=mode_key,
+                sample_rate_hz=sample_rate_hz,
+                current_settings=dict(
+                    current_settings
+                    if current_settings is not None
+                    else st.session_state.get("settings", {})
+                ),
+            )
         for row in channel_rows:
             source = row.get("phaseeq_fir_response")
             if (row.get("dc_gain_normalize") and isinstance(source, dict)
@@ -2549,6 +2578,8 @@ def render_composite_sidebar(
             generation, inputs = measurement_input_snapshot(_exchange_root(), measurement_workspace)
             applied_measurements = apply_measurement_inputs(
                 _exchange_root(), measurement_workspace, channel_rows, inputs=inputs)
+            from composite_engine.multiway_studio.processing.output_projection import capture_measurements
+            capture_measurements(st.session_state, channel_rows, inputs)
             st.session_state['_measurement_applied_generation'] = generation
             st.session_state['_measurement_active_workspace'] = measurement_workspace
             st.session_state.pop('_measurement_pending_generation', None)
@@ -2582,22 +2613,28 @@ def render_composite_sidebar(
             )
         assignment_rows = _phaseeq_assignment_rows(channel_rows)
         assignment_options = list(assignment_rows)
-        if channel_adjustment_host is not None:
+        matrix_destination_host = combined_matrix_host if combined_matrix_host is not None else channel_adjustment_host
+        if matrix_destination_host is not None:
             from ui.multiway_channel_matrix import render_channel_matrix
-            with channel_adjustment_host:
+            with matrix_destination_host:
                 render_channel_matrix(
                     matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
                     controls=boundary_controls, sample_rate=sample_rate_hz,
                     fir_enabled=bool(mode_settings.get('fir_output_enabled', True)),
-                    on_boundary_change=_matrix_boundary_changed, section='levels',
+                    on_boundary_change=_matrix_boundary_changed, section='all' if combined_matrix_host is not None else 'levels',
                     on_adjustment_change=on_boundary_change, structural_sections=structural_sections,
                     navigation_channels={row['_state_prefix']: dict(channel_id=str(row['channel_id']),
                                                                    enabled=str(row['channel_id']) in assignment_rows,
                                                                    measurement=channel_measurement_label(row),
-                                                                   fir_enabled=int((band_tap_lengths or {}).get(str(row['way']), 0)) > 0)
+                                                                   fir_enabled=bool(row.get('output_frame', {}).get('enabled', False)),
+                                                                   iir=getattr(row.get('iir_response'), 'name', ''),
+                                                                   additional_fir=getattr(row.get('additional_fir'), 'name', ''),
+                                                                   iir_summary=ui_message('ui.c8c3b5ba41f77d', p0=('LR' + str(row['iir_crossover'].order) if row['iir_crossover'].enabled else 'OFF'), p1=format_frequency(row['iir_crossover'].highpass_hz), p2=format_frequency(row['iir_crossover'].lowpass_hz)))
                                          for row in channel_rows
                                          if row.get('_state_prefix')},
                 )
+        from ui.multiway_channel_files import render_channel_file_dialog
+        render_channel_file_dialog(_capture_channel_upload)
         editor_send = st.session_state.pop('_multiway_editor_send', None)
         if editor_send and editor_send[0] != st.session_state.get('_multiway_channel_editor_owner'):
             editor_send = None
@@ -2696,7 +2733,7 @@ def render_composite_sidebar(
                     if editor_send and assignment_channel_id != editor_send[1]:
                         continue
                     assignment_band = str(assignment_row["way"])
-                    assignment_taps = int((band_tap_lengths or {}).get(assignment_band, 0))
+                    assignment_taps = int(assignment_row['output_frame'].get('tap_count') or 0) if 'output_frame' in assignment_row else int((band_tap_lengths or {}).get(assignment_band, 0))
                     assignment_hpf_hz, assignment_lpf_hz = _way_band_limits(
                         assignment_band, mode_key, crossover_frequencies_hz,
                     )
@@ -2794,27 +2831,39 @@ def render_composite_sidebar(
                 for request in prepared_requests:
                     validate_phaseeq_assignment_request(request)
                 for request in prepared_requests:
-                    if editor_send and not st.session_state.get('_history_pending_phaseeq', {}).get(request.channel_id):
+                    if (editor_send and not st.session_state.get('_history_pending_phaseeq', {}).get(request.channel_id)
+                            and not st.session_state.get('_output_pool_pending_eq', {}).get(request.channel_id)):
                         from utils.composite_exchange import read_composite_assignment
                         previous_id = latest_phaseeq_assignment_id(exchange_root, channel_id=request.channel_id)
                         previous = read_composite_assignment(exchange_root, previous_id, require_current=True) if previous_id else None
-                        if previous is not None and previous.assignment_signature == phaseeq_assignment_signature(request):
+                        if (previous is not None and previous.assignment_signature == phaseeq_assignment_signature(request)
+                                and ('_output_pool_draft' not in st.session_state or
+                                     st.session_state.get('_output_pool_outgoing', {}).get(request.channel_id) == previous.assignment_id)):
                             assignment_rows[request.channel_id]['latest_assignment_id'] = previous.assignment_id
                             completed_names.append(f'{request.group} / {request.channel_name}')
                             continue
                     assignment_path = write_phaseeq_assignment(exchange_root, request)
+                    if '_output_pool_draft' in st.session_state:
+                        from utils.multiway_output_db import bind_assignment
+                        bind_assignment(pool_path, request.channel_id, assignment_path.parent.name,
+                            revision=st.session_state['_output_pool_revision'],
+                            context=st.session_state['_output_pool_binding_context'])
+                        st.session_state.setdefault('_output_pool_outgoing', {})[request.channel_id] = assignment_path.parent.name
                     pending_history = st.session_state.get("_history_pending_phaseeq", {})
-                    restored_payload = pending_history.get(request.channel_id)
+                    pool_pending = st.session_state.get('_output_pool_pending_eq', {})
+                    restored_payload = pending_history.get(request.channel_id) or pool_pending.get(request.channel_id)
                     if restored_payload is not None:
                         from utils.composite_exchange import write_assignment_working_session
                         buffer = io.BytesIO()
                         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
                             archive.writestr("settings/phaseeq_settings.json", json.dumps(restored_payload, ensure_ascii=False))
                         write_assignment_working_session(exchange_root, assignment_path.parent.name, buffer.getvalue())
-                        st.session_state.setdefault("_history_awaiting_return", {})[request.channel_id] = assignment_path.parent.name
+                        if request.channel_id in pending_history:
+                            st.session_state.setdefault("_history_awaiting_return", {})[request.channel_id] = assignment_path.parent.name
                         pending_history.pop(request.channel_id, None)
+                        pool_pending.pop(request.channel_id, None)
                     completed_names.append(f"{request.group} / {request.channel_name}")
-                    if current_system is not None:
+                    if current_system is not None and any(item.channel_id == request.channel_id for item in current_system.channels):
                         update_multiway_channel_assignment(
                             _multiway_system_db_path(), system_id=current_system.id,
                             channel_id=request.channel_id, assignment_id=assignment_path.parent.name,
@@ -2839,7 +2888,9 @@ def render_composite_sidebar(
                             st.link_button(display_text('送信したWayをPhaseEQで開く'), editor_url(
                                 os.environ.get('PHASEEQ_URL', 'http://localhost:8501'), assignment_id, channel_id, page))
 
-        _render_studio_history(channel_rows)
+        with management_host:
+            render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), current_mode=mode_key)
+            _render_studio_history(channel_rows)
 
 
 def _way_band_limits(
@@ -2952,7 +3003,11 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
             band_fir_states.get(band, {})
             if isinstance(band_fir_states, dict) else {}
         )
+        if 'output_frame' in row:
+            fir_state = row['output_frame']
         fir_enabled = bool(fir_state.get("enabled", False))
+        manual_output_taps = int(row.get('output_taps', 0)) if fir_enabled else 0
+        channel_taps = (int(fir_state.get('tap_count') or 0) or None) if 'output_frame' in row else output_timing[band].tap_count
         # Kaiser coefficients are generated once.  Any taper protection is a
         # final real-coefficient extension and must never redesign this stage.
         kaiser_coefficients = np.asarray(kaiser_split_firs[band], dtype=float)
@@ -2981,13 +3036,16 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
                 _fir_coefficients(str(additional_fir.name), additional_fir.getvalue(), int(sample_rate_hz)),
             )
             stages.append(stage)
+        if fir_enabled:
+            for index, (filename, data) in enumerate(row.get('output_legacy_firs', ())):
+                stages.append((f'legacy_output_eq_{index + 1}', _fir_coefficients(filename, data, int(sample_rate_hz))))
         studio_eq_files = result_mode_settings.get("eq_files", {}).get(band, ())
-        has_fir_eq = (isinstance(phaseeq_fir, dict) or additional_fir is not None
+        has_fir_eq = (isinstance(phaseeq_fir, dict) or additional_fir is not None or bool(row.get('output_legacy_firs'))
                       or any(str(name).strip() for name in studio_eq_files))
         if (fir_enabled and stages
                 and fir_state.get("tap_source") == "auto_split" and not has_fir_eq):
             from fir_design_common.unity_eq import unity_fir_eq
-            stages.append(("unity_fir_eq", unity_fir_eq(int(assigned_taps[band]))))
+            stages.append(("unity_fir_eq", unity_fir_eq(int(channel_taps))))
         normalization = state.get("normalization_info", {})
         if fir_enabled and not stages:
             stage = ("manual_fir_frame", np.asarray([1.0], dtype=float))
@@ -3000,7 +3058,7 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
         working_path = row.get("phaseeq_working_session")
         working_bytes = (
             Path(working_path).read_bytes()
-            if working_path is not None and Path(working_path).is_file() else None
+            if working_path is not None and Path(working_path).is_file() else row.get('phaseeq_working_session_bytes')
         )
         output_iir, output_polarity, output_allpass = alignment_target.output_settings(row)
         dsp_channels.append(DSPChannelExportInput(
@@ -3010,10 +3068,10 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
             )),
             name=str(row["name"]), way=str(row["way"]), group=str(row["group"]),
             sample_rate_hz=int(sample_rate_hz),
-            tap_count=output_timing[band].tap_count,
+            tap_count=channel_taps,
             pre_alignment_tap_count=(
                 int(framed_taps[band])
-                if not adaptive_crop_enabled
+                if not manual_output_taps and not adaptive_crop_enabled
                 and framed_taps[band] is not None
                 and output_timing[band].tap_count != framed_taps[band]
                 else None
@@ -3021,7 +3079,7 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
             fir_stages=tuple(stages),
             cosine_taper_enabled=bool(output_taper),
             fixed_window_mode=resolve_fixed_window_mode(
-                str(fir_state.get("tap_source", "")), auto_crop=adaptive_crop_enabled,
+                'manual' if manual_output_taps else str(fir_state.get("tap_source", "")), auto_crop=adaptive_crop_enabled,
             ),
             kaiser_band_split_active=bool(
                 band in kaiser_taper_bands and band in kaiser_split_firs
@@ -3187,6 +3245,8 @@ def _build_studio_pipelines(
             band_fir_states.get(band, {})
             if isinstance(band_fir_states, dict) else {}
         )
+        if 'output_frame' in row:
+            fir_state = row['output_frame']
         fir_enabled = bool(fir_state.get("enabled", False))
         if not bool(row.get("enabled", True)):
             continue
@@ -3255,12 +3315,8 @@ def _build_studio_pipelines(
             continue
         source = row.get("source")
         if source == "upload":
-            upload = row.get("upload")
-            if upload is None:
-                continue
-            filename = f"input_{index}_{Path(str(upload.name)).name}"
-            data = upload.getvalue()
-        elif source == "exchange":
+            raise ValueError("Additional channel input has been retired; original settings must be preserved")
+        if source == "exchange":
             filename = f"exchange_{index}_{Path(str(row['filename'])).name}"
             data = bytes(row["data"])
         else:
@@ -3834,10 +3890,7 @@ def _system_alignment_context(
     )
 
 
-def _render_alignment_target_control(mode):
-    from composite_engine.phase_alignment_help import structural_phase_labels
-    from ui.crossover_help import render_structural_phase_guide
-    from utils.ui_language import current_language
+def alignment_function_settings(mode):
     settings = st.session_state.get("settings", {})
     automatic_key = "composite_alignment_auto_structure"
     st.session_state[automatic_key] = bool(settings.get("phase_alignment_auto_structure", False))
@@ -3850,11 +3903,6 @@ def _render_alignment_target_control(mode):
         alignment_structure.commit_automatic_mode(
             st.session_state, bool(st.session_state[automatic_key]), prefixes,
         )
-    st.checkbox(display_text("位相構造補償を自動適用"), key=automatic_key,
-                on_change=automatic_changed,
-                help=structural_phase_labels(current_language())['tooltip'])
-    st.caption(display_text('一括変更するとAPの個別指定を解除します。チャンネル別のON/OFFは帯域分割一覧で設定します。'))
-    render_structural_phase_guide()
     selected = bool(settings.get(mode, {}).get("phase_alignment_acoustic_target", False))
     key = f"composite_alignment_target_{mode}"
     st.session_state[key] = selected
@@ -3865,8 +3913,26 @@ def _render_alignment_target_control(mode):
             current[mode]["fir_output_enabled"] = True
             st.session_state[f"fir_output_enabled_{mode}"] = True
         st.session_state["settings"] = current
-    st.checkbox(ui_message('ui.f0531283f6c414'), key=key, on_change=changed,
-                help=ui_message('ui.2ad4de7885b818'))
+    from ui.multiway_function_matrix import FunctionSetting
+    return (
+        FunctionSetting(automatic_key, '位相構造補償を自動適用', 'checkbox', bool(st.session_state[automatic_key]), 'alignment', changed=automatic_changed),
+        FunctionSetting(key, ui_message('ui.f0531283f6c414'), 'checkbox', selected, 'alignment', changed=changed),
+    )
+
+
+def _render_alignment_target_control(mode):
+    if st.session_state.get('_multiway_functions_integrated', False):
+        return
+    from ui.crossover_help import render_structural_phase_guide
+    from composite_engine.phase_alignment_help import structural_phase_labels
+    from utils.ui_language import current_language
+    controls = alignment_function_settings(mode)
+    for index, item in enumerate(controls):
+        st.checkbox(display_text(item.label), key=item.key, on_change=item.changed,
+                    help=structural_phase_labels(current_language())['tooltip'] if index == 0
+                    else ui_message('ui.2ad4de7885b818'))
+    st.caption(display_text('一括変更するとAPの個別指定を解除します。チャンネル別のON/OFFは帯域分割一覧で設定します。'))
+    render_structural_phase_guide()
 
 
 def _render_system_phase_alignment_controls(
@@ -4999,6 +5065,10 @@ def render_composite_results(
         from composite_engine.dsp_export.canonical import canonical_from_export_inputs
 
         system_name = current_system.name if current_system is not None else f"{st.session_state.get('result_mode_key', 'Multiway')} System"
+        if '_output_pool_draft' in st.session_state:
+            from utils.multiway_output_migration import export_pool_payload
+            workspace['output_pool_backup'] = export_pool_payload(
+                st.session_state['_output_pool_draft'], st.session_state.get('_output_pool_revision', 0))
         export_workspace = dict(workspace)
         export_workspace["design_generated_at"] = str(st.session_state.get("result_generated_at", ""))
         selected_adapter = selected_profile = None

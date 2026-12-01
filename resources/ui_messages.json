@@ -17734,10 +17734,10 @@
     "ja": "全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数の下にEQボタンがあります。",
     "en": "All rows are shown. Scroll horizontally to switch channels. EQ buttons are below the tap allocation."
   },
-  "ui.96bf8b7abc887b": {
-    "source": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
-    "ja": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
-    "en": "Opening the selected channel and editor in PhaseEQ. Check the PhaseEQ window."
+  "ui.9110bb2bc4796e": {
+    "source": "開いているPhaseEQに編集先を通知しました。ブラウザーのPhaseEQタブへ切り替えて、対象チャンネルと編集メニューを確認してください。",
+    "ja": "開いているPhaseEQに編集先を通知しました。ブラウザーのPhaseEQタブへ切り替えて、対象チャンネルと編集メニューを確認してください。",
+    "en": "The editor request was sent to the open PhaseEQ session. Switch to the PhaseEQ browser tab and check the selected channel and editor."
   },
   "ui.21baea9ff826dd": {
     "source": "送信したWayをPhaseEQで開く",
@@ -17758,5 +17758,490 @@
     "source": "画面を切り替えられませんでした。元の設定を保持しています: ",
     "ja": "画面を切り替えられませんでした。元の設定を保持しています: ",
     "en": "The editor could not be switched. The original settings are retained: "
+  },
+  "ui.7bac5dde7a4471": {
+    "source": "PhaseEQのタブへ切り替えてください",
+    "ja": "PhaseEQのタブへ切り替えてください",
+    "en": "Switch to the PhaseEQ tab"
+  },
+  "ui.04a3ac81bc871c": {
+    "source": "この案内は、右上の×またはEscキーで閉じられます。",
+    "ja": "この案内は、右上の×またはEscキーで閉じられます。",
+    "en": "Close this notice using the × at the top right or the Esc key."
+  },
+  "ui.90b0880abfcd7a": {
+    "source": "ブラウザーの{p0}タブへ切り替えてください",
+    "ja": "ブラウザーの{p0}タブへ切り替えてください",
+    "en": "Switch to the {p0} browser tab"
+  },
+  "ui.1741d49026797f": {
+    "source": "{p0}は既に開いています。ブラウザー上部のタブを選択して、画面を確認してください。",
+    "ja": "{p0}は既に開いています。ブラウザー上部のタブを選択して、画面を確認してください。",
+    "en": "{p0} is already open. Select its tab at the top of your browser and check the screen."
+  },
+  "ui.944810ba21f4a3": {
+    "source": "タブ切替の案内",
+    "ja": "タブ切替の案内",
+    "en": "Tab switching guide"
+  },
+  "ui.3fcead2123dd0b": {
+    "source": "案内ダイアログの設定を読み込めません：",
+    "ja": "案内ダイアログの設定を読み込めません：",
+    "en": "Cannot read navigation notice preferences: "
+  },
+  "ui.828c6e0832e194": {
+    "source": "案内ダイアログの設定を保存できません：",
+    "ja": "案内ダイアログの設定を保存できません：",
+    "en": "Cannot save navigation notice preferences: "
+  },
+  "ui.1413c499bd1892": {
+    "source": "タブ切替の案内ダイアログを表示",
+    "ja": "タブ切替の案内ダイアログを表示",
+    "en": "Show the tab switching notice"
+  },
+  "ui.95fd3c129fa0f4": {
+    "source": "PhaseEQとマルチウェイで共通です。OFFにした後も、この設定からONに戻せます。",
+    "ja": "PhaseEQとマルチウェイで共通です。OFFにした後も、この設定からONに戻せます。",
+    "en": "Shared by PhaseEQ and Multiway. Turn this setting on to enable notices again."
+  },
+  "ui.4817deb5d5a6e1": {
+    "source": "次回から表示しない",
+    "ja": "次回から表示しない",
+    "en": "Do not show again"
+  },
+  "ui.8913ce7ae842b9": {
+    "source": "マルチウェイ",
+    "ja": "マルチウェイ",
+    "en": "Multiway"
+  },
+  "ui.1ce02fc9643705": {
+    "source": "機能一覧",
+    "ja": "機能一覧",
+    "en": "Global settings"
+  },
+  "ui.53dcbe975f348c": {
+    "source": "設定値",
+    "ja": "設定値",
+    "en": "Value"
+  },
+  "ui.b9403d96e5ff88": {
+    "source": "変更を適用できませんでした。現在の設定と入力範囲を確認してください。",
+    "ja": "変更を適用できませんでした。現在の設定と入力範囲を確認してください。",
+    "en": "Changes could not be applied. Check the current settings and input limits."
+  },
+  "ui.5d9c5d2f2bc223": {
+    "source": "FIRを使用する",
+    "ja": "FIRを使用する",
+    "en": "Use FIR"
+  },
+  "ui.56cf456da27315": {
+    "source": "自動クロップ",
+    "ja": "自動クロップ",
+    "en": "Automatic crop"
+  },
+  "ui.eec9f33ee82152": {
+    "source": "出力タップ数を揃える",
+    "ja": "出力タップ数を揃える",
+    "en": "Align output tap counts"
+  },
+  "ui.0f31617bae13fb": {
+    "source": "バッフル上側周波数 (Hz)",
+    "ja": "バッフル上側周波数 (Hz)",
+    "en": "Baffle upper frequency (Hz)"
+  },
+  "ui.4cf981837d5e25": {
+    "source": "バッフル減衰量 (dB)",
+    "ja": "バッフル減衰量 (dB)",
+    "en": "Baffle attenuation (dB)"
+  },
+  "ui.7f90442a49f37e": {
+    "source": "LR2極性保証",
+    "ja": "LR2極性保証",
+    "en": "LR2 polarity guarantee"
+  },
+  "ui.daa31160c551bc": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。",
+    "en": "Use Up/Down to change a number. Press Enter or move focus to commit; Escape cancels an uncommitted edit.\n\nFor selectors, use Up/Down and Enter. Toggle checkboxes by clicking or pressing Space.\n\nThick lines and alternating background shades separate categories. The crossover matrix shows all rows; scroll horizontally for other channels.\n\nWith automatic graph updates OFF, recalculate after editing before saving or exporting."
+  },
+  "ui.012ae12a6195a7": {
+    "source": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体共通の機能一覧で設定します。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR周期数は0.1、カイザー窓βは0.01刻みです。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4ローブ深さは機能一覧で設定します。",
+    "ja": "HP（ハイパス）は低域側、LP（ローパス）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体共通の機能一覧で設定します。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR周期数は0.1、カイザー窓βは0.01刻みです。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4ローブ深さは機能一覧で設定します。",
+    "en": "HP (high-pass) is the lower-frequency boundary and LP (low-pass) is the upper boundary. Frequency, method and acoustic target are shared by left/right and adjacent Ways. An absent boundary is shown as ---.\n\nFrequency steps are 1 Hz. Set ascending frequencies from 10 Hz to below Nyquist. Acoustic targets are available for supported methods.\n\nLR2 polarity automatically applies the sign required by the crossover, independently of manual polarity. It is shared by the whole system.\n\nAP (all-pass) structural alignment is enabled per channel. Multiple AP stages in one channel are linked. Lower/upper AP rows show candidate frequencies, including when OFF.\n\nTurning AP OFF removes that automatic AP while retaining manual gain, polarity and delay. The global AP setting clears individual AP overrides.\n\nFIR cycles use 0.1 steps and Kaiser beta uses 0.01 steps. Edit the Kaiser FIR HP/LP cells; channels sharing a boundary use the same value. Other methods show ---. LR2 polarity guarantee and NTM4 lobe height are edited in the global settings table."
+  },
+  "ui.1713079c4cb5ad": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用、チャンネル名・グループ・ファイル入力は既存欄にあります。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用、チャンネル名・グループ・ファイル入力は既存欄にあります。",
+    "en": "Gain steps are 0.1 dB and delay steps are 1 sample. Invert polarity reverses the selected channel.\n\nThe ms and cm rows reference manual delay, using 343.42 m/s for distance.\n\nOverlap widens or narrows the HP/LP edges of an FIR boundary in 0.01 oct steps. Left/right and adjacent Ways sharing that boundary are linked.\n\nAssigned taps are shared by left/right of the same Way. Zero selects automatic allocation; Auto(value) shows its current allocation; FIR OFF shows ---. Manual taps can also be specified during automatic cropping; the final length may differ after processing. Check final output taps in the output details.\n\nAutomatic cropping is shared by the whole system and is edited in the global settings table. It is available when a direct FIR crossover is used.\n\nAutomatic crop, FIR enable, output tap alignment, baffle compensation and global AP settings are in the global settings table. Measurement analysis/apply, channel names, groups and file inputs remain in their dedicated controls."
+  },
+  "ui.39605ce5117980": {
+    "source": "Compositeグループ",
+    "ja": "Compositeグループ",
+    "en": "Composite group"
+  },
+  "ui.6c28a194fa7ed1": {
+    "source": "DCゲイン正規化",
+    "ja": "DCゲイン正規化",
+    "en": "Normalize DC gain"
+  },
+  "ui.782efa5f7bf0fd": {
+    "source": "追加IIR応答",
+    "ja": "追加IIR応答",
+    "en": "Additional IIR response"
+  },
+  "ui.c5caed3a8551cb": {
+    "source": "追加FIR",
+    "ja": "追加FIR",
+    "en": "Additional FIR"
+  },
+  "ui.800504e2892ce3": {
+    "source": "読込み",
+    "ja": "読込み",
+    "en": "Load"
+  },
+  "ui.b7f0e93ae65a3b": {
+    "source": "出力IIR分割",
+    "ja": "出力IIR分割",
+    "en": "Output IIR crossover"
+  },
+  "ui.661f898c03c499": {
+    "source": "チャンネルのファイル入力",
+    "ja": "チャンネルのファイル入力",
+    "en": "Channel file input"
+  },
+  "ui.b7e6c1d1aac9ef": {
+    "source": "この設定には廃止した追加チャンネル入力が含まれるため、計算・保存を停止しています。元データは保持しています。対応する旧版で追加入力を除いた設定を別名保存するか、別のSystemを選択してください。",
+    "ja": "この設定には廃止した追加チャンネル入力が含まれるため、計算・保存を停止しています。元データは保持しています。対応する旧版で追加入力を除いた設定を別名保存するか、別のSystemを選択してください。",
+    "en": "Calculation and saving are stopped because these settings contain retired additional channel inputs. Original data is retained. Use a compatible earlier version to save a separate copy without additional inputs, or select another System."
+  },
+  "ui.9d5d1f6a4a9a38": {
+    "source": "ファイルを解除",
+    "ja": "ファイルを解除",
+    "en": "Remove file"
+  },
+  "ui.1884d03b49b99b": {
+    "source": "チャンネル名とCompositeグループを入力してください。有効なチャンネルで同じグループ・同じ名前の組合せは使用できません。変更前の設定を保持しています。",
+    "ja": "チャンネル名とCompositeグループを入力してください。有効なチャンネルで同じグループ・同じ名前の組合せは使用できません。変更前の設定を保持しています。",
+    "en": "Enter a channel name and Composite group. Enabled channels must have unique group/name pairs. The previous settings are retained."
+  },
+  "ui.779f5c2c2fc25c": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあります。チャンネル名・Compositeグループ・DC正規化・追加IIR応答・追加FIRはチャンネル設定一覧へまとめています。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあります。チャンネル名・Compositeグループ・DC正規化・追加IIR応答・追加FIRはチャンネル設定一覧へまとめています。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "en": "Gain uses 0.1 dB steps and delay uses 1 sample steps. Polarity inversion affects the selected channel. Milliseconds and centimeters are references for manual delay (343.42 m/s). Overlap uses 0.01 oct steps and links both sides of a shared FIR boundary. Tap allocation is shared by left/right channels of one Way: 0 is automatic, Auto(value) is the current allocation, and --- means FIR OFF. Manual tap values remain available with auto-crop; confirm final length in output details. Global FIR, output alignment, baffle correction, AP batch settings and auto-crop are in the function matrix. Measured phase/time alignment remains in its existing section. Channel names, Composite groups, DC normalization and additional IIR/FIR inputs are in the channel matrix. Names affect display, output names and exchange matching; groups control summation and group targets. Open the file button to load a file or use Remove file. DC normalization matches the returned correction FIR to the design target DC gain. With FIR OFF it cannot be edited and its setting is retained."
+  },
+  "ui.f6c244f98893cd": {
+    "source": "閉じる",
+    "ja": "閉じる",
+    "en": "Close"
+  },
+  "ui.8cefd7f32256fd": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあります。DC正規化・追加IIR応答・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループは構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nms・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数は同じWayの左右で共通です。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップは全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正・AP一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあります。DC正規化・追加IIR応答・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループは構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "en": "Gain uses 0.1 dB steps and delay uses 1 sample steps. Polarity inversion affects the selected channel. Milliseconds and centimeters are references for manual delay (343.42 m/s). Overlap uses 0.01 oct steps and links both sides of a shared FIR boundary. Tap allocation is shared by left/right channels of one Way: 0 is automatic, Auto(value) is the current allocation, and --- means FIR OFF. Confirm final tap length in output details. Global FIR, output alignment, baffle correction, AP batch settings and auto-crop are in the function matrix. Measured phase/time alignment remains in its existing section. DC normalization and additional IIR/FIR inputs are in the channel matrix. Channel names and Composite groups retain their topology and restored values; they are shown in column headers and have no separate editors. Names affect display, output names and exchange matching; groups control summation and group targets. Use the file button to load or remove files. DC normalization matches the returned correction FIR to the target DC gain. With FIR OFF it cannot be edited and its setting is retained."
+  },
+  "ui.cd94a2db39242e": {
+    "source": "共通出力の変更は全Systemへ反映します。未使用枠も設定を保持します。",
+    "ja": "共通出力の変更は全Systemへ反映します。未使用枠も設定を保持します。",
+    "en": "Common output changes apply to all Systems. Unused outputs retain their settings."
+  },
+  "ui.3b0ca4bbb0a914": {
+    "source": "従来設定の採用元System",
+    "ja": "従来設定の採用元System",
+    "en": "Legacy source System"
+  },
+  "ui.1d816a6d14f580": {
+    "source": "採用元Revision",
+    "ja": "採用元Revision",
+    "en": "Source Revision"
+  },
+  "ui.74c2dc7f344d44": {
+    "source": "現在の共通設定を維持",
+    "ja": "現在の共通設定を維持",
+    "en": "Keep current common settings"
+  },
+  "ui.64370aa16f45a9": {
+    "source": "選択内容を保存して有効にする",
+    "ja": "選択内容を保存して有効にする",
+    "en": "Save and activate selection"
+  },
+  "ui.312359d0ddc288": {
+    "source": "別の操作で共通出力が更新されています。保存前に有効設定を読み直してください。",
+    "ja": "別の操作で共通出力が更新されています。保存前に有効設定を読み直してください。",
+    "en": "Common outputs changed in another operation. Reload the active settings before saving."
+  },
+  "ui.2ee21b286412e6": {
+    "source": "共通12出力・保存と移行",
+    "ja": "共通12出力・保存と移行",
+    "en": "Common 12 outputs · Save and migrate"
+  },
+  "ui.1cb39730781560": {
+    "source": "保存して有効にする",
+    "ja": "保存して有効にする",
+    "en": "Save and activate"
+  },
+  "ui.fe3c06cc30e98d": {
+    "source": "有効設定を読み直す",
+    "ja": "有効設定を読み直す",
+    "en": "Reload active settings"
+  },
+  "ui.2d608131eb6889": {
+    "source": "共通12出力のバックアップ",
+    "ja": "共通12出力のバックアップ",
+    "en": "Back up common 12 outputs"
+  },
+  "ui.5ec43c5f1a8203": {
+    "source": "共通12出力バックアップを候補として開く",
+    "ja": "共通12出力バックアップを候補として開く",
+    "en": "Open common output backup as candidate"
+  },
+  "ui.ca64492459129d": {
+    "source": "従来設定の取込み先",
+    "ja": "従来設定の取込み先",
+    "en": "Legacy import destinations"
+  },
+  "ui.4f99b5a3af72c8": {
+    "source": "再開ZIPの共通12出力は候補として保持しています。採用前に現在の設定をバックアップしてください。",
+    "ja": "再開ZIPの共通12出力は候補として保持しています。採用前に現在の設定をバックアップしてください。",
+    "en": "The resume ZIP output pool is held as a candidate. Back up the current settings before adopting it."
+  },
+  "ui.5601e03dd2cfef": {
+    "source": "再開ZIPの共通12出力を編集候補にする",
+    "ja": "再開ZIPの共通12出力を編集候補にする",
+    "en": "Use resume ZIP outputs as editing candidate"
+  },
+  "ui.0831e200cd2f6b": {
+    "source": "保存済み共通出力Revision",
+    "ja": "保存済み共通出力Revision",
+    "en": "Saved common output Revision"
+  },
+  "ui.c12d9e7abd8cdd": {
+    "source": "選択したRevisionを有効にする",
+    "ja": "選択したRevisionを有効にする",
+    "en": "Activate selected Revision"
+  },
+  "ui.17435b03378032": {
+    "source": "バックアップを編集候補にする",
+    "ja": "バックアップを編集候補にする",
+    "en": "Use backup as editing candidate"
+  },
+  "ui.5794701b6e0bb9": {
+    "source": "共通12出力",
+    "ja": "共通12出力",
+    "en": "Common 12 outputs"
+  },
+  "ui.0de0988dea1ae0": {
+    "source": "選択してください",
+    "ja": "選択してください",
+    "en": "Select a source"
+  },
+  "ui.4923c20d863e41": {
+    "source": "採用元チャンネル",
+    "ja": "採用元チャンネル",
+    "en": "Source channel"
+  },
+  "ui.83fff878c486af": {
+    "source": "採用元",
+    "ja": "採用元",
+    "en": "Source"
+  },
+  "ui.b14ae27a532b2a": {
+    "source": "採用元のEQ編集データが見つかりません。元のSystemで保存・返却してから選び直してください。",
+    "ja": "採用元のEQ編集データが見つかりません。元のSystemで保存・返却してから選び直してください。",
+    "en": "The source EQ editing data is missing. Save and return it from the original System, then select it again."
+  },
+  "ui.07fde9abfaa857": {
+    "source": "出力接続",
+    "ja": "出力接続",
+    "en": "Output routing"
+  },
+  "ui.7a80b71d79c682": {
+    "source": "Wayと出力の接続",
+    "ja": "Wayと出力の接続",
+    "en": "Way-to-output routing"
+  },
+  "ui.69a039872f61d3": {
+    "source": "同じ出力を複数のWayへ割り当てることはできません。変更前の接続を保持しています。",
+    "ja": "同じ出力を複数のWayへ割り当てることはできません。変更前の接続を保持しています。",
+    "en": "Each output can connect to only one active Way. The previous routing is retained."
+  },
+  "ui.9335a897df221c": {
+    "source": "表示順で接続候補を設定",
+    "ja": "表示順で接続候補を設定",
+    "en": "Set routing candidates in display order"
+  },
+  "ui.17a87a6434e954": {
+    "source": "各Wayの出力接続を選択してください。未割当の間は計算・送信・DSP出力を停止します。",
+    "ja": "各Wayの出力接続を選択してください。未割当の間は計算・送信・DSP出力を停止します。",
+    "en": "Select an output for each Way. Calculation, transfer and DSP export remain stopped while any Way is unassigned."
+  },
+  "ui.4a67d7f2a5819b": {
+    "source": "System情報",
+    "ja": "System情報",
+    "en": "System information"
+  },
+  "ui.2a70a7be49886b": {
+    "source": "管理番号",
+    "ja": "管理番号",
+    "en": "Management number"
+  },
+  "ui.1685e39d51a134": {
+    "source": "共通出力Revision",
+    "ja": "共通出力Revision",
+    "en": "Common output Revision"
+  },
+  "ui.6a1be012c99c34": {
+    "source": "未保存",
+    "ja": "未保存",
+    "en": "Unsaved"
+  },
+  "ui.a28710cc667137": {
+    "source": "未選択",
+    "ja": "未選択",
+    "en": "Not selected"
+  },
+  "ui.0943908e8c16e6": {
+    "source": "項目",
+    "ja": "項目",
+    "en": "Item"
+  },
+  "ui.b1109b12fed260": {
+    "source": "割当タップ数",
+    "ja": "割当タップ数",
+    "en": "Assigned taps"
+  },
+  "ui.a827c8df976938": {
+    "source": "System編集状態",
+    "ja": "System編集状態",
+    "en": "System editing state"
+  },
+  "ui.106e95ca839e1e": {
+    "source": "編集中",
+    "ja": "編集中",
+    "en": "Editing"
+  },
+  "ui.a0eefcd1ad6d0a": {
+    "source": "この旧RevisionのEQ編集元を保存時点と照合できないため、採用を停止しました。保存時点の作業ZIPを確認してください。",
+    "ja": "この旧RevisionのEQ編集元を保存時点と照合できないため、採用を停止しました。保存時点の作業ZIPを確認してください。",
+    "en": "Adoption stopped because the EQ source cannot be verified against this saved legacy Revision. Check the work ZIP saved at that time."
+  },
+  "ui.80a35899db37bb": {
+    "source": "メモ（左右独立）",
+    "ja": "メモ（左右独立）",
+    "en": "Memo (independent L/R)"
+  },
+  "ui.13f9b6c7d23c63": {
+    "source": "前回選択したSystemを開けません。Systemライブラリーで保存済み設定を選び直してください。",
+    "ja": "前回選択したSystemを開けません。Systemライブラリーで保存済み設定を選び直してください。",
+    "en": "The previously selected System cannot be opened. Select a saved System from the library."
+  },
+  "ui.7910533917cc28": {
+    "source": "新規設定（旧登録の採用なし）",
+    "ja": "新規設定（旧登録の採用なし）",
+    "en": "New settings (no legacy source)"
+  },
+  "ui.577c7cfb8d5012": {
+    "source": "構成不明",
+    "ja": "構成不明",
+    "en": "Unknown layout"
+  },
+  "ui.31e64cff6d3f28": {
+    "source": "旧System",
+    "ja": "旧System",
+    "en": "Legacy System"
+  },
+  "ui.6592820c31dcde": {
+    "source": "未割当（設定は保持）",
+    "ja": "未割当（設定は保持）",
+    "en": "Unassigned (settings retained)"
+  },
+  "ui.059ab68ed2d2b4": {
+    "source": "設定保存方法の変更",
+    "ja": "設定保存方法の変更",
+    "en": "Changes to settings storage"
+  },
+  "ui.8ae7103ad8adfe": {
+    "source": "EQ・音量・極性・ディレー・タップ数・メモは、全System共通の12出力に保存します。Systemには構成・帯域分割・Wayと出力の接続を保存します。",
+    "ja": "EQ・音量・極性・ディレー・タップ数・メモは、全System共通の12出力に保存します。Systemには構成・帯域分割・Wayと出力の接続を保存します。",
+    "en": "EQ, gain, polarity, delay, taps and notes are stored in 12 outputs shared by all Systems. Each System stores its layout, crossovers and Way-to-output routing."
+  },
+  "ui.1681b8f03a8f35": {
+    "source": "1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」を確認し、必要な出力だけ「取込み候補」を選びます。\n3. 「選択内容を保存して有効にする」で共通出力を保存します。\n4. Wayと出力の接続を確認し、Systemも保存します。",
+    "ja": "1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」を確認し、必要な出力だけ「取込み候補」を選びます。\n3. 「選択内容を保存して有効にする」で共通出力を保存します。\n4. Wayと出力の接続を確認し、Systemも保存します。",
+    "en": "1. Select a legacy source System and revision.\n2. Review Current routing and Current source, then choose Import candidates only for the outputs you need.\n3. Save and activate the selected common outputs.\n4. Check Way-to-output routing and save the System as well."
+  },
+  "ui.2eb39758a5bcaa": {
+    "source": "旧System・旧Revision・元ファイルは保持します。後から別の旧設定を選び直せます。候補を選んだだけでは有効設定を変更しません。",
+    "ja": "旧System・旧Revision・元ファイルは保持します。後から別の旧設定を選び直せます。候補を選んだだけでは有効設定を変更しません。",
+    "en": "Legacy Systems, revisions and original files are retained. You can select a different legacy source later. Selecting a candidate alone does not change active settings."
+  },
+  "ui.f973e5f00f7cbf": {
+    "source": "現在の構成と採用元の構成は別です。例：2Way+SUBで使用中でも、3Way+SUBで保存したユニットのEQを採用できます。出力CHと実際のユニットの対応を確認してください。",
+    "ja": "現在の構成と採用元の構成は別です。例：2Way+SUBで使用中でも、3Way+SUBで保存したユニットのEQを採用できます。出力CHと実際のユニットの対応を確認してください。",
+    "en": "The current layout and the source layout are separate. For example, a 2Way+SUB System can adopt a driver EQ saved in a 3Way+SUB System. Check each output CH against the physical driver."
+  },
+  "ui.c08d5a1c8df8bf": {
+    "source": "変更後は、共通出力を「保存して有効にする」、構成・接続をSystemの保存操作でそれぞれ保存します。この案内は「保存方法の変更について」から再表示できます。",
+    "ja": "変更後は、共通出力を「保存して有効にする」、構成・接続をSystemの保存操作でそれぞれ保存します。この案内は「保存方法の変更について」から再表示できます。",
+    "en": "After editing, save and activate common outputs, and save layout and routing with the System controls. Reopen this guidance with About storage changes."
+  },
+  "ui.61b904c30419cd": {
+    "source": "内容を確認して閉じる",
+    "ja": "内容を確認して閉じる",
+    "en": "Acknowledge and close"
+  },
+  "ui.4722db185c198b": {
+    "source": "保存方法の変更について",
+    "ja": "保存方法の変更について",
+    "en": "About storage changes"
+  },
+  "ui.868bd1ba076478": {
+    "source": "現在の構成",
+    "ja": "現在の構成",
+    "en": "Current layout"
+  },
+  "ui.385c1d58622952": {
+    "source": "採用元は旧登録の保存時の構成です。現在の構成への切替操作とは異なります。",
+    "ja": "採用元は旧登録の保存時の構成です。現在の構成への切替操作とは異なります。",
+    "en": "The source layout is the layout saved in the legacy record. Choosing it does not switch the current layout."
+  },
+  "ui.e0ee9afd0aec69": {
+    "source": "選択中の採用元",
+    "ja": "選択中の採用元",
+    "en": "Selected source"
+  },
+  "ui.bfeea5cfcf4be9": {
+    "source": "現在の割当",
+    "ja": "現在の割当",
+    "en": "Current routing"
+  },
+  "ui.22f672f4ba88b8": {
+    "source": "現在の設定元",
+    "ja": "現在の設定元",
+    "en": "Current source"
+  },
+  "ui.9723f0cf05e048": {
+    "source": "取込み候補",
+    "ja": "取込み候補",
+    "en": "Import candidate"
+  },
+  "ui.f4fb9fdfb38c01": {
+    "source": "現在の設定元は採用時の出典です。以後の編集内容は共通出力Revisionに保存します。",
+    "ja": "現在の設定元は採用時の出典です。以後の編集内容は共通出力Revisionに保存します。",
+    "en": "Current source identifies the adopted legacy record. Later edits are stored in the common output revision."
+  },
+  "ui.6fb8e2dd41df97": {
+    "source": "旧設定の選択・移行一覧を開く",
+    "ja": "旧設定の選択・移行一覧を開く",
+    "en": "Open legacy selection and migration"
+  },
+  "ui.e5e3c9921cdb2c": {
+    "source": "旧設定から共通12出力へ移行",
+    "ja": "旧設定から共通12出力へ移行",
+    "en": "Migrate legacy settings to 12 common outputs"
+  },
+  "ui.96bf8b7abc887b": {
+    "source": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
+    "ja": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
+    "en": "Opening the selected channel and editor in PhaseEQ. Check the PhaseEQ window."
   }
 }

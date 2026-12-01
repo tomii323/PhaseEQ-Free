@@ -7,7 +7,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from composite_engine.multiway_studio.processing.channel_matrix import cell_value, project_matrix, shared_cell_groups, validated_updates
+from composite_engine.multiway_studio.processing.channel_matrix import cell_value, project_matrix, shared_cell_groups, validated_updates, validate_channel_identities
 from composite_engine.multiway_studio.processing.crossover_controls import (
     method_state_key, target_state_key, acoustic_target_allowed,
 )
@@ -25,6 +25,8 @@ from utils.ui_index import register_ui_entry
 
 
 LABELS = {
+    'memo': 'メモ',
+    'name': 'チャンネル名', 'group': 'Compositeグループ', 'dc_gain_normalize': 'DCゲイン正規化',
     'enabled': '有効', 'gain': 'ゲイン (dB)', 'polarity': '極性反転',
     'delay': 'ディレー\n(samples)',
     'hp_frequency': 'HP境界 (Hz)\n共通', 'hp_method': 'HP方式\n共通',
@@ -34,7 +36,7 @@ LABELS = {
     'delay_ms': 'ディレー (ms)', 'delay_cm': '距離換算 (cm)',
     'lr2_polarity': 'LR2極性保証\n全体共通',
     'hp_overlap': 'HP重ね合わせ\n(oct・共通)', 'lp_overlap': 'LP重ね合わせ\n(oct・共通)',
-    'taps': '割当タップ数\n左右共通', 'ap_enabled': 'AP位相整合\n個別ON/OFF',
+    'taps': '割当タップ数', 'ap_enabled': 'AP位相整合\n個別ON/OFF',
     'ap_low': '下側AP (Hz)', 'ap_high': '上側AP (Hz)',
     'hp_cycles': 'HP FIR周期数\n共通', 'hp_beta': 'HPカイザー窓β\n共通',
     'lp_cycles': 'LP FIR周期数\n共通', 'lp_beta': 'LPカイザー窓β\n共通',
@@ -45,6 +47,7 @@ LABELS = {
 def _row_category(field):
     """Keep presentation grouping independent of translated labels and settings."""
     return {
+        'name': 'identity', 'group': 'identity', 'memo': 'identity', 'dc_gain_normalize': 'normalization',
         'enabled': 'level', 'gain': 'level', 'polarity': 'level',
         'delay': 'delay', 'delay_ms': 'delay', 'delay_cm': 'delay',
         'hp_frequency': 'hp', 'hp_method': 'hp', 'hp_target': 'hp',
@@ -84,8 +87,10 @@ def commit_matrix(state, owner, token, key, bindings, mode, frequencies, on_boun
     try:
         updates = validated_updates(state.get(key, {}).get('edited_rows', {}), bindings,
             state=state, frequencies=frequencies, frequency_keys=boundary_frequency_keys(mode, len(frequencies)))
-    except (ValueError, TypeError):
+        validate_channel_identities(state, updates, bindings)
+    except (ValueError, TypeError) as exc:
         state['_multiway_matrix_error'] = True
+        state['_multiway_matrix_identity_error'] = str(exc) == 'identity'
         state.pop(projection_key, None)
         return
     boundary_keys = set(boundary_frequency_keys(mode, len(frequencies)))
@@ -96,8 +101,11 @@ def commit_matrix(state, owner, token, key, bindings, mode, frequencies, on_boun
         if method_key in updates:
             updates[target_state_key(mode, index)] = acoustic_target_allowed(updates[method_key])
     state.update(updates)
+    from utils.multiway_output_state import collect_changes
+    collect_changes(state, updates)
     commit_structural_channels(state, mode, updates)
     state.pop('_multiway_matrix_error', None)
+    state.pop('_multiway_matrix_identity_error', None)
     if boundary_keys.intersection(updates):
         state.pop(projection_key, None)
         on_boundary_change()
@@ -127,15 +135,33 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     rows, bindings = project_matrix(state, specs, mode=mode, frequencies=frequencies,
         methods=controls.methods, targets=controls.acoustic_targets, sample_rate=sample_rate,
         method_options=studio_method_options(fir_enabled=fir_enabled), adjustments=True,
-        fir_enabled=fir_enabled, structural_sections=structural_sections)
+        fir_enabled=fir_enabled, structural_sections=structural_sections,
+        include_metadata=section == 'all', fir_capabilities={prefix: (navigation_channels or {}).get(prefix, {}).get('fir_enabled', False) for _band, prefix, _name in specs})
+    # Common controls share the same canonical owner, including keyboard links.
+    owners = state.get('_output_pool_owners', {})
+    for cell, target in tuple(bindings.items()):
+        prefix = specs[int(cell[1].split('_')[-1])][1]
+        output_owner = owners.get(prefix)
+        if output_owner and output_owner['kind'] == 'common':
+            left = next((p for p, other in owners.items() if other['number'] == output_owner['owner']), prefix)
+            if target.key.startswith(prefix + '_'):
+                bindings[cell] = replace(target, key=left + target.key[len(prefix):])
     display_fields = (
         ('enabled', 'gain', 'polarity', 'delay', 'delay_ms', 'delay_cm', 'hp_overlap', 'lp_overlap', 'auto_crop', 'taps')
         if section == 'levels' else
         ('hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target',
          'lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target',
          'lr2_polarity', 'ap_enabled', 'ap_low', 'ap_high')
-        if section == 'boundaries' else tuple(row['function'] for row in rows)
+        if section == 'boundaries' else
+        ('hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target',
+         'lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target', 'lr2_polarity',
+         'enabled', 'gain', 'polarity', 'delay', 'delay_ms', 'delay_cm',
+         'hp_overlap', 'lp_overlap', 'auto_crop', 'taps', 'ap_enabled', 'ap_low', 'ap_high')
     )
+    if section == 'all':
+        # Channel identity remains owned by the existing topology and restore
+        # flow. It is shown in headers, never edited as an ordinary table cell.
+        display_fields = ('memo',) + tuple(field for field in display_fields if field not in ('lr2_polarity', 'auto_crop')) + ('dc_gain_normalize',)
     index_by_field = {row['function']: index for index, row in enumerate(rows)}
     indices = [index_by_field[field] for field in display_fields]
     # Two-Way has no structural AP stages; avoid three unused rows.
@@ -168,12 +194,16 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     st.caption(display_text('数値・選択は上下キー、Enterで確定します。' if section == 'levels' else '境界は左右・隣接Wayで共通です。数値・選択は上下キー、Enterで確定します。'))
     st.caption(display_text('帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。' if section == 'boundaries' else '全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数の下にEQボタンがあります。'))
     from ui.multiway_matrix_help import render_matrix_help
-    render_matrix_help(section)
-    if state.get('_multiway_matrix_error'):
+    if section != 'all':
+        render_matrix_help(section)
+    if state.get('_multiway_matrix_identity_error'):
+        st.warning(display_text('チャンネル名とCompositeグループを入力してください。有効なチャンネルで同じグループ・同じ名前の組合せは使用できません。変更前の設定を保持しています。'))
+    elif state.get('_multiway_matrix_error'):
         st.warning(display_text('変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 oct、FIR周期数・βは各欄の許容範囲内で入力してください。現在の設定を確認して再入力してください。'))
     configs = {'function': st.column_config.TextColumn(display_text('機能'), disabled=True)}
     for index, (_band, _prefix, name) in enumerate(specs):
-        configs[f'channel_{index}'] = st.column_config.TextColumn(name)
+        number = state.get(f'{_prefix}_output_number')
+        configs[f'channel_{index}'] = st.column_config.TextColumn(f'CH {number:02}\n{name}' if number else name)
     cells = {}
     overrides = {}
     for index, row in enumerate(rows):
@@ -188,9 +218,11 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             elif field == 'delay_cm':
                 overrides.setdefault(index, {})[column] = f'{delay * NOMINAL_SOUND_SPEED_M_S * 100 / sample_rate:.2f}'
             elif field == 'taps' and fir_enabled:
-                frame = state.get('composite_studio_pending_band_fir_states', {}).get(band, {})
+                frame = state.get('_output_pool_frames', {}).get(prefix, state.get('composite_studio_pending_band_fir_states', {}).get(band, {}))
                 if not frame.get('enabled'):
                     overrides.setdefault(index, {})[column] = '---'
+                elif prefix in state.get('_output_pool_owners', {}) and state.get(f'{prefix}_taps', 0):
+                    overrides.setdefault(index, {})[column] = str(int(state[f'{prefix}_taps']))
                 elif frame.get('tap_source') != 'manual':
                     overrides.setdefault(index, {})[column] = f'Auto({int(frame.get("tap_count") or 0)})'
             elif field in ('ap_low', 'ap_high'):
@@ -206,15 +238,37 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             target = bindings.get((index, column))
             cells[index][column] = ({
                 'kind': target.kind, 'options': target.options,
+                'disabled': target.disabled,
                 'option_labels': METHOD_LABELS if field.endswith('_method') else {'Normal (+)': '+', 'Invert (-)': '−'},
                 'min': target.minimum, 'max': target.maximum,
                 'step': 1 if field.endswith('_frequency') or field in ('delay', 'taps') else .01 if field.endswith(('_overlap', '_beta')) else .1,
                 'decimals': (FREQUENCY_DISPLAY_DIGITS if field.endswith('_frequency') else
                              0 if field == 'taps' else 2) if target.kind == 'number' else None,
-                'required': True,
+                'required': not target.allow_empty,
             } if target else {'disabled': True})
     navigation_actions = {}
-    if section == 'levels' and navigation_channels is not None:
+    if section == 'all' and navigation_channels is not None:
+        index = len(rows)
+        row = {'function': display_text('出力IIR分割')}
+        cells[index] = {}
+        for column_index, (_band, prefix, _name) in enumerate(specs):
+            column = f'channel_{column_index}'
+            row[column] = navigation_channels.get(prefix, {}).get('iir_summary', '---')
+            cells[index][column] = {'disabled': True, 'wrap': True}
+        rows.append(row)
+        fields.append('iir_summary')
+        for kind, label in (('iir', '追加IIR応答'), ('additional_fir', '追加FIR')):
+            index = len(rows)
+            row = {'function': display_text(label)}
+            cells[index] = {}
+            for column_index, (_band, prefix, _name) in enumerate(specs):
+                column = f'channel_{column_index}'
+                row[column] = (navigation_channels.get(prefix, {}).get(kind) or display_text('読込み'))
+                cells[index][column] = {'kind': 'navigation', 'help': row[column]}
+                navigation_actions[(index, column)] = (prefix, f'file:{kind}')
+            rows.append(row)
+            fields.append(f'file:{kind}')
+    if section in ('levels', 'all') and navigation_channels is not None:
         for page in ('IIR EQ', 'FIR EQ', 'Multiway Assignment'):
             if page == 'Multiway Assignment':
                 source_index = len(rows)
@@ -249,7 +303,10 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         action = state.get(key, {}).get('navigation_action', {})
         destination = navigation_actions.get((action.get('row'), action.get('field')))
         if destination:
-            state['_multiway_editor_send'] = (owner, *destination)
+            if destination[1].startswith('file:'):
+                state['_multiway_channel_file_edit'] = (owner, destination[0], destination[1][5:])
+            else:
+                state['_multiway_editor_send'] = (owner, *destination)
 
     data_editor(pd.DataFrame(rows), key=key, column_config=configs, disabled=['function'],
         cell_config=cells, label=display_text(title), max_height=0,
