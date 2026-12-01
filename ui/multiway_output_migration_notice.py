@@ -43,6 +43,7 @@ def render_storage_notice(*, automatic=False):
     @st.dialog(display_text('設定保存方法の変更'), width='medium')
     def notice():
         st.write(display_text('EQ・音量・極性・ディレー・タップ数・メモは、全System共通の12出力に保存します。Systemには構成・帯域分割・Wayと出力の接続を保存します。'))
+        st.caption(display_text('内部は12出力です。Free版はCH 01〜CH 04、Pro版はCH 01〜CH 12を利用できます。'))
         st.markdown(display_text('1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」を確認し、必要な出力だけ「取込み候補」を選びます。\n3. 「選択内容を保存して有効にする」で共通出力を保存します。\n4. Wayと出力の接続を確認し、Systemも保存します。'))
         st.info(display_text('旧System・旧Revision・元ファイルは保持します。後から別の旧設定を選び直せます。候補を選んだだけでは有効設定を変更しません。'))
         st.caption(display_text('現在の構成と採用元の構成は別です。例：2Way+SUBで使用中でも、3Way+SUBで保存したユニットのEQを採用できます。出力CHと実際のユニットの対応を確認してください。'))

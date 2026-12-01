@@ -45,6 +45,8 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
     if initial and record is not None:
         return True
     st.caption(display_text('共通出力の変更は全Systemへ反映します。未使用枠も設定を保持します。'))
+    from utils.multiway_output_access import available_output_numbers
+    available = available_output_numbers()
     pool = state.setdefault('_output_pool_draft', new_pool())
     revision = int(state.get('_output_pool_revision', 0))
     if record is not None and record.revision != revision:
@@ -53,6 +55,8 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
         def request_notice():
             state['_output_storage_notice_requested'] = True
         st.button(display_text('保存方法の変更について'), key='_output_storage_notice_open', on_click=request_notice)
+        if len(available) == 4:
+            st.caption(display_text('Free版はCH 01〜CH 04を利用できます。内部は12出力で、CH 05〜CH 12の保存設定も保持します。'))
         if '_output_pool_import_candidate' in state:
             st.info(display_text('再開ZIPの共通12出力は候補として保持しています。採用前に現在の設定をバックアップしてください。'))
             if st.button(display_text('再開ZIPの共通12出力を編集候補にする'), key='_output_pool_resume_candidate'):
@@ -61,13 +65,13 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
                 st.rerun()
         if not initial:
             rows = [dict(output=f'CH {output["number"]:02}', memo=output['independent']['memo'],
-                         source=output['source'].get('name', '') or '---') for output in pool['outputs']]
+                         source=output['source'].get('name', '') or '---') for output in pool['outputs'] if output['number'] in available]
             key = f'_output_pool_summary_{revision}'
 
             def commit():
                 edited = deepcopy(state['_output_pool_draft'])
                 for row, changes in state.get(key, {}).get('edited_rows', {}).items():
-                    if 'memo' in changes and isinstance(changes['memo'], str):
+                    if int(row) in range(len(available)) and 'memo' in changes and isinstance(changes['memo'], str):
                         edited['outputs'][int(row)]['independent']['memo'] = changes['memo']
                 state['_output_pool_draft'] = edited
 
@@ -165,9 +169,13 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
     channels = {c.channel_id: c for c in system.channels}
     labels = {'': display_text('現在の共通設定を維持'), **{key:f'{system.mode} / {c.group} {c.band} · {c.name}' for key,c in channels.items()}}
     key = f'_output_import_choices_{system.id}_{chosen}'
+    from utils.multiway_output_access import available_output_numbers
+    available = available_output_numbers()
+    if len(available) == 4:
+        st.caption(display_text('Free版の移行先はCH 01〜CH 04です。CH 05〜CH 12の設定は保持します。'))
     rows = [dict(output=f'CH {i:02}', current=current_route_label(i, current_mode, routes),
                  adopted=source_label(pool['outputs'][effective_source_number(i, routes, common) - 1]['source'], identities),
-                 source=labels['']) for i in range(1, 13)]
+                 source=labels['']) for i in available]
     data_editor(pd.DataFrame(rows), key=key, label=display_text('従来設定の取込み先'), max_height=0,
                 column_config={'output': st.column_config.TextColumn(display_text('出力')),
                                'current': st.column_config.TextColumn(display_text('現在の割当')),

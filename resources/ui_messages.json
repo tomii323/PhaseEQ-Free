@@ -18243,5 +18243,35 @@
     "source": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
     "ja": "PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。",
     "en": "Opening the selected channel and editor in PhaseEQ. Check the PhaseEQ window."
+  },
+  "ui.8aff29e7e1a81d": {
+    "source": "利用範囲外の接続は保持し、計算・送信・DSP出力を停止します。CH 01〜CH 04へ接続し直してください。",
+    "ja": "利用範囲外の接続は保持し、計算・送信・DSP出力を停止します。CH 01〜CH 04へ接続し直してください。",
+    "en": "Out-of-range routing is retained. Calculation, sending and DSP export are stopped. Reassign to CH 01–CH 04."
+  },
+  "ui.de73c749bf620b": {
+    "source": "Free版はCH 01〜CH 04を利用できます。内部は12出力で、CH 05〜CH 12の保存設定も保持します。",
+    "ja": "Free版はCH 01〜CH 04を利用できます。内部は12出力で、CH 05〜CH 12の保存設定も保持します。",
+    "en": "Free can use CH 01–CH 04. Twelve outputs are stored internally, including settings for CH 05–CH 12."
+  },
+  "ui.fde23a2d3584f3": {
+    "source": "Free版の移行先はCH 01〜CH 04です。CH 05〜CH 12の設定は保持します。",
+    "ja": "Free版の移行先はCH 01〜CH 04です。CH 05〜CH 12の設定は保持します。",
+    "en": "Free migration destinations are CH 01–CH 04. Settings for CH 05–CH 12 are retained."
+  },
+  "ui.638fbd6070f222": {
+    "source": "Free版の利用可能出力はCH 01〜CH 04です。CH 05〜CH 12の保存設定は保持します。",
+    "ja": "Free版の利用可能出力はCH 01〜CH 04です。CH 05〜CH 12の保存設定は保持します。",
+    "en": "Free can use CH 01–CH 04. Saved settings for CH 05–CH 12 are retained."
+  },
+  "ui.bde993194efc70": {
+    "source": "内部は12出力です。Free版はCH 01〜CH 04、Pro版はCH 01〜CH 12を利用できます。",
+    "ja": "内部は12出力です。Free版はCH 01〜CH 04、Pro版はCH 01〜CH 12を利用できます。",
+    "en": "Twelve outputs are stored internally. Free can use CH 01–CH 04; Pro can use CH 01–CH 12."
+  },
+  "ui.93115a94808912": {
+    "source": "出力接続にはCH 01〜CH 12の整数を指定してください。",
+    "ja": "出力接続にはCH 01〜CH 12の整数を指定してください。",
+    "en": "Assign an integer output number from CH 01 to CH 12."
   }
 }

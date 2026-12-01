@@ -16,6 +16,8 @@ def load_draft(state, record):
 
 def project_channels(state, specs, *, mode, routes, common):
     """Identity is physical; topology-specific names/groups remain separate."""
+    from utils.multiway_output_access import require_available_outputs
+    require_available_outputs(routes.values())
     pool = state['_output_pool_draft']
     context = (state.get('composite_studio_current_system_id', ''), mode,
                state.get('_multiway_channel_editor_owner'),

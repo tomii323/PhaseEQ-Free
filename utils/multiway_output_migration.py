@@ -24,6 +24,9 @@ def decode_asset(asset):
 
 def import_channels(pool, selections):
     """Selections are explicit (number, channel, system); absence means keep."""
+    from utils.multiway_output_access import require_available_outputs
+    selections = list(selections)
+    require_available_outputs(number for number, _channel, _system in selections)
     result = deepcopy(pool)
     seen = set()
     for number, channel, system in selections:

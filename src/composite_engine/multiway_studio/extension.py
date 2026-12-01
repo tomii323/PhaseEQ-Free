@@ -3212,6 +3212,8 @@ def _build_studio_pipelines(
 ) -> MultichannelCompositeResult:
     """Evaluate output timing with an optional shared display origin."""
     configured = st.session_state.get("composite_studio_channels", [])
+    from utils.multiway_output_access import require_available_rows
+    require_available_rows(configured)
     band_fir_states = st.session_state.get("composite_studio_band_fir_states", {})
     pending = [str(row.get("name", "")) for row in configured
                if isinstance(row, dict) and row.get("enabled", True) and row.get("phaseeq_link_pending")]

@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.23**
+リリースバージョン: **v2.0.24**
 
 文書更新日: **2026-12-02**
 
@@ -12,7 +12,7 @@ PhaseEQはスピーカーの測定応答から、目標特性、IIR／FIR補正�
 
 **PhaseEQ Free／Proの初版は v2.0.0 です。** Freeは [PhaseEQ-Free](https://github.com/tomii323/PhaseEQ-Free/releases) で公開しています。分離前の旧版は v1.21.13 で更新を終了し、[PhaseEQ-publicの旧版履歴](https://github.com/tomii323/PhaseEQ-public/releases)に残しています。
 
-FreeとProは、IIR自動EQ、手動FIR EQ、通常のFIR設計・書き出し、出力Auto Gainを共通で利用できます。**Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、帯域分割タブのReverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeのMultiwayはMono／StereoのFullrange、Fullrange+SUB、2Wayに対応します。
+FreeとProは、IIR自動EQ、手動FIR EQ、通常のFIR設計・書き出し、出力Auto Gainを共通で利用できます。**Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、帯域分割タブのReverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeのMultiwayはMono／StereoのFullrange、Fullrange+SUB、2Wayに対応します。 内部は12出力を保持し、利用可能な出力はFreeがCH 01〜CH 04、ProがCH 01〜CH 12です。
 
 保存済みデータの引き継ぎと更新は[インストールガイド](docs/distribution/installation.md#edition-migration)を参照してください。同梱PDFには分離前の画面例があるため、版による操作の違いは[操作ガイド](docs/distribution/user-guide.md#fir-auto-eq-editions)で確認してください。
 
@@ -47,7 +47,7 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
-| [v2.0.23 更新案内](docs/distribution/release-notes-v2.0.23.md) | 全System共通12出力・System管理一覧と旧設定の選択移行 |
+| [v2.0.24 更新案内](docs/distribution/release-notes-v2.0.24.md) | 内部12出力を保持し、Freeは4出力・Proは12出力を使用 |
 | [v2.0.19 更新案内](docs/distribution/release-notes-v2.0.19.md) | 画像付きマニュアルの余白・画像サイズを調整し、全64ページへ更新 |
 | [v2.0.5 更新案内](docs/distribution/release-notes-v2.0.5.md) | C-DSP 8x12（192 kHz）のマルチウェイ専用出力 |
 | [v2.0.2 更新案内](docs/distribution/release-notes-v2.0.2.md) | REW IIR／CamillaDSP対応とマルチウェイ出力修正 |

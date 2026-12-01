@@ -42,6 +42,8 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
     pool = state.get('_output_pool_draft')
     if pool is None:
         return
+    from utils.multiway_output_access import require_available_rows
+    require_available_rows(rows)
     pending_measurements = {}
     for row in rows:
         prefix = row.get('_state_prefix')
