@@ -51,7 +51,7 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
         if owner is None:
             continue
         physical = pool['outputs'][owner['number'] - 1]
-        source = processing_source(pool['outputs'][owner['owner'] - 1], owner['kind'] == 'common')
+        source = processing_source(pool['outputs'][owner['owner'] - 1], kind=owner['kind'])
         working = row.get('phaseeq_working_session')
         assignment = row.get('phaseeq_assignment_id')
         current = state.get('_output_pool_outgoing', {}).get(row['channel_id'])
@@ -70,7 +70,7 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
             cached = cache.get(f'{prefix}:{kind}')
             if cached is not None:
                 source['assets'][kind] = encode_asset(cached['name'], cached['data'])
-        if physical.get('measurements'):
+        if physical.get('measurements') is not None:
             pending_measurements[row['channel_id']] = deepcopy(physical['measurements'])
         payload = source.get('phaseeq')
         row['output_legacy_firs'] = [decode_asset(asset) for asset in source['assets'].get('legacy_firs', [])]
@@ -93,7 +93,7 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
                 state.setdefault('_output_pool_pending_eq', {})[row['channel_id']] = deepcopy(payload)
                 seeds[row['channel_id']] = context
     if not state.get('_output_pool_measurements_restored'):
-        state['_pending_measurement_restore'] = pending_measurements
+        state['_pending_output_measurement_restore'] = pending_measurements
         state['_output_pool_measurements_restored'] = True
 
 
@@ -103,8 +103,8 @@ def capture_measurements(state, rows, inputs):
         return
     for row in rows:
         number = row.get('output_number')
-        if number:
-            pool['outputs'][number - 1]['measurements'] = deepcopy(inputs.get(row['channel_id']))
+        if number and row['channel_id'] in inputs:
+            pool['outputs'][number - 1]['measurements'] = deepcopy(inputs[row['channel_id']])
         prefix = row.get('_state_prefix')
         owner = state.get('_output_pool_owners', {}).get(prefix)
         if owner and owner['number'] == owner['owner']:
@@ -117,7 +117,7 @@ def restore_output_assets(state):
     pool = state['_output_pool_draft']
     cache = state.setdefault('_composite_channel_upload_cache', {})
     for prefix, owner in state.get('_output_pool_owners', {}).items():
-        source = processing_source(pool['outputs'][owner['owner'] - 1], owner['kind'] == 'common')
+        source = processing_source(pool['outputs'][owner['owner'] - 1], kind=owner['kind'])
         for kind in ('iir', 'additional_fir'):
             key = f'{prefix}:{kind}'
             if kind in source['assets']:

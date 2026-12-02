@@ -2,6 +2,7 @@
 from copy import deepcopy
 
 from utils.multiway_output_channels import effective_output, expand_common, route_key, validate_pool
+from utils.multiway_channel_ownership import channel_owner, seed_shared_sub
 
 FIELDS = ('enabled', 'gain', 'polarity', 'delay', 'dc_gain_normalize', 'taps', 'memo',
           'auto_alignment_delay', 'auto_alignment_measurement_delay_samples')
@@ -40,14 +41,17 @@ def project_channels(state, specs, *, mode, routes, common):
         if number is None:
             continue
         left_number = routes.get(route_key('Left', band)) if group == 'Right' else number
-        output = effective_output(pool, number, common=common, left_number=left_number, validated=True)
+        resolved = channel_owner(number, group=group, band=band, routes=routes, common=common)
+        if resolved['kind'] == 'shared_sub':
+            seed_shared_sub(pool['outputs'][number - 1], common=common)
+        output = effective_output(pool, number, common=resolved['kind'] == 'common',
+                                  left_number=left_number, kind=resolved['kind'], validated=True)
         for field in FIELDS:
             state[f'{prefix}_{field}'] = output['settings'][field]
         state[f'{prefix}_output_number'] = number
         state[f'{prefix}_channel_id'] = output['output_id']
         state[f'{prefix}_speaker_package_id'] = output['source'].get('speaker_package_id', '')
-        owners[prefix] = dict(number=number, owner=left_number if common else number,
-                              kind='common' if common else 'independent', band=band, group=group)
+        owners[prefix] = resolved
     state['_output_pool_owners'] = owners
     from utils.sqlite_repository import canonical_json, content_sha256
     state['_output_pool_binding_context'] = content_sha256(canonical_json(context))
@@ -84,7 +88,7 @@ def capture_upload(state, prefix, kind):
     from utils.multiway_output_migration import encode_asset
     from utils.multiway_output_channels import processing_source
     output = state['_output_pool_draft']['outputs'][owner['owner'] - 1]
-    assets = processing_source(output, owner['kind'] == 'common')['assets']
+    assets = processing_source(output, kind=owner['kind'])['assets']
     upload = state.get('_composite_channel_upload_cache', {}).get(f'{prefix}:{kind}')
     if upload is None:
         assets.pop(kind, None)

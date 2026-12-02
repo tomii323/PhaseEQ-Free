@@ -85,6 +85,8 @@ def migration_selections(system, routes):
         channel = candidates.get((role, group))
         if channel is None:
             channel = candidates.get((role, 'Sub' if role == 'SUB' else 'Main'))
+        if channel is None and role == 'SUB':
+            channel = candidates.get((role, 'Main'))
         if channel is None and group in ('Main', 'Sub'):
             channel = candidates.get((role, 'Left'))
         if channel is not None:

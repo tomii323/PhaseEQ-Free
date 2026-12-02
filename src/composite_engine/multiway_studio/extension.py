@@ -758,10 +758,9 @@ def _apply_library_system(system: MultiwaySystem, *, remember=True) -> None:
         system.settings if remember else preserve_studio_restart_display(
             system.settings, st.session_state.get('settings', {}))
     )
-    if 'speaker_input_assignments' in system.settings:
-        st.session_state['_pending_measurement_restore'] = system.settings['speaker_input_assignments']
-    else:
-        st.session_state.pop('_pending_measurement_restore', None)
+    # System snapshots retain legacy inputs for explicit adoption. The active
+    # fixed-output pool owns inputs; opening a System must not replace them.
+    st.session_state.pop('_pending_measurement_restore', None)
     restore_output_fir_settings(system.settings)
     st.session_state["_pending_uploaded_name"] = f"System Library · {system.name}"
     st.session_state["_pending_uploaded_missing_eq"] = []
@@ -2580,6 +2579,12 @@ def render_composite_sidebar(
                                           st.session_state['_pending_measurement_restore'],
                                           known_channel_ids=[str(row['channel_id']) for row in channel_rows])
                 st.session_state.pop('_pending_measurement_restore', None)
+            if '_pending_output_measurement_restore' in st.session_state:
+                from utils.multiway_output_recovery import restore_output_measurements
+                restore_output_measurements(_exchange_root(), measurement_workspace,
+                    st.session_state['_pending_output_measurement_restore'],
+                    known_channel_ids=[str(row['channel_id']) for row in channel_rows])
+                st.session_state.pop('_pending_output_measurement_restore', None)
             generation, inputs = measurement_input_snapshot(_exchange_root(), measurement_workspace)
             applied_measurements = apply_measurement_inputs(
                 _exchange_root(), measurement_workspace, channel_rows, inputs=inputs)

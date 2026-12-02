@@ -2,6 +2,12 @@
 from utils.ui_localization import display_text
 
 
+def revision_label(record):
+    if record.source.get('operation') == 'before-legacy-adoption':
+        return f'{record.revision} · ' + display_text('旧設定読込前の退避')
+    return str(record.revision)
+
+
 def system_label(system):
     return f'{system.mode} · {system.name} · rev {system.revision}'
 

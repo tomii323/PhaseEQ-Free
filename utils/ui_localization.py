@@ -685,6 +685,30 @@ JAPANESE_UI_LABELS.update({
 })
 
 
+JAPANESE_UI_LABELS.update({
+    'Shared with Left': 'Leftと共通',
+    '← shares the Left setting. Edit Left to update Right. Shared SUB retains its settings when the L/R mode changes.': '←はLeftと共通です。Left側で編集するとRight側にも反映します。共通SUBは左右モードを切り替えても設定を保持します。',
+    'Legacy independent SUB': '従来の左右独立SUB',
+    'Legacy EQ and inputs remain. Calculation and input write-back are paused until adoption is reviewed. Open the legacy migration list to select a source.': '旧設定のEQ・入力が残っています。引き継ぎ確認が済むまで計算・入力の書き戻しを停止します。「旧設定の選択・移行一覧を開く」で採用元を選んでください。',
+    'Start with new settings without adopting legacy settings': '旧設定を引き継がず、新規設定として開始する',
+    'Review legacy adoption under System configuration > Common 12 outputs, storage and migration on the left. Legacy EQ and inputs are retained.': '旧設定の引き継ぎ確認が必要です。左側の「システム構成」→「共通12出力・保存と移行」を開いてください。旧EQ・入力は保持しています。',
+    'Reset (no selected source)': '初期化（採用元なし）',
+    'Back up current edits as a recovery revision, reset all 12 outputs, then import matching band roles and sides. If loading fails, keep the current active settings.': '現在の編集内容を復帰用Revisionへ退避し、内部12出力すべてを初期化してから、採用元の帯域役割と左右を照合して取り込みます。読込に失敗した場合は現在の有効設定を保持します。',
+    'Backup before legacy import': '旧設定読込前の退避',
+    '1. Select the legacy source System and revision.\n2. Check the current routing, current source and automatically assigned source.\n3. Save and activate the selection to back up current unsaved edits, reset all 12 outputs, then import legacy settings. Slots without a matching source are also reset.\n4. Select the Backup before legacy import revision to restore the whole pool. Save topology and routing using the System save action.': '1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」「自動割当の取込み元」を確認します。\n3. 「選択内容を保存して有効にする」で現在の未保存編集も退避し、内部12出力すべてを初期化してから旧設定を取り込みます。対応する採用元がない枠も初期化します。\n4. 全体を戻す場合は「旧設定読込前の退避」Revisionを選び直します。構成・接続はSystemの保存操作で保存します。',
+    'Legacy common SUB': '従来の左右共通SUB',
+    'Previous shared SUB': '以前の共通SUB',
+    'Shared SUB retains its settings when the L/R mode changes.': '共通SUBは左右モードを切り替えても設定を保持します。',
+    'Reselect the shared SUB source': '共通SUBの設定元を選び直す',
+    'Load the selected settings into shared SUB': '選択した設定を共通SUBへ読み込む',
+})
+
+
+JAPANESE_UI_LABELS.update({
+    '← shares the setting with Left in the same Way. Edit Left to update Right. Hover over a reference cell to see its current value. Measurement data and EQ editing buttons remain channel-specific. Shared SUB retains its dedicated settings when the L/R mode changes. Reselect its source under System configuration > Common 12 outputs, storage and migration.': '←は同じWayのLeftと共通の設定です。Left側で編集するとRight側へ反映します。参照セルにポインターを合わせると現在値を確認できます。測定データとEQ編集ボタンはチャンネル別に残します。共通SUBは左右共通／左右独立を切り替えても専用設定を保持します。設定元の選び直しは「システム構成」の「共通12出力・保存と移行」で行います。',
+})
+
+
 ENGLISH_UI_LABELS: dict[str, str] = {
     japanese: english for english, japanese in JAPANESE_UI_LABELS.items()
 }

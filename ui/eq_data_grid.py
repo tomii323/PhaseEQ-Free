@@ -102,6 +102,8 @@ _GRID = _declare_grid(
           const label=td?.querySelector('.numeric-label');
           const col={...columns.find(item=>item.key===linkedField),...data.cells?.[linkedRow]?.[linkedField]};
           if(label)label.textContent=formatted(value,col);
+          if(col.shared_reference && td?.querySelector('.readonly'))
+            td.querySelector('.readonly').title=col.shared_reference+' · '+String(value);
         }
         setStateValue('edited_rows', JSON.parse(JSON.stringify(pending)));
       };
@@ -164,7 +166,9 @@ _GRID = _declare_grid(
               if(col.wrap)span.classList.add('wrapped');
               if(col.lines)span.classList.add('lines');
               if(value != null && col.kind === 'number')span.classList.add('number');
-              span.textContent=value == null?'---':formatted(value,col);td.append(span);continue;
+              span.textContent=col.shared_reference?'←':value == null?'---':formatted(value,col);
+              if(col.shared_reference)span.title=col.shared_reference+' · '+String(value);
+              td.append(span);continue;
             }
             let input;
             if(col.kind === 'selectbox') {

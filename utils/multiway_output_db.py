@@ -70,15 +70,24 @@ def list_revisions(path):
         return [_record(row) for row in db.execute('SELECT * FROM output_pool_revisions ORDER BY revision DESC')]
 
 
-def save_revision(path, pool, *, expected_active, activate=True, source=None):
+def save_revision(path, pool, *, expected_active, activate=True, source=None, backup_payload=None):
     validate_pool(pool)
     encoded = canonical_json(pool)
+    backup_encoded = None
+    if backup_payload is not None:
+        validate_pool(backup_payload)
+        backup_encoded = canonical_json(backup_payload)
     with connect_sqlite(path) as db:
         db.execute('BEGIN IMMEDIATE')
         _ensure(db)
         if _active(db) != expected_active:
             raise OutputRevisionConflict('Common outputs changed; reload and compare before saving')
         revision = int(db.execute('SELECT COALESCE(MAX(revision),0)+1 FROM output_pool_revisions').fetchone()[0])
+        if backup_encoded is not None:
+            db.execute('INSERT INTO output_pool_revisions VALUES(?,?,?,?,?)',
+                (revision, backup_encoded, content_sha256(backup_encoded),
+                 canonical_json(dict(operation='before-legacy-adoption', active_revision=expected_active)), utc_now(db)))
+            revision += 1
         db.execute('INSERT INTO output_pool_revisions VALUES(?,?,?,?,?)',
                    (revision, encoded, content_sha256(encoded), canonical_json(source or {}), utc_now(db)))
         if activate:

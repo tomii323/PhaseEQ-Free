@@ -23,6 +23,8 @@ def validate_pool(pool):
         raise ValueError('Output pool must be an object')
     if pool.get('format') != FORMAT or type(pool.get('version')) is not int or pool.get('version') != VERSION:
         raise ValueError('Unsupported output pool format/version')
+    if 'legacy_review_completed' in pool and type(pool['legacy_review_completed']) is not bool:
+        raise ValueError('Legacy review flag must be boolean')
     outputs = pool.get('outputs', [])
     if not isinstance(outputs, list) or len(outputs) != OUTPUT_COUNT or any(not isinstance(o, dict) for o in outputs) or [o.get('number') for o in outputs] != list(range(1, 13)):
         raise ValueError('Exactly 12 ordered outputs are required')
@@ -34,7 +36,23 @@ def validate_pool(pool):
     for output in outputs:
         if not isinstance(output.get('source'), dict) or not isinstance(output.get('assets'), dict):
             raise ValueError('Output sources and assets must be objects')
-        for source in (output, output.get('common_processing')):
+        history = output.get('shared_sub_history', [])
+        if not isinstance(history, list) or any(not isinstance(item, dict) or
+                not {'shared_sub', 'shared_sub_processing', 'shared_sub_origin'}.issubset(item) or
+                not isinstance(item.get('shared_sub'), dict) for item in history):
+            raise ValueError('Invalid shared SUB history')
+        for item in [output, *history]:
+            if item.get('measurements') is not None:
+                from utils.multiway_measurements import _validate_channels
+                _validate_channels({output['output_id']: item['measurements']})
+            if 'source' in item and not isinstance(item['source'], dict):
+                raise ValueError('Invalid shared SUB history source')
+            if item.get('shared_sub') is not None and (item.get('shared_sub_origin') not in ('independent', 'common') or
+                    not isinstance(item.get('shared_sub_processing'), dict)):
+                raise ValueError('Invalid shared SUB source')
+        sources = (output, output.get('common_processing'), output.get('shared_sub_processing'),
+                   *(item['shared_sub_processing'] for item in history))
+        for source in sources:
             if source is None:
                 continue
             if not isinstance(source, dict) or not isinstance(source.get('assets'), dict):
@@ -54,9 +72,10 @@ def validate_pool(pool):
                         raise ValueError('Invalid output asset data') from exc
             if source.get('phaseeq') is not None and (not isinstance(source['phaseeq'], dict) or not isinstance(source['phaseeq'].get('config'), dict)):
                 raise ValueError('Invalid output EQ editing source')
-        for key in ('independent', 'common'):
-            settings = output.get(key)
-            if settings is None and key == 'common':
+        settings_entries = [(key, output.get(key)) for key in ('independent', 'common', 'shared_sub')]
+        settings_entries.extend(('shared_sub', item['shared_sub']) for item in history)
+        for key, settings in settings_entries:
+            if settings is None and key != 'independent':
                 continue
             if not isinstance(settings, dict):
                 raise ValueError('Output settings must be an object')
@@ -121,17 +140,19 @@ def common_source(output):
         key: deepcopy(output.get(key)) for key in ('assets', 'phaseeq')})
 
 
-def processing_source(output, common):
-    return common_source(output) if common else output
+def processing_source(output, common=False, *, kind=None):
+    if kind == 'shared_sub':
+        return output['shared_sub_processing']
+    return common_source(output) if kind == 'common' or (kind is None and common) else output
 
 
-def effective_output(pool, number, *, common=False, left_number=None, validated=False):
+def effective_output(pool, number, *, common=False, left_number=None, validated=False, kind=None):
     if not validated:
         validate_pool(pool)
     physical = pool['outputs'][number - 1]
     owner = pool['outputs'][(left_number or number) - 1] if common else physical
     result = deepcopy(owner)
-    result['settings'] = deepcopy(owner.get('common') or owner['independent']) if common else deepcopy(owner['independent'])
+    result['settings'] = deepcopy(owner[kind]) if kind else (deepcopy(owner.get('common') or owner['independent']) if common else deepcopy(owner['independent']))
     result['output_id'] = physical['output_id']
     result['number'] = number
     return result

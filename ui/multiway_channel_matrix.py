@@ -217,6 +217,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     st.subheader(display_text(title))
     st.caption(display_text('数値・選択は上下キー、Enterで確定します。' if section == 'levels' else '境界は左右・隣接Wayで共通です。数値・選択は上下キー、Enterで確定します。'))
     st.caption(display_text('帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。' if section == 'boundaries' else '全行を表示します。チャンネルは横スクロールで切り替えます。EQボタンは各補正の区分にあります。'))
+    st.caption(display_text('←はLeftと共通です。Left側で編集するとRight側にも反映します。共通SUBは左右モードを切り替えても設定を保持します。'))
     from ui.multiway_matrix_help import render_matrix_help
     if section != 'all':
         render_matrix_help(section)
@@ -271,6 +272,10 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
                 'required': not target.allow_empty,
             } if target else {'disabled': True})
     navigation_actions = {}
+    from utils.multiway_channel_ownership import right_shared_cells
+    for (row, column), _left in right_shared_cells(specs, bindings, owners).items():
+        cells[row][column].update(kind='text', disabled=True, shared_reference=display_text('Leftと共通'))
+        overrides.setdefault(row, {})[column] = '←'
     if section == 'all' and navigation_channels is not None:
         index = fields.index('iir_summary')
         row = {'function': display_text('出力分割') + '\n(Hz)'}

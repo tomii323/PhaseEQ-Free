@@ -42,21 +42,33 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
             render_storage_notice()
         else:
             render_storage_notice(automatic=True)
-    if initial and record is not None:
+    pool = state.setdefault('_output_pool_draft', new_pool())
+    from utils.multiway_output_recovery import requires_legacy_review
+    from utils.multiway_system_db import list_multiway_systems
+    try:
+        review_required = requires_legacy_review(pool, [item.system for item in
+            list_multiway_systems(system_path, include_archived=True)])
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        st.error(str(exc))
+        return False
+    state['_output_pool_legacy_review_required'] = review_required
+    if initial and record is not None and not review_required:
         return True
+    if review_required:
+        st.warning(display_text('旧設定のEQ・入力が残っています。引き継ぎ確認が済むまで計算・入力の書き戻しを停止します。「旧設定の選択・移行一覧を開く」で採用元を選んでください。'))
     st.caption(display_text('共通出力の変更は全Systemへ反映します。未使用枠も設定を保持します。'))
     from utils.multiway_output_access import available_output_numbers, maximum_active_outputs
     available = _editable_outputs(state, current_mode)
-    pool = state.setdefault('_output_pool_draft', new_pool())
     revision = int(state.get('_output_pool_revision', 0))
     if record is not None and record.revision != revision:
         st.warning(display_text('別の操作で共通出力が更新されています。保存前に有効設定を読み直してください。'))
-    with st.expander(display_text('共通12出力・保存と移行'), expanded=record is None):
+    with st.expander(display_text('共通12出力・保存と移行'), expanded=record is None or review_required):
         def request_notice():
             state['_output_storage_notice_requested'] = True
         st.button(display_text('保存方法の変更について'), key='_output_storage_notice_open', on_click=request_notice)
         if maximum_active_outputs() == 4:
             st.caption(display_text('Free版は選択中の構成の出力を使用します（同時に4出力まで）。未使用の設定も内部12出力に保持します。'))
+        _render_shared_sub_sources(state, pool)
         if '_output_pool_import_candidate' in state:
             st.info(display_text('再開ZIPの共通12出力は候補として保持しています。採用前に現在の設定をバックアップしてください。'))
             if st.button(display_text('再開ZIPの共通12出力を編集候補にする'), key='_output_pool_resume_candidate'):
@@ -81,9 +93,15 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
                                        'source': st.column_config.TextColumn(display_text('採用元'))},
                         disabled=['output', 'source'], on_change=commit, args=())
         col_save, col_select = st.columns(2)
-        if col_save.button(display_text('保存して有効にする'), key='_output_pool_save_active', width='stretch'):
+        start_new = st.checkbox(display_text('旧設定を引き継がず、新規設定として開始する'),
+                                key='_output_pool_start_new') if review_required else False
+        if col_save.button(display_text('保存して有効にする'), key='_output_pool_save_active',
+                           disabled=review_required and not start_new, width='stretch'):
             try:
-                saved = save_revision(path, pool, expected_active=revision)
+                candidate = deepcopy(pool)
+                if start_new:
+                    candidate['legacy_review_completed'] = True
+                saved = save_revision(path, candidate, expected_active=revision)
                 _adopt(state, saved)
                 st.rerun()
             except (OSError, ValueError, sqlite3.Error) as exc:
@@ -93,7 +111,10 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
             st.rerun()
         records = list_revisions(path)
         if records:
+            from utils.multiway_output_labels import revision_label
+            labels = {record.revision: revision_label(record) for record in records}
             chosen = st.selectbox(display_text('保存済み共通出力Revision'), [r.revision for r in records],
+                                  format_func=labels.__getitem__,
                                   key='_output_pool_revision_choice', index=next((i for i,r in enumerate(records) if r.revision == revision), 0))
             if st.button(display_text('選択したRevisionを有効にする'), key='_output_pool_choose'):
                 try:
@@ -118,13 +139,42 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
             def migration():
                 _render_legacy_candidates(path, system_path, exchange_root, pool, revision, current_mode)
             migration()
-    return record is not None
+    return record is not None and not review_required
+
+
+def _render_shared_sub_sources(state, pool):
+    settings = state.get('settings', {})
+    if not settings.get('shared_sub'):
+        return
+    mode = settings.get('last_mode')
+    number = settings.get('output_routes', {}).get(mode, {}).get('Sub:SUB')
+    if not number:
+        return
+    output = pool['outputs'][number - 1]
+    if output.get('shared_sub') is None:
+        return
+    labels = {'independent': display_text('従来の左右独立SUB'), 'common': display_text('従来の左右共通SUB')}
+    origin = labels[output['shared_sub_origin']]
+    st.caption(display_text('共通SUBは左右モードを切り替えても設定を保持します。') + f' CH {number:02} · {origin}')
+    options = [kind for kind in labels if output.get(kind) is not None]
+    for index, _snapshot in enumerate(output.get('shared_sub_history', [])):
+        key = str(index)
+        options.append(key)
+        labels[key] = display_text('以前の共通SUB') + f' {index + 1}'
+    chosen = st.selectbox(display_text('共通SUBの設定元を選び直す'), options,
+                          format_func=labels.__getitem__, key='_output_pool_sub_source')
+    if st.button(display_text('選択した設定を共通SUBへ読み込む'), key='_output_pool_sub_restore'):
+        from utils.multiway_channel_ownership import restore_shared_sub
+        candidate = deepcopy(pool)
+        restore_shared_sub(candidate['outputs'][number - 1], chosen)
+        state['_output_pool_draft'] = candidate
+        state.pop('_output_pool_projected', None)
+        st.rerun()
 
 
 def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, current_mode):
     from utils.multiway_system_db import list_multiway_systems, list_multiway_system_revisions
-    from utils.multiway_output_migration import import_channels, attach_working_session, attach_legacy_assets, preferred_legacy_revision
-    from utils.composite_exchange import assignment_working_session_path
+    from utils.multiway_output_migration import preferred_legacy_revision
     systems = list_multiway_systems(system_path, include_archived=True)
     if not systems:
         return
@@ -176,11 +226,11 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
         return
     selection_by_number = {number: channel for number, channel, _source in selections}
     available = _editable_outputs(st.session_state, current_mode)
-    st.caption(display_text('現在の構成の出力先へ、採用元の帯域役割と左右を照合して自動割当します。一致しない出力は現在の共通設定を維持します。'))
+    st.caption(display_text('現在の編集内容を復帰用Revisionへ退避し、内部12出力すべてを初期化してから、採用元の帯域役割と左右を照合して取り込みます。読込に失敗した場合は現在の有効設定を保持します。'))
     rows = [dict(output=f'CH {i:02}', current=current_route_label(i, current_mode, routes),
                  adopted=source_label(pool['outputs'][effective_source_number(i, routes, common) - 1]['source'], identities),
                  source=(f'{system.mode} / {selection_by_number[i].group} {selection_by_number[i].band} · {selection_by_number[i].name}'
-                         if i in selection_by_number else display_text('現在の共通設定を維持'))) for i in available]
+                         if i in selection_by_number else display_text('初期化（採用元なし）'))) for i in available]
     data_editor(pd.DataFrame(rows), key=f'_output_import_preview_{system.id}_{chosen}_{current_mode}_{available}',
                 label=display_text('従来設定の取込み先'), max_height=0,
                 column_config={'output': st.column_config.TextColumn(display_text('出力')),
@@ -193,19 +243,14 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
         st.caption(' / '.join(f'CH {number:02} ← {channel.name} · {channel.gain_db:g} dB · {channel.delay_samples:g} samples' for number,channel,_ in selections))
     if st.button(display_text('選択内容を保存して有効にする'), key='_output_import_apply', disabled=not selections):
         try:
-            candidate = import_channels(pool, selections)
-            for number, channel, source in selections:
-                if historical and channel.latest_assignment_id:
-                    raise ValueError(display_text('この旧RevisionのEQ編集元を保存時点と照合できないため、採用を停止しました。保存時点の作業ZIPを確認してください。'))
-                attach_legacy_assets(candidate['outputs'][number - 1], source, channel,
-                                     Path(system_path).parent.parent / 'composite_engine/multiway_studio/uploaded_eq')
-                previous = assignment_working_session_path(exchange_root, channel.latest_assignment_id) if channel.latest_assignment_id else None
-                if previous is not None:
-                    attach_working_session(candidate['outputs'][number - 1], Path(previous).read_bytes())
-                elif channel.latest_assignment_id:
-                    raise ValueError(display_text('採用元のEQ編集データが見つかりません。元のSystemで保存・返却してから選び直してください。'))
+            from utils.multiway_output_recovery import attach_legacy_processing
+            candidate = attach_legacy_processing(pool, selections, exchange_root,
+                Path(system_path).parent.parent / 'composite_engine/multiway_studio/uploaded_eq',
+                historical=historical, clear_existing=True,
+                shared_sub_outputs=[number for key, number in routes.items() if key == 'Sub:SUB'
+                                    and number in selection_by_number])
             saved = save_revision(path, candidate, expected_active=revision,
-                                  source=dict(system_id=system.id, revision=chosen))
+                                  source=dict(system_id=system.id, revision=chosen), backup_payload=pool)
             _adopt(st.session_state, saved)
             st.rerun()
         except (OSError, ValueError, sqlite3.Error) as exc:

@@ -4,6 +4,9 @@ import streamlit as st
 from utils.ui_localization import display_text
 
 
+SHARED_EDIT_HELP = '←は同じWayのLeftと共通の設定です。Left側で編集するとRight側へ反映します。参照セルにポインターを合わせると現在値を確認できます。測定データとEQ編集ボタンはチャンネル別に残します。共通SUBは左右共通／左右独立を切り替えても専用設定を保持します。設定元の選び直しは「システム構成」の「共通12出力・保存と移行」で行います。'
+
+
 HELP_TABS = (
     ('操作手順',
      '数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n'
@@ -54,6 +57,8 @@ def render_matrix_help(section, *, methods=None):
                 with tab:
                     if section == 'all' and _title == '操作手順':
                         st.markdown(ui_message('ui.8a4f1c8c21d728'))
+                    if _title == 'チャンネル調整':
+                        st.markdown(display_text(SHARED_EDIT_HELP))
                     st.markdown(display_text(body))
                     if section == 'all' and _title == '操作手順':
                         st.caption(display_text('一覧は、識別・使用状態、IIR補正、位相整合、FIR補正・生成、出力分割、LP、HP、出力レベル、時間調整の順です。表示順を変更してもDSP（デジタル信号処理）の処理順は変わりません。'))

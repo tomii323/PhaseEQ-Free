@@ -3306,6 +3306,8 @@ with st.sidebar:
         on_boundary_change=clear_results,
     )
     if not st.session_state.get('_multiway_channel_snapshot_ready', False):
+        if st.session_state.get('_output_pool_legacy_review_required'):
+            st.warning(display_text('旧設定の引き継ぎ確認が必要です。左側の「システム構成」→「共通12出力・保存と移行」を開いてください。旧EQ・入力は保持しています。'))
         st.stop()
     active_generated_bands = tuple(
         str(row.get("band", ""))

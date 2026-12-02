@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.26**
+リリースバージョン: **v2.0.27**
 
 文書更新日: **2026-12-02**
 
@@ -47,7 +47,7 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
-| [v2.0.26 更新案内](docs/distribution/release-notes-v2.0.26.md) | 出力分割のLP→HP・左揃え2行表示、方式変換後の組み合わせ一覧 |
+| [v2.0.27 更新案内](docs/distribution/release-notes-v2.0.27.md) | 旧モノラル・共通SUBの復帰、12出力初期化と退避、EQ・入力の保持 |
 | [v2.0.19 更新案内](docs/distribution/release-notes-v2.0.19.md) | 画像付きマニュアルの余白・画像サイズを調整し、全64ページへ更新 |
 | [v2.0.5 更新案内](docs/distribution/release-notes-v2.0.5.md) | C-DSP 8x12（192 kHz）のマルチウェイ専用出力 |
 | [v2.0.2 更新案内](docs/distribution/release-notes-v2.0.2.md) | REW IIR／CamillaDSP対応とマルチウェイ出力修正 |
