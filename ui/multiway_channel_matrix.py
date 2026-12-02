@@ -273,12 +273,12 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     navigation_actions = {}
     if section == 'all' and navigation_channels is not None:
         index = fields.index('iir_summary')
-        row = {'function': display_text('出力分割')}
+        row = {'function': display_text('出力分割') + '\n(Hz)'}
         cells[index] = {}
         for column_index, (_band, prefix, _name) in enumerate(specs):
             column = f'channel_{column_index}'
             row[column] = navigation_channels.get(prefix, {}).get('iir_summary', '---')
-            cells[index][column] = {'disabled': True, 'wrap': True}
+            cells[index][column] = {'disabled': True, 'lines': True}
         rows[index] = row
         for kind, label in (('iir', '追加IIR応答'), ('additional_fir', '追加FIR')):
             index = fields.index(f'file:{kind}')

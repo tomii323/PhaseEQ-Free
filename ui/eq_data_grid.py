@@ -34,6 +34,7 @@ _GRID = _declare_grid(
     .unused {color:var(--st-text-color);opacity:.6;display:block;padding:5px}
     .readonly {display:block;padding:5px}
     .readonly.wrapped {white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+    .readonly.lines {white-space:pre;line-height:1.3;padding:2px;text-align:left;font-size:13px}
     .cell-navigation {font:inherit;color:inherit;background:var(--st-secondary-background-color);border:1px solid var(--st-border-color,#7775);border-radius:5px;padding:4px 6px;cursor:pointer;text-decoration:none;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cell-navigation:disabled {opacity:.45;cursor:default}
     .readonly.number {text-align:right;padding-right:1em}
@@ -161,6 +162,7 @@ _GRID = _declare_grid(
             if (value == null && !col.required || readonly && col.kind !== 'checkbox') {
               const span=document.createElement('span');span.className=value == null?'unused':'readonly';
               if(col.wrap)span.classList.add('wrapped');
+              if(col.lines)span.classList.add('lines');
               if(value != null && col.kind === 'number')span.classList.add('number');
               span.textContent=value == null?'---':formatted(value,col);td.append(span);continue;
             }

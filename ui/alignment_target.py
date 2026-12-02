@@ -1,5 +1,5 @@
 """Read-only PhaseEQ view of the Studio-owned alignment recipe."""
-from utils.display_rounding import format_frequency
+from utils.display_rounding import format_frequency, format_for_display
 import streamlit as st
 
 from crossover_engine.recipe import iir_config
@@ -24,8 +24,8 @@ def output_split_summary(recipe, *, fir_enabled):
             continue
         side = 'HP' if position < index else 'LP'
         lp, hp = crossover_edges_hz(item['base_crossover_hz'], item['overlap_oct'])
-        stages[side].append(f'{kind.upper()} {format_frequency(hp if side == "HP" else lp)} Hz')
-    return '\n'.join(f'{side}：' + (' / '.join(stages[side]) or '---') for side in ('HP', 'LP'))
+        stages[side].append(f'{kind.upper()} {format_for_display(hp if side == "HP" else lp, grouping=True)}')
+    return '\n'.join(f'{side}: ' + (' / '.join(stages[side]) or '---') for side in ('LP', 'HP'))
 
 
 def render_output_iir_summary(recipe):
