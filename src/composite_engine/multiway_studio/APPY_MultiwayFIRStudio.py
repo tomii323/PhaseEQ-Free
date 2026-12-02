@@ -181,6 +181,7 @@ def _render_studio_graph_fragment(
         visualization.GRAPH_MODE_OPTIONS,
         key="composite_studio_graph_mode_widget",
         help=ui_message('ui.fb8d9182596a2d'),
+        format_func=lambda value: display_text(value) if value == "Light" else str(value),
     )
     _persist_graph_mode(selected_mode)
     from utils.response_visual_style import response_style_help
@@ -2435,12 +2436,9 @@ st.markdown(
 )
 render_shutdown_notice()
 
-with st.expander(ui_message('ui.8a794eb49f96f4'), expanded=False):
-    st.markdown(
-        ui_message('ui.37b928da340994')
-    )
 from ui.crossover_help import render_filter_comparison
 render_filter_comparison(expandable=True)
+operation_help_host = st.container()
 
 # ------------------------ セッション初期化 ------------------------
 
@@ -2543,6 +2541,7 @@ def render_restore_controls():
 
 
 # ------------------------ サイドバーUI ------------------------
+graph_display_host = st.container()
 refresh_controls_host = st.container()
 channel_adjustment_host = st.container()
 primary_graph_host = st.container()
@@ -2552,6 +2551,8 @@ with st.sidebar:
     with preferences_host:
         render_language_setting(key="multiway_ui_language")
         render_help_setting(key="multiway_help_delay")
+        from ui.browser_presence import render_navigation_notice_setting
+        render_navigation_notice_setting(key="multiway_navigation_notice")
         render_manual_links(key="multiway_quick_manual")
     st.markdown(
         f"""
@@ -2778,9 +2779,11 @@ with st.sidebar:
     channel_settings_host = st.container()
     function_settings_host = st.container()
     from ui.multiway_matrix_help import render_matrix_help
-    design_guide_host = render_matrix_help("all", methods=convert_studio_methods(
-        list(initial_crossover_methods), fir_enabled=fir_output_enabled,
-    ))
+    with operation_help_host:
+        design_guide_host = render_matrix_help("all", methods=convert_studio_methods(
+            list(initial_crossover_methods), fir_enabled=fir_output_enabled,
+        ))
+    system_configuration_host = st.expander(display_text("システム構成"), expanded=False)
     shown_design_notes = set()
 
     def _design_note(message):
@@ -3083,50 +3086,55 @@ with st.sidebar:
         save_upload=save_uploaded_eq, persist=_persist_eq_files,
     )
 
-    _sidebar_section_header(5, ui_message('ui.a8695cacb554c1'), tag=ui_message('ui.dce52f3e11196e'))
-    st.markdown(ui_message('ui.116819f72bc69e'))
-    gain_min_widget_key = "composite_studio_gain_y_min_widget"
-    gain_max_widget_key = "composite_studio_gain_y_max_widget"
-    gain_min_default = int(settings.get("gain_y_min_db", -20))
-    gain_max_default = int(settings.get("gain_y_max_db", 20))
-    if st.session_state.get(gain_min_widget_key) not in visualization.GAIN_Y_MIN_OPTIONS:
-        st.session_state[gain_min_widget_key] = gain_min_default
-    if st.session_state.get(gain_max_widget_key) not in visualization.GAIN_Y_MAX_OPTIONS:
-        st.session_state[gain_max_widget_key] = gain_max_default
-    db_min = shared_segmented_control(
-        ui_message('ui.646134c1d76907'), visualization.GAIN_Y_MIN_OPTIONS,
-        key=gain_min_widget_key,
-        format_func=lambda value: f"{int(value):+d}",
-        required=True,
-        on_change=clear_results,
-        width="stretch",
-    ) or gain_min_default
-    db_max = shared_segmented_control(
-        ui_message('ui.e5e6d18d33b5cc'), visualization.GAIN_Y_MAX_OPTIONS,
-        key=gain_max_widget_key,
-        format_func=lambda value: f"{int(value):+d}",
-        required=True,
-        on_change=clear_results,
-        width="stretch",
-    ) or gain_max_default
-    phase_mask_widget_key = "composite_studio_phase_gain_mask_widget"
-    phase_mask_default = int(settings.get("phase_gain_mask_db", -60))
-    if st.session_state.get(phase_mask_widget_key) not in visualization.PHASE_GAIN_MASK_OPTIONS_DB:
-        st.session_state[phase_mask_widget_key] = phase_mask_default
-    phase_gain_mask_db = shared_segmented_control(
-        ui_message('ui.de64fe76ec95c5'), visualization.PHASE_GAIN_MASK_OPTIONS_DB,
-        key=phase_mask_widget_key,
-        format_func=lambda value: f"Gain < {int(value)} dB",
-        required=True,
-        on_change=clear_results,
-        width="stretch",
-    ) or phase_mask_default
-    st.session_state[KEY_GAIN_Y_MIN] = int(db_min)
-    st.session_state[KEY_GAIN_Y_MAX] = int(db_max)
-    st.session_state[KEY_PHASE_GAIN_MASK] = int(phase_gain_mask_db)
-    st.caption(
-        ui_message('ui.30562270dcbdb0')
-    )
+    with graph_display_host:
+        st.markdown(display_text('#### 表示・再計算'))
+        st.markdown(ui_message('ui.116819f72bc69e'))
+        range_columns = st.columns(3)
+        gain_min_widget_key = "composite_studio_gain_y_min_widget"
+        gain_max_widget_key = "composite_studio_gain_y_max_widget"
+        gain_min_default = int(settings.get("gain_y_min_db", -20))
+        gain_max_default = int(settings.get("gain_y_max_db", 20))
+        if st.session_state.get(gain_min_widget_key) not in visualization.GAIN_Y_MIN_OPTIONS:
+            st.session_state[gain_min_widget_key] = gain_min_default
+        if st.session_state.get(gain_max_widget_key) not in visualization.GAIN_Y_MAX_OPTIONS:
+            st.session_state[gain_max_widget_key] = gain_max_default
+        with range_columns[0]:
+            db_min = shared_segmented_control(
+                ui_message('ui.646134c1d76907'), visualization.GAIN_Y_MIN_OPTIONS,
+                key=gain_min_widget_key,
+                format_func=lambda value: f"{int(value):+d}",
+                required=True,
+                on_change=clear_results,
+                width="stretch",
+            ) or gain_min_default
+        with range_columns[1]:
+            db_max = shared_segmented_control(
+                ui_message('ui.e5e6d18d33b5cc'), visualization.GAIN_Y_MAX_OPTIONS,
+                key=gain_max_widget_key,
+                format_func=lambda value: f"{int(value):+d}",
+                required=True,
+                on_change=clear_results,
+                width="stretch",
+            ) or gain_max_default
+        phase_mask_widget_key = "composite_studio_phase_gain_mask_widget"
+        phase_mask_default = int(settings.get("phase_gain_mask_db", -60))
+        if st.session_state.get(phase_mask_widget_key) not in visualization.PHASE_GAIN_MASK_OPTIONS_DB:
+            st.session_state[phase_mask_widget_key] = phase_mask_default
+        with range_columns[2]:
+            phase_gain_mask_db = shared_segmented_control(
+                ui_message('ui.de64fe76ec95c5'), visualization.PHASE_GAIN_MASK_OPTIONS_DB,
+                key=phase_mask_widget_key,
+                format_func=lambda value: f"Gain < {int(value)} dB",
+                required=True,
+                on_change=clear_results,
+                width="stretch",
+            ) or phase_mask_default
+        st.session_state[KEY_GAIN_Y_MIN] = int(db_min)
+        st.session_state[KEY_GAIN_Y_MAX] = int(db_max)
+        st.session_state[KEY_PHASE_GAIN_MASK] = int(phase_gain_mask_db)
+        st.caption(
+            ui_message('ui.30562270dcbdb0')
+        )
     from ui.multiway_function_matrix import FunctionSetting, render_function_matrix
     function_controls = [
         FunctionSetting(fir_output_state_key, 'FIRを使用する', 'checkbox', fir_output_enabled, 'fir', changed=_on_fir_output_change),
@@ -3293,6 +3301,7 @@ with st.sidebar:
         current_settings=current_settings,
         channel_configuration_host=channel_configuration_host,
         channel_matrix_host=channel_settings_host,
+        system_configuration_host=system_configuration_host,
         channel_adjustment_host=channel_adjustment_host,
         on_boundary_change=clear_results,
     )
@@ -3344,8 +3353,8 @@ with st.sidebar:
     else:
         baffle_mode_status.caption(ui_message('ui.d2c161f2dd9f5f'))
 
-# Render infrequent controls into the shared settings host without changing evaluation order.
-with preferences_host:
+# Render graph controls in the main display host without changing evaluation order.
+with graph_display_host:
     st.markdown(display_text("**グラフ表示設定**"))
     auto_update = _checkbox_with_session_default(
         ui_message('ui.0286249762f7c9'),
@@ -3358,8 +3367,8 @@ with preferences_host:
     if st.session_state.get(graph_mode_widget_key) not in visualization.GRAPH_MODE_OPTIONS:
         st.session_state[graph_mode_widget_key] = graph_mode_default
     # The graph fragment appends the mode selector to this already populated
-    # settings expander. Mode changes therefore do not rerun DSP or the page.
-    graph_mode_host = preferences_host
+    # display host. Mode changes therefore do not rerun DSP or the page.
+    graph_mode_host = graph_display_host
     graph_mode = str(st.session_state[graph_mode_widget_key])
     graph_points_widget_key = "composite_studio_graph_max_points_widget"
     graph_max_points = int(visualization.DEFAULT_GRAPH_MAX_POINTS)

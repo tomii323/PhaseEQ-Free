@@ -1,5 +1,18 @@
 """Shared comparison prose; independent of UI state and filter design."""
 
+
+def crossover_terms_text(language='ja'):
+    if language == 'en':
+        return ('FIR (finite impulse response) and IIR (infinite impulse response) describe filter structures. '
+                'LR (Linkwitz–Riley) 2/4 denotes order; NTM4 (Neville Thiele Method 4th Order) is another fourth-order crossover. '
+                'HP (high-pass) attenuates lows, LP (low-pass) attenuates highs and AP (all-pass) rotates phase. '
+                'Taps are FIR coefficients; a biquad is a second-order digital filter. DSP is digital signal processing.')
+    return ('FIR（有限インパルス応答）・IIR（無限インパルス応答）はフィルターの構造です。'
+            'LR（Linkwitz–Riley）の2／4は次数、NTM4（Neville Thiele Method 4th Order）は別の4次分割方式です。'
+            'HP（ハイパス）は低域、LP（ローパス）は高域を減衰し、AP（オールパス）は位相を回します。'
+            'タップはFIRの係数、バイクアッドは2次のデジタルフィルター、DSPはデジタル信号処理です。')
+
+
 FILTER_COMPARISON = {
     "ja": """### 帯域分割フィルターの使い分け
 

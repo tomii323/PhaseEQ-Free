@@ -753,7 +753,11 @@ def _apply_library_system(system: MultiwaySystem, *, remember=True) -> None:
     st.session_state.pop('_output_pool_link_mode', None)
     st.session_state.pop('_output_pool_projected', None)
     st.session_state.pop('_output_pool_missing_system', None)
-    st.session_state["_pending_uploaded_settings"] = system.settings
+    from utils.common_analysis_state import preserve_studio_restart_display
+    st.session_state["_pending_uploaded_settings"] = (
+        system.settings if remember else preserve_studio_restart_display(
+            system.settings, st.session_state.get('settings', {}))
+    )
     if 'speaker_input_assignments' in system.settings:
         st.session_state['_pending_measurement_restore'] = system.settings['speaker_input_assignments']
     else:
@@ -1928,6 +1932,7 @@ def render_composite_sidebar(
     assignment_controls_host: object | None = None,
     channel_configuration_host: object | None = None,
     channel_matrix_host: object | None = None,
+    system_configuration_host: object | None = None,
     channel_adjustment_host: object | None = None,
     on_boundary_change: Callable[[], None] | None = None,
 ) -> None:
@@ -1952,9 +1957,10 @@ def render_composite_sidebar(
                 _apply_library_system(record.system, remember=False)
                 st.rerun()
     with st.sidebar:
-        identity_host = channel_matrix_host.container() if channel_matrix_host is not None else st.container()
+        system_host = system_configuration_host if system_configuration_host is not None else channel_matrix_host
+        identity_host = system_host.container() if system_host is not None else st.container()
         reserved_matrix_host = channel_matrix_host.container() if channel_matrix_host is not None else None
-        management_host = channel_matrix_host.container() if channel_matrix_host is not None else st.container()
+        management_host = system_host.container() if system_host is not None else st.container()
         st.markdown(ui_message('ui.c5910f25faa7ae'))
         st.caption(
             ui_message('ui.fdc4b992027ba1')
@@ -2045,11 +2051,8 @@ def render_composite_sidebar(
                 st.session_state[linked_key] = st.session_state.get('settings', {}).get(
                     'output_link_mode', 'common' if saved_layout == 'Mono' else 'independent')
             def commit_link_mode():
-                updated = dict(st.session_state.get('settings', {}))
-                updated['output_link_mode'] = st.session_state[linked_key]
-                updated['output_layout'] = 'Stereo'
-                st.session_state['settings'] = updated
-                st.session_state.pop('_output_pool_projected', None)
+                from utils.multiway_output_state import commit_link_mode as commit_current_link_mode
+                commit_current_link_mode(st.session_state, linked_key)
             link_mode = shared_segmented_control(ui_message('ui.132f96868b537c'), ['common', 'independent'],
                 key=linked_key, width='stretch', required=True, on_change=commit_link_mode,
                 format_func=lambda value: display_text('左右共通' if value == 'common' else '左右独立')) or 'common'
@@ -2113,7 +2116,9 @@ def render_composite_sidebar(
         st.session_state['_output_pool_frames'] = output_frames(st.session_state, mode_key,
             (current_settings or st.session_state['settings'])[mode_key], st.session_state.get('_output_pool_split_firs', {}))
         if isinstance(current_settings, dict):
-            current_settings['output_routes'] = st.session_state['settings'].get('output_routes', {})
+            for field in ('output_routes', 'output_route_legacy', 'output_route_preset_versions'):
+                if field in st.session_state['settings']:
+                    current_settings[field] = st.session_state['settings'][field]
             current_settings['output_pool_reference'] = {'version': 1, 'revision': st.session_state.get('_output_pool_revision', 0)}
         matrix_specs = []
         for band, default_group in channel_specs:
@@ -2616,6 +2621,7 @@ def render_composite_sidebar(
         matrix_destination_host = combined_matrix_host if combined_matrix_host is not None else channel_adjustment_host
         if matrix_destination_host is not None:
             from ui.multiway_channel_matrix import render_channel_matrix
+            from ui.alignment_target import output_split_summary
             with matrix_destination_host:
                 render_channel_matrix(
                     matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
@@ -2629,7 +2635,7 @@ def render_composite_sidebar(
                                                                    fir_enabled=bool(row.get('output_frame', {}).get('enabled', False)),
                                                                    iir=getattr(row.get('iir_response'), 'name', ''),
                                                                    additional_fir=getattr(row.get('additional_fir'), 'name', ''),
-                                                                   iir_summary=ui_message('ui.c8c3b5ba41f77d', p0=('LR' + str(row['iir_crossover'].order) if row['iir_crossover'].enabled else 'OFF'), p1=format_frequency(row['iir_crossover'].highpass_hz), p2=format_frequency(row['iir_crossover'].lowpass_hz)))
+                                                                   iir_summary=output_split_summary(row['phase_alignment_recipe'], fir_enabled=bool(row.get('output_frame', {}).get('enabled', False))))
                                          for row in channel_rows
                                          if row.get('_state_prefix')},
                 )
@@ -2874,7 +2880,8 @@ def render_composite_sidebar(
             else:
                 st.success(ui_message('ui.865a95d452cb84', p0=f'{len(completed_names)}'))
                 if editor_send and completed_names:
-                    from utils.phaseeq_editor_navigation import request_editor, editor_url
+                    from utils.phaseeq_editor_navigation import request_editor
+                    from ui.phaseeq_editor_navigation import render_editor_navigation_destination
                     channel_id, page = editor_send[1:]
                     assignment_id = assignment_rows[channel_id]['latest_assignment_id']
                     try:
@@ -2882,11 +2889,12 @@ def render_composite_sidebar(
                     except (OSError, ValueError) as exc:
                         st.error(display_text('設定は送信しましたが、画面を切り替えられませんでした：') + str(exc))
                     else:
-                        if navigation:
-                            st.info(display_text('PhaseEQで対象チャンネルと編集メニューを開きます。PhaseEQの画面を確認してください。'))
-                        else:
-                            st.link_button(display_text('送信したWayをPhaseEQで開く'), editor_url(
-                                os.environ.get('PHASEEQ_URL', 'http://localhost:8501'), assignment_id, channel_id, page))
+                        render_editor_navigation_destination(
+                            os.environ.get('PHASEEQ_URL', 'http://localhost:8501'),
+                            assignment_id, channel_id, page, existing_session=bool(navigation))
+                elif send_all_assignments and completed_names:
+                    from ui.browser_presence import prompt_existing_browser
+                    prompt_existing_browser(exchange_root, 'phaseeq')
 
         with management_host:
             render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), current_mode=mode_key)
@@ -3990,9 +3998,6 @@ def _render_system_phase_alignment_controls(
         st.caption(
             ui_message('ui.1774241f740248', p0=f'{mode}', p1=f"{' / '.join((branch.name for branch in branches))}", p2=f'{len(rows)}')
             + (ui_message('ui.002fc429374d4c') if shared_sub else "")
-        )
-        st.caption(
-            ui_message('ui.e83e0e331be332')
         )
         st.caption(
             ui_message('ui.d1cdc6e2a210fc') + " / ".join(

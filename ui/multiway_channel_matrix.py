@@ -41,11 +41,31 @@ LABELS = {
     'hp_cycles': 'HP FIR周期数\n共通', 'hp_beta': 'HPカイザー窓β\n共通',
     'lp_cycles': 'LP FIR周期数\n共通', 'lp_beta': 'LPカイザー窓β\n共通',
     'auto_crop': '自動クロップ\n全体共通',
+    'measurement_source': 'セット中の測定データ', 'Multiway Assignment': '測定データ',
+    'IIR EQ': 'IIR EQ', 'file:iir': '追加IIR応答', 'iir_summary': '出力分割',
+    'FIR EQ': 'FIR EQ', 'file:additional_fir': '追加FIR',
 }
+
+
+# Presentation only: coefficient generation and persisted field order stay unchanged.
+CHANNEL_DISPLAY_GROUPS = (
+    ('identity', ('memo', 'enabled', 'measurement_source', 'Multiway Assignment')),
+    ('iir', ('IIR EQ', 'file:iir')),
+    ('ap', ('ap_enabled', 'ap_low', 'ap_high')),
+    ('fir', ('FIR EQ', 'dc_gain_normalize', 'file:additional_fir', 'taps')),
+    ('split', ('iir_summary',)),
+    ('lp', ('lp_frequency', 'lp_method', 'lp_target', 'lp_overlap', 'lp_cycles', 'lp_beta')),
+    ('hp', ('hp_frequency', 'hp_method', 'hp_target', 'hp_overlap', 'hp_cycles', 'hp_beta')),
+    ('level', ('gain', 'polarity')),
+    ('delay', ('delay', 'delay_ms', 'delay_cm')),
+)
 
 
 def _row_category(field):
     """Keep presentation grouping independent of translated labels and settings."""
+    for category, fields in CHANNEL_DISPLAY_GROUPS:
+        if field in fields:
+            return category
     return {
         'name': 'identity', 'group': 'identity', 'memo': 'identity', 'dc_gain_normalize': 'normalization',
         'enabled': 'level', 'gain': 'level', 'polarity': 'level',
@@ -147,26 +167,30 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             if target.key.startswith(prefix + '_'):
                 bindings[cell] = replace(target, key=left + target.key[len(prefix):])
     display_fields = (
-        ('enabled', 'gain', 'polarity', 'delay', 'delay_ms', 'delay_cm', 'hp_overlap', 'lp_overlap', 'auto_crop', 'taps')
+        ('enabled', 'gain', 'polarity', 'delay', 'delay_ms', 'delay_cm', 'lp_overlap', 'hp_overlap', 'auto_crop', 'taps')
         if section == 'levels' else
-        ('hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target',
-         'lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target',
+        ('lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target',
+         'hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target',
          'lr2_polarity', 'ap_enabled', 'ap_low', 'ap_high')
         if section == 'boundaries' else
-        ('hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target',
-         'lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target', 'lr2_polarity',
+        ('lp_frequency', 'lp_method', 'lp_cycles', 'lp_beta', 'lp_target',
+         'hp_frequency', 'hp_method', 'hp_cycles', 'hp_beta', 'hp_target', 'lr2_polarity',
          'enabled', 'gain', 'polarity', 'delay', 'delay_ms', 'delay_cm',
-         'hp_overlap', 'lp_overlap', 'auto_crop', 'taps', 'ap_enabled', 'ap_low', 'ap_high')
+         'lp_overlap', 'hp_overlap', 'auto_crop', 'taps', 'ap_enabled', 'ap_low', 'ap_high')
     )
     if section == 'all':
         # Channel identity remains owned by the existing topology and restore
         # flow. It is shown in headers, never edited as an ordinary table cell.
-        display_fields = ('memo',) + tuple(field for field in display_fields if field not in ('lr2_polarity', 'auto_crop')) + ('dc_gain_normalize',)
+        if navigation_channels is not None:
+            for field in ('measurement_source', 'Multiway Assignment', 'IIR EQ', 'file:iir', 'iir_summary', 'FIR EQ', 'file:additional_fir'):
+                rows.append({'function': field, **{f'channel_{i}': None for i in range(len(specs))}})
+        available_fields = {row['function'] for row in rows}
+        display_fields = tuple(field for _category, fields in CHANNEL_DISPLAY_GROUPS for field in fields if field in available_fields)
     index_by_field = {row['function']: index for index, row in enumerate(rows)}
     indices = [index_by_field[field] for field in display_fields]
     # Two-Way has no structural AP stages; avoid three unused rows.
     if not any((structural_sections or {}).values()):
-        indices = [index for index in indices if index not in (16, 17, 18)]
+        indices = [index for index in indices if rows[index]['function'] not in ('ap_enabled', 'ap_low', 'ap_high')]
     rows = [rows[index] for index in indices]
     fields = [row['function'] for row in rows]
     bindings = {(row, column): target for row, original in enumerate(indices)
@@ -192,7 +216,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     title = 'チャンネル調整' if section == 'levels' else '帯域分割一覧' if section == 'boundaries' else 'チャンネル設定一覧'
     st.subheader(display_text(title))
     st.caption(display_text('数値・選択は上下キー、Enterで確定します。' if section == 'levels' else '境界は左右・隣接Wayで共通です。数値・選択は上下キー、Enterで確定します。'))
-    st.caption(display_text('帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。' if section == 'boundaries' else '全行を表示します。チャンネルは横スクロールで切り替えます。割当タップ数の下にEQボタンがあります。'))
+    st.caption(display_text('帯域分割一覧は全行を表示します。チャンネルは横スクロールで切り替えます。' if section == 'boundaries' else '全行を表示します。チャンネルは横スクロールで切り替えます。EQボタンは各補正の区分にあります。'))
     from ui.multiway_matrix_help import render_matrix_help
     if section != 'all':
         render_matrix_help(section)
@@ -248,17 +272,16 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             } if target else {'disabled': True})
     navigation_actions = {}
     if section == 'all' and navigation_channels is not None:
-        index = len(rows)
-        row = {'function': display_text('出力IIR分割')}
+        index = fields.index('iir_summary')
+        row = {'function': display_text('出力分割')}
         cells[index] = {}
         for column_index, (_band, prefix, _name) in enumerate(specs):
             column = f'channel_{column_index}'
             row[column] = navigation_channels.get(prefix, {}).get('iir_summary', '---')
             cells[index][column] = {'disabled': True, 'wrap': True}
-        rows.append(row)
-        fields.append('iir_summary')
+        rows[index] = row
         for kind, label in (('iir', '追加IIR応答'), ('additional_fir', '追加FIR')):
-            index = len(rows)
+            index = fields.index(f'file:{kind}')
             row = {'function': display_text(label)}
             cells[index] = {}
             for column_index, (_band, prefix, _name) in enumerate(specs):
@@ -266,12 +289,11 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
                 row[column] = (navigation_channels.get(prefix, {}).get(kind) or display_text('読込み'))
                 cells[index][column] = {'kind': 'navigation', 'help': row[column]}
                 navigation_actions[(index, column)] = (prefix, f'file:{kind}')
-            rows.append(row)
-            fields.append(f'file:{kind}')
+            rows[index] = row
     if section in ('levels', 'all') and navigation_channels is not None:
         for page in ('IIR EQ', 'FIR EQ', 'Multiway Assignment'):
             if page == 'Multiway Assignment':
-                source_index = len(rows)
+                source_index = fields.index('measurement_source') if section == 'all' else len(rows)
                 source_row = {'function': display_text('セット中の測定データ')}
                 cells[source_index] = {}
                 for column_index, (_band, prefix, _name) in enumerate(specs):
@@ -279,9 +301,12 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
                     source_row[column] = '---'
                     cells[source_index][column] = {'disabled': True, 'wrap': True}
                     overrides.setdefault(source_index, {})[column] = navigation_channels.get(prefix, {}).get('measurement', '---')
-                rows.append(source_row)
-                fields.append('measurement_source')
-            index = len(rows)
+                if section == 'all':
+                    rows[source_index] = source_row
+                else:
+                    rows.append(source_row)
+                    fields.append('measurement_source')
+            index = fields.index(page) if section == 'all' else len(rows)
             label = display_text('測定データ') if page == 'Multiway Assignment' else page
             row = {'function': label}
             cells[index] = {}
@@ -294,8 +319,11 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
                 cells[index][column] = {'kind': 'navigation', 'disabled': not allowed}
                 if allowed:
                     navigation_actions[(index, column)] = (channel, page)
-            rows.append(row)
-            fields.append(page)
+            if section == 'all':
+                rows[index] = row
+            else:
+                rows.append(row)
+                fields.append(page)
 
     def navigate():
         if state.get('_multiway_channel_editor_owner') != owner or state.get(token_key) != token:

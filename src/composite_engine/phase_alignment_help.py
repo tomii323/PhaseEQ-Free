@@ -23,10 +23,10 @@ STRUCTURAL_PHASE_HELP = {
     'ja': {
         'mixed_inputs': 'Speaker応答と理想特性／Unityが混在していても、位相構造補償の自動適用を使用できます。構造補償は分割方式・周波数・Way配置に基づきます。',
         'title': '位相構造補償の使い方',
-        'tooltip': 'IIRを含む3Way以上で、クロス由来の位相差と合成Gainの山谷を抑えます。ONではWay・分割方式・周波数に合わせて自動更新します。ONからOFFへ切り替えると自動補償を解除し、Delayと手動極性は維持します。数値例と必要なリソースは、すぐ下の「位相構造補償の使い方」で確認できます。',
+        'tooltip': 'IIRを含む3Way以上で、クロス由来の位相差と合成Gainの山谷を抑えます。ONではWay・分割方式・周波数に合わせて自動更新します。ONからOFFへ切り替えると自動補償を解除し、Delayと手動極性は維持します。数値例と必要なリソースは、位相構造補償の説明を参照してください。',
         'purpose': '''**クロス付近の位相差と、合成Gainの山谷を抑える機能です。**
 
-主にIIR LR2／LR4／NTM4を含む3Way以上で使用します。3WayのMidには上下両方のクロスが作用するため、隣接Wayと比べると別のクロスによる位相回転が残ります。不足する位相回転を、各Wayの振幅を保つオールパスで補います。
+主にIIR（無限インパルス応答フィルター）のLR2（2次Linkwitz–Riley）／LR4（4次Linkwitz–Riley）／NTM4（Neville Thiele Method 4th Order）を含む3Way以上で使用します。3WayのMidには上下両方のクロスが作用するため、隣接Wayと比べると別のクロスによる位相回転が残ります。不足する位相回転を、各Wayの振幅を保つオールパスで補います。
 
 Speaker応答と理想特性／Unityが混在していても使用できます。構造補償は分割方式・周波数・Way配置に基づいて更新します。混在した応答からの自動時間整合は別の操作条件に従います。
 
@@ -39,7 +39,7 @@ Speaker応答と理想特性／Unityが混在していても使用できます�
 
 **クロス付近の変動例**
 
-96 kHz・3Way・全境界IIR LR4・重ね代0、スピーカー特性・EQ・追加Delayなし、位相・時間整合の音響ターゲットOFFでの計算例です。実測値ではなく、各クロス点で同じ値となる例を示します。''',
+96 kHz・3Way・全境界IIR LR4・重ね代0、スピーカー特性・EQ（イコライザー）・追加Delayなし、位相・時間整合の音響ターゲットOFFでの計算例です。実測値ではなく、各クロス点で同じ値となる例を示します。''',
         'table_header': '| クロス周波数 | 隣接Wayの位相差 OFF → ON | 合成Gain OFF → ON |',
         'effects': '''表のGainは0 dBからの差です。1,000／3,000 Hzの例では、各クロスの上下1オクターブにある最大約−2.25 dBの落ち込みが、ON時は約＋0.09 dB以内の変動になりました。300／3,000 Hzの例では、同範囲の変動はON時に0.001 dB未満です。
 
@@ -48,7 +48,7 @@ Speaker応答と理想特性／Unityが混在していても使用できます�
 合成PhaseにはIIR由来の位相回転が残ります。スピーカー固有の位相、設置距離、室内反射は、測定と時間整合・EQで別に調整します。補償前後の測定と試聴で効果を確認してください。''',
         'resources': '''**必要なリソース**
 
-直接IIRで適用する場合、追加オールパス1段はSOS／バイクアッドの1枠です。全境界がIIRの場合の、1チャンネル当たりの最大追加段数を示します。
+直接IIRで適用する場合、追加オールパス1段はSOS（2次セクション）／バイクアッド（2次のデジタルフィルター）の1枠です。全境界がIIRの場合の、1チャンネル当たりの最大追加段数を示します。
 
 | 構成 | 最大追加段数／チャンネル |
 |---|---:|
@@ -57,7 +57,7 @@ Speaker応答と理想特性／Unityが混在していても使用できます�
 | 3Way＋SUB／4Way | 2段 |
 | 4Way＋SUB | 3段 |
 
-3WayのLR構成ではLowとHighに各1段、Midは追加なしです。NTM4を含み全境界を直接IIRで分割する構成では前段HPを共有し、Lowに後段クロスのAPを追加します。FIR・スルー・音響ターゲットを含む構成では、各Wayの隣接境界だけで分割し、離れたIIR境界の位相はAPで補います。NTM4用QはそのLobe Heightに連動します。FIR・スルーの境界自体からAPを生成せず、構造補償のためにHPを追加しません。直接IIRで適用する場合、この機能だけで追加FIRタップは不要です。出力先のバイクアッド枠とオールパスへの対応を確認してください。
+3WayのLR構成ではLowとHighに各1段、Midは追加なしです。NTM4を含み全境界を直接IIRで分割する構成では前段HPを共有し、Lowに後段クロスのAPを追加します。FIR・スルー・音響ターゲットを含む構成では、各Wayの隣接境界だけで分割し、離れたIIR境界の位相はAPで補います。NTM4用Q（フィルター特性の鋭さを示す値）はそのLobe Height（ローブの高さ）に連動します。FIR・スルーの境界自体からAPを生成せず、構造補償のためにHPを追加しません。直接IIRで適用する場合、この機能だけで追加FIRタップは不要です。出力先のバイクアッド枠とオールパスへの対応を確認してください。
 
 このチェックは設定済みDelayを変更しません。オールパスには周波数ごとの群遅延があり、LR4用1段の中心1 kHz付近では約0.45 ms（96 kHz時）です。一定時間を全周波数へ加えるDelayとは区別して確認します。
 
@@ -66,7 +66,7 @@ Speaker応答と理想特性／Unityが混在していても使用できます�
     'en': {
         'mixed_inputs': 'Automatic structural phase compensation is available with mixed speaker responses and ideal responses or Unity. It uses crossover methods, frequencies and Way topology.',
         'title': 'Using structural phase compensation',
-        'tooltip': 'Reduces crossover-related phase differences and summed-gain dips or peaks in 3Way or larger systems containing IIR crossovers. ON updates with Way, method and frequency changes. Switching ON to OFF removes automatic compensation while retaining Delay and manual polarity. See the guide immediately below for examples and resource requirements.',
+        'tooltip': 'Reduces crossover-related phase differences and summed-gain dips or peaks in 3Way or larger systems containing IIR crossovers. ON updates with Way, method and frequency changes. Switching ON to OFF removes automatic compensation while retaining Delay and manual polarity. See the structural phase compensation guide for examples and resource requirements.',
         'purpose': '''**Use this to reduce phase differences and summed-gain dips or peaks around crossovers.**
 
 This mainly applies to 3Way or larger systems containing IIR LR2/LR4/NTM4. In 3Way, Mid passes through both crossover boundaries, so the other boundary adds phase rotation relative to each adjacent Way. All-pass sections supply the missing rotation while preserving each Way's magnitude.

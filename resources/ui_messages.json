@@ -9102,7 +9102,7 @@
   "ui.dbcd5e7bb7a0f5": {
     "source": "Light",
     "ja": "軽量表示",
-    "en": "Light"
+    "en": "Lightweight"
   },
   "ui.e6950b45d25c20": {
     "source": "Linear",
@@ -10507,7 +10507,7 @@
   "ui.bbf10fa7fea52e": {
     "source": "システム構成",
     "ja": "システム構成",
-    "en": "System Setup"
+    "en": "System configuration"
   },
   "ui.976de9bfeec4fe": {
     "source": "システム経由",
@@ -12666,7 +12666,7 @@
   },
   "ui.19d2181974cb26": {
     "source": "Lightは軽量表示。InteractiveはPhaseEQの配色のままPlotlyで表示します。ホイールで拡大縮小、軸上のドラッグで軸の移動・拡大縮小、ツールバーでパン／軸リセットができます。",
-    "ja": "Lightは軽量表示。InteractiveはPhaseEQの配色のままPlotlyで表示します。ホイールで拡大縮小、軸上のドラッグで軸の移動・拡大縮小、ツールバーでパン／軸リセットができます。",
+    "ja": "軽量表示は操作を省いたグラフ表示です。Interactiveでは拡大縮小・パン・ツールチップを使用できます。明暗テーマとは別の設定です。",
     "en": "Light provides a lightweight display. Interactive uses Plotly with PhaseEQ colors. Scroll to zoom, drag on axes to move or scale them, and use the toolbar to pan or reset axes."
   },
   "ui.65b4ce17527fdc": {
@@ -16591,7 +16591,7 @@
   },
   "ui.e697f304f587c2": {
     "source": "表示点数：2,048 points / series（Light／Interactive共通・固定）",
-    "ja": "表示点数：2,048 points / series（Light／Interactive共通・固定）",
+    "ja": "表示点数：2,048 points / series（軽量表示／Interactive共通・固定）",
     "en": "Display density: 2,048 points per series (fixed for Light and Interactive)"
   },
   "ui.3e69666e886662": {
@@ -17537,7 +17537,7 @@
   "ui.7663a197f53991": {
     "source": "チャンネル調整",
     "ja": "チャンネル調整",
-    "en": "Channel adjustment"
+    "en": "Channel adjustments"
   },
   "ui.10e4fe9dfc5fd2": {
     "source": "帯域分割一覧",
@@ -18273,5 +18273,170 @@
     "source": "出力接続にはCH 01〜CH 12の整数を指定してください。",
     "ja": "出力接続にはCH 01〜CH 12の整数を指定してください。",
     "en": "Assign an integer output number from CH 01 to CH 12."
+  },
+  "ui.a37bdbca0e2695": {
+    "source": "出力接続（自動）",
+    "ja": "出力接続（自動）",
+    "en": "Output routing (automatic)"
+  },
+  "ui.51aa246dac152a": {
+    "source": "この構成の出力プリセットを適用できません。構成と利用可能な出力数を確認してください。",
+    "ja": "この構成の出力プリセットを適用できません。構成と利用可能な出力数を確認してください。",
+    "en": "The output preset cannot be applied. Check the topology and available output count."
+  },
+  "ui.288a2933f7e7f3": {
+    "source": "帯域分割の構成に合わせて出力を自動割当します。表示されたCH番号と機器の接続を照合してください。",
+    "ja": "帯域分割の構成に合わせて出力を自動割当します。表示されたCH番号と機器の接続を照合してください。",
+    "en": "Outputs are assigned automatically for the crossover topology. Check the displayed CH numbers against the device connections."
+  },
+  "ui.72d07c12a24c35": {
+    "source": "旧接続は保存したまま、自動プリセットを使用しています。EQ等の設定は元のCHに保持します。機器の配線と移行元の設定を確認してください。",
+    "ja": "旧接続は保存したまま、自動プリセットを使用しています。EQ等の設定は元のCHに保持します。機器の配線と移行元の設定を確認してください。",
+    "en": "The automatic preset is active; legacy routing is retained. EQ and other settings remain in their original CH slots. Check wiring and the source settings."
+  },
+  "ui.8a0fd35164c15b": {
+    "source": "旧接続",
+    "ja": "旧接続",
+    "en": "Legacy routing"
+  },
+  "ui.9d57190f51ceb9": {
+    "source": "Free版は同時に4出力まで使用できます。内部12出力の保存設定は保持します。",
+    "ja": "Free版は同時に4出力まで使用できます。内部12出力の保存設定は保持します。",
+    "en": "Free can use up to four outputs simultaneously. All twelve stored output settings are retained."
+  },
+  "ui.1215201dc78fdb": {
+    "source": "Free版は選択中の構成の出力を使用します（同時に4出力まで）。未使用の設定も内部12出力に保持します。",
+    "ja": "Free版は選択中の構成の出力を使用します（同時に4出力まで）。未使用の設定も内部12出力に保持します。",
+    "en": "Free uses the outputs of the selected topology (up to four simultaneously). Unused settings remain in the twelve stored outputs."
+  },
+  "ui.d439fd44c76ae8": {
+    "source": "Free版の移行先は選択中の構成で使う出力です。未使用の出力設定も保持します。",
+    "ja": "Free版の移行先は選択中の構成で使う出力です。未使用の出力設定も保持します。",
+    "en": "Free migration destinations are the outputs of the selected topology. Unused output settings are retained."
+  },
+  "ui.5e0f990a5d1aab": {
+    "source": "内部は12出力です。Free版は同時に4出力、Pro版は12出力まで利用できます。出力接続は帯域分割の構成に合わせて自動で決まります。",
+    "ja": "内部は12出力です。Free版は同時に4出力、Pro版は12出力まで利用できます。出力接続は帯域分割の構成に合わせて自動で決まります。",
+    "en": "Twelve outputs are stored internally. Free can use four simultaneously and Pro up to twelve. Routing is assigned automatically for the crossover topology."
+  },
+  "ui.e1f8d1d33ec514": {
+    "source": "帯域分割の構成を選ぶと出力を自動割当します。HiはCH01／02、MidHiはCH03／04、MidLowはCH05／06、LowはCH07／08、SUBはCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "ja": "帯域分割の構成を選ぶと出力を自動割当します。HiはCH01／02、MidHiはCH03／04、MidLowはCH05／06、LowはCH07／08、SUBはCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "en": "Selecting the crossover topology assigns outputs automatically. Hi uses CH01/02, MidHi CH03/04, MidLow CH05/06, Low CH07/08, and SUB CH09/10. CH11/12 are reserved for an added band.\n\n2Way uses Hi and MidLow. 3Way adds MidHi, and 4Way adds Low. Fullrange uses MidLow. Shared SUB uses CH09. Free can use four outputs simultaneously; unused settings are retained.\n\nIf legacy routing differs, check the warning, device connections and source settings. 5Way filter design is not included."
+  },
+  "ui.50df89a3c3fef2": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。HiはCH01／02、MidHiはCH03／04、MidLowはCH05／06、LowはCH07／08、SUBはCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。HiはCH01／02、MidHiはCH03／04、MidLowはCH05／06、LowはCH07／08、SUBはCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "en": "Use Up/Down to change a number. Press Enter or move focus to commit; Escape cancels an uncommitted edit.\n\nFor selectors, use Up/Down and Enter. Toggle checkboxes by clicking or pressing Space.\n\nThick lines and alternating background shades separate categories. The crossover matrix shows all rows; scroll horizontally for other channels.\n\nWith automatic graph updates OFF, recalculate after editing before saving or exporting.\n\nSelecting the crossover topology assigns outputs automatically. Hi uses CH01/02, MidHi CH03/04, MidLow CH05/06, Low CH07/08, and SUB CH09/10. CH11/12 are reserved for an added band.\n\n2Way uses Hi and MidLow. 3Way adds MidHi, and 4Way adds Low. Fullrange uses MidLow. Shared SUB uses CH09. Free can use four outputs simultaneously; unused settings are retained.\n\nIf legacy routing differs, check the warning, device connections and source settings. 5Way filter design is not included."
+  },
+  "ui.5f26c276cacaac": {
+    "source": "使用中の共通出力",
+    "ja": "使用中の共通出力",
+    "en": "Active shared outputs"
+  },
+  "ui.9dce6fb5e5b1fb": {
+    "source": "全行を表示します。チャンネルは横スクロールで切り替えます。EQボタンは各補正の区分にあります。",
+    "ja": "全行を表示します。チャンネルは横スクロールで切り替えます。EQボタンは各補正の区分にあります。",
+    "en": "All rows are shown. Scroll horizontally to switch channels. EQ buttons are in their respective correction sections."
+  },
+  "ui.73701daee7ef6a": {
+    "source": "一覧は、識別・使用状態、IIR補正、位相整合、FIR補正・生成、LP、HP、出力レベル、時間調整の順です。表示順を変更してもDSPの処理順は変わりません。",
+    "ja": "一覧は、識別・使用状態、IIR補正、位相整合、FIR補正・生成、LP、HP、出力レベル、時間調整の順です。表示順を変更してもDSPの処理順は変わりません。",
+    "en": "The list is ordered by identity and enabled state, IIR correction, phase alignment, FIR correction and design, LP, HP, output level, and timing. Display order does not change DSP processing order."
+  },
+  "ui.4640f90a34f4ff": {
+    "source": "現在の構成の出力先へ、採用元の帯域役割と左右を照合して自動割当します。一致しない出力は現在の共通設定を維持します。",
+    "ja": "現在の構成の出力先へ、採用元の帯域役割と左右を照合して自動割当します。一致しない出力は現在の共通設定を維持します。",
+    "en": "Legacy band roles and sides are automatically matched to the current output preset. Unmatched outputs retain their current shared settings."
+  },
+  "ui.173f54ac07d99d": {
+    "source": "自動割当の取込み元",
+    "ja": "自動割当の取込み元",
+    "en": "Automatically assigned source"
+  },
+  "ui.b2ce19f355aab4": {
+    "source": "採用元の帯域役割が重複しているため、自動割当を停止しました。採用元のチャンネル構成を確認してください。",
+    "ja": "採用元の帯域役割が重複しているため、自動割当を停止しました。採用元のチャンネル構成を確認してください。",
+    "en": "Automatic assignment stopped because the source has duplicate band roles. Check the source channel configuration."
+  },
+  "ui.87bd3b7e100ca5": {
+    "source": "1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」「自動割当の取込み元」を確認します。一致しない出力は現在の設定を維持します。\n3. 「選択内容を保存して有効にする」で共通出力を保存します。\n4. Wayと出力の接続を確認し、Systemも保存します。",
+    "ja": "1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」「自動割当の取込み元」を確認します。一致しない出力は現在の設定を維持します。\n3. 「選択内容を保存して有効にする」で共通出力を保存します。\n4. Wayと出力の接続を確認し、Systemも保存します。",
+    "en": "1. Select the legacy source System and Revision.\n2. Review the current routing, current source, and automatically assigned source. Unmatched outputs retain their settings.\n3. Save and activate the selection to store shared outputs.\n4. Check Way routing and save the System."
+  },
+  "ui.c83194cd901f3f": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "en": "Use Up/Down to change numbers, then Enter or move focus to commit. Escape cancels an uncommitted edit.\n\nUse Up/Down to select options and Enter to commit. Click or Space toggles checkboxes.\n\nThick rules and alternating backgrounds separate categories. All channel rows are shown; scroll horizontally for channels.\n\nIf graph auto update is OFF, recalculate after editing before saving or exporting.\n\nSelecting a topology assigns outputs automatically. Hi (high) uses CH01/02; MidHi (upper midrange) CH03/04; MidLow (lower midrange) CH05/06; Low (bass) CH07/08; SUB (subwoofer) CH09/10. CH11/12 are reserved for another band.\n\n2Way uses Hi and MidLow; 3Way adds MidHi; 4Way adds Low. Fullrange uses MidLow. Shared SUB uses CH09. Free supports four simultaneous outputs and retains inactive settings.\n\nCheck warnings when legacy routing differs, then compare device connections and source settings. 5Way filter design is not supported."
+  },
+  "ui.7e0a2f944f09dc": {
+    "source": "HP（ハイパス：低域を減衰）は低域側、LP（ローパス：高域を減衰）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2（2次Linkwitz–Riley）極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体共通の機能一覧で設定します。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR（有限インパルス応答フィルター）の周期数は0.1、カイザー窓β（ベータ）は0.01刻みです。周期数は分割周波数を基準にしたフィルター長の指定です。βは窓の形状を変え、遷移の幅と帯域外の抑制のバランスを調整します。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4（4次の帯域分割方式）のローブ深さは機能一覧で設定します。ローブ深さは分割周波数から離れた側の応答の山の高さです。",
+    "ja": "HP（ハイパス：低域を減衰）は低域側、LP（ローパス：高域を減衰）は高域側の境界です。周波数・方式・音響ターゲットは左右と隣接Wayで共有します。存在しない境界は---です。\n\n周波数は1 Hz刻みで、10 Hz以上・ナイキスト周波数未満の昇順に設定します。音響ターゲットは対応方式で切り替えます。\n\nLR2（2次Linkwitz–Riley）極性保証は分割に必要な符号を自動で付け、手動極性とは別に適用します。全体共通の機能一覧で設定します。\n\nAP（オールパス）位相整合はチャンネル別に切り替えます。同じチャンネルの複数APは連動し、下側／上側APに配置候補の周波数を表示します。OFF中も候補を表示します。\n\nAPのOFFは当該自動APを解除し、手動ゲイン・極性・ディレーを保持します。詳細の一括変更はAPの個別指定を解除します。\n\nFIR（有限インパルス応答フィルター）の周期数は0.1、カイザー窓β（ベータ）は0.01刻みです。周期数は分割周波数を基準にしたフィルター長の指定です。βは窓の形状を変え、遷移の幅と帯域外の抑制のバランスを調整します。Kaiser FIRのHP／LP欄で設定し、同じ境界の左右・隣接Wayで共有します。他方式では---を表示します。NTM4（4次の帯域分割方式）のローブ深さは機能一覧で設定します。ローブ深さは分割周波数から離れた側の応答の山の高さです。",
+    "en": "HP (high-pass, attenuating low frequencies) is the lower boundary; LP (low-pass, attenuating high frequencies) is the upper boundary. Frequency, method, and acoustic target are shared across sides and adjacent Ways. Missing boundaries show ---.\n\nFrequency uses 1 Hz steps, at least 10 Hz and below Nyquist, ordered from low to high. Acoustic targets are available for supported methods.\n\nLR2 (second-order Linkwitz–Riley) polarity compensation automatically applies the crossover sign separately from manual polarity. Set it in the shared function list.\n\nAP (all-pass) phase alignment is selected per channel. Its multiple APs are linked, and lower/upper AP fields show candidate frequencies even while OFF.\n\nTurning AP OFF removes that automatic compensation while retaining manual gain, polarity and delay. A bulk setting clears individual overrides.\n\nFIR (finite impulse response) cycles use 0.1 steps and Kaiser window beta uses 0.01. Cycles specify filter length relative to the crossover frequency; beta controls the tradeoff between transition width and stopband suppression. Set these for Kaiser FIR HP/LP; linked boundary cells share the values. Other methods show ---. Set NTM4 (fourth-order crossover method) Lobe Height in the function list; it controls response peaks away from the crossover."
+  },
+  "ui.8c109e102ba8dc": {
+    "source": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nsamples（サンプル数）は遅延の指定単位です。ms（ミリ秒）・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct（オクターブ）刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数（FIR（有限インパルス応答フィルター）の係数数）は出力ごとの指定です。左右共通では左を基準に連動します。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップ（周波数応答への影響を確認しながらFIRを短縮する機能）は全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正（スピーカー前面の大きさによる低域側のレベル変化を補う機能）・AP（オールパス）一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあり、手順は「位相・時間整合」タブで確認できます。DC（直流・0 Hz）正規化・追加IIR（無限インパルス応答フィルター）応答・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループ（合成応答をまとめる単位）は構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC（直流・0 Hz）ゲイン正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "ja": "ゲインは0.1 dB、ディレーは1 sample刻みです。極性反転をチェックすると当該チャンネルを反転します。\n\nsamples（サンプル数）は遅延の指定単位です。ms（ミリ秒）・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct（オクターブ）刻みです。同じ境界の左右・隣接Wayで連動します。\n\n割当タップ数（FIR（有限インパルス応答フィルター）の係数数）は出力ごとの指定です。左右共通では左を基準に連動します。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n自動クロップ（周波数応答への影響を確認しながらFIRを短縮する機能）は全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正（スピーカー前面の大きさによる低域側のレベル変化を補う機能）・AP（オールパス）一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあり、手順は「位相・時間整合」タブで確認できます。DC（直流・0 Hz）正規化・追加IIR（無限インパルス応答フィルター）応答・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループ（合成応答をまとめる単位）は構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC（直流・0 Hz）ゲイン正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。",
+    "en": "Gain uses 0.1 dB steps and delay uses one sample. Check polarity inversion to invert that channel.\n\nSamples specify delay length. ms (milliseconds) and cm show manual delay as reference values, using 343.42 m/s for distance conversion.\n\nOverlap widens or narrows FIR boundaries in 0.01 oct (octave) steps. Matching boundary cells are linked.\n\nTap count (number of FIR, finite impulse response, coefficients) is output-owned; linked sides follow the left channel. Zero is automatic, Auto(n) shows allocation and --- indicates FIR OFF. Manual taps remain editable with auto crop; final length may change. Check output details.\n\nAuto crop shortens FIR while checking frequency-response effects; set it in the shared function list when FIR splitting is available.\n\nFIR enable, output-length alignment, baffle compensation (compensating the bass-level change associated with the speaker front dimensions) and bulk AP (all-pass) settings are in the function list. Measurement-based phase/time alignment retains its existing controls; see its help tab. DC (direct current, 0 Hz) normalization and additional IIR (infinite impulse response) or FIR inputs are in the channel list. Channel names and Composite groups (units of summed response) follow the topology and saved settings; check column headers.\n\nNames are used for display, output names and exchange matching; groups define sums and group targets. Load files using row buttons and clear them with the file-removal action. DC gain normalization matches returned correction FIR to the target DC value. FIR OFF retains the setting and disables editing."
+  },
+  "ui.0eec7e270442d4": {
+    "source": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は直接適用するHP（ハイパス）・LP（ローパス）をFIR（有限インパルス応答）／IIR（無限インパルス応答）と周波数で表示します。スルー・未適用は---です。音響目標へ渡した境界やAPを直接のHP／LPへ含めません。多段IIRの構成ではHPを複数表示する場合があります。",
+    "ja": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は直接適用するHP（ハイパス）・LP（ローパス）をFIR（有限インパルス応答）／IIR（無限インパルス応答）と周波数で表示します。スルー・未適用は---です。音響目標へ渡した境界やAPを直接のHP／LPへ含めません。多段IIRの構成ではHPを複数表示する場合があります。",
+    "en": "AP (all-pass) rotates phase while retaining magnitude. Structural phase compensation addresses crossover phase differences. Measurement-based time alignment separately matches driver arrival times with delay.\n\n1. Set crossover methods and frequencies, then channel AP settings.\n2. Check measurement inputs, timing reference and analysis in the phase/time alignment controls.\n3. Check summed response, phase and delay after applying; undo as needed.\n4. Save shared outputs and the System separately.\n\nAnalysis covers all eligible channels independently of the displayed channel and applies them together. A causal offset (common delay added to avoid negative delays) is used; gain stays unchanged. Check input warnings and availability in the analysis controls.\n\nOutput split shows directly applied HP (high-pass) and LP (low-pass), their FIR (finite impulse response) or IIR (infinite impulse response) category and frequencies. Through or inactive stages show ---. Acoustic-target boundaries and AP are not direct HP/LP stages. Cascaded IIR can show multiple HP stages."
+  },
+  "ui.9e36e51a734630": {
+    "source": "出力分割",
+    "ja": "出力分割",
+    "en": "Output split"
+  },
+  "ui.c786bb8810d9ca": {
+    "source": "#### 表示・再計算",
+    "ja": "#### 表示・再計算",
+    "en": "#### Display and recalculate"
+  },
+  "ui.1cf249732a9cb6": {
+    "source": "一連の操作と項目の説明",
+    "ja": "一連の操作と項目の説明",
+    "en": "Workflow and setting descriptions"
+  },
+  "ui.dbfd221670670a": {
+    "source": "操作手順",
+    "ja": "操作手順",
+    "en": "Workflow"
+  },
+  "ui.42a2e1c28331df": {
+    "source": "位相・時間整合",
+    "ja": "位相・時間整合",
+    "en": "Phase/time alignment"
+  },
+  "ui.0b3dde9743ee7d": {
+    "source": "一覧は、識別・使用状態、IIR補正、位相整合、FIR補正・生成、出力分割、LP、HP、出力レベル、時間調整の順です。表示順を変更してもDSP（デジタル信号処理）の処理順は変わりません。",
+    "ja": "一覧は、識別・使用状態、IIR補正、位相整合、FIR補正・生成、出力分割、LP、HP、出力レベル、時間調整の順です。表示順を変更してもDSP（デジタル信号処理）の処理順は変わりません。",
+    "en": "Rows are ordered by identity and enabled state, IIR correction, phase alignment, FIR correction and generation, output split, LP, HP, level and timing. Display order does not change DSP (digital signal processing) order."
+  },
+  "ui.8a4f1c8c21d728": {
+    "source": "1. 左サイドバーで分割方式を選び、設定内のサンプリング周波数を確認します。SUB（サブウーファー）が必要な場合は各方式の+SUBを選択します。\n2. 各クロスを上側から順に、分割方式と周波数を設定します。カイザー窓FIR（有限インパルス応答フィルター）では周期数、β（窓形状を調整する値）、必要に応じて重ね代を調整します。\n3. FIR出力のON／OFFを決め、FIRを使う場合はタップ長（係数数）や自動クロップ（応答への影響を確認しながら長さを短縮）を確認します。必要に応じてバッフル補正（前面寸法による低域側のレベル変化の補正）、EQ（イコライザー）ファイル、出力形式を設定します。\n4. システム構成・PhaseEQ連携でチャンネルと目標特性を設定し、PhaseEQの測定データを各チャンネルに割り当てます。\n5. 必要に応じてPhaseEQへ送信し、各チャンネルのIIR（無限インパルス応答フィルター）／FIR補正を調整してマルチウェイへ返します。目標やクロスを変更した場合は再送信して補正を更新します。\n6. 再計算してグラフとSystem Sum（システムの合成応答）を確認し、必要に応じてゲイン、極性、位相・時間整合を調整します。\n7. System Library（システム設定の保存先）と作業バックアップに保存し、問題なければ各帯域のFIRや、互換性を確認した実機DSP（デジタル信号処理装置）用パッケージをダウンロードします。",
+    "ja": "1. 左サイドバーで分割方式を選び、設定内のサンプリング周波数を確認します。SUB（サブウーファー）が必要な場合は各方式の+SUBを選択します。\n2. 各クロスを上側から順に、分割方式と周波数を設定します。カイザー窓FIR（有限インパルス応答フィルター）では周期数、β（窓形状を調整する値）、必要に応じて重ね代を調整します。\n3. FIR出力のON／OFFを決め、FIRを使う場合はタップ長（係数数）や自動クロップ（応答への影響を確認しながら長さを短縮）を確認します。必要に応じてバッフル補正（前面寸法による低域側のレベル変化の補正）、EQ（イコライザー）ファイル、出力形式を設定します。\n4. システム構成・PhaseEQ連携でチャンネルと目標特性を設定し、PhaseEQの測定データを各チャンネルに割り当てます。\n5. 必要に応じてPhaseEQへ送信し、各チャンネルのIIR（無限インパルス応答フィルター）／FIR補正を調整してマルチウェイへ返します。目標やクロスを変更した場合は再送信して補正を更新します。\n6. 再計算してグラフとSystem Sum（システムの合成応答）を確認し、必要に応じてゲイン、極性、位相・時間整合を調整します。\n7. System Library（システム設定の保存先）と作業バックアップに保存し、問題なければ各帯域のFIRや、互換性を確認した実機DSP（デジタル信号処理装置）用パッケージをダウンロードします。",
+    "en": "1. Choose the crossover topology in the sidebar and check the sample rate in Settings. Select +SUB for a SUB (subwoofer).\n2. Set each crossover from top to bottom. For Kaiser-window FIR (finite impulse response), set cycles, beta (window shape) and overlap as needed.\n3. Choose FIR ON/OFF, then check taps (coefficient count) and auto crop (shortening while checking response effects). Set baffle compensation (front-dimension bass response), EQ (equalizer) files and output format as needed.\n4. Configure channels and targets and assign measurement data from PhaseEQ.\n5. Send to PhaseEQ, adjust IIR (infinite impulse response) or FIR correction and return it. Resend when changing targets or crossovers.\n6. Recalculate and check graphs and System Sum (combined response); adjust gain, polarity and phase/time alignment as needed.\n7. Save to System Library (system settings storage) and a working backup, then download FIR or a device-compatible DSP (digital signal processor) package."
+  },
+  "ui.026467c81c51f1": {
+    "source": "音響ターゲット（測定したスピーカー応答を補正して目指す特性）を使用する場合の手順です。",
+    "ja": "音響ターゲット（測定したスピーカー応答を補正して目指す特性）を使用する場合の手順です。",
+    "en": "Workflow for an acoustic target (the desired response after correcting the measured speaker response)."
+  },
+  "ui.9e33f4cda70488": {
+    "source": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は直接適用するHP（ハイパス）・LP（ローパス）をFIR（有限インパルス応答）／IIR（無限インパルス応答）と周波数で表示します。スルー・未適用は---です。音響目標へ渡した境界は周波数を残して（音響目標）を付けます。これは直接出力へ追加するIIR段とは区別します。APはHP／LPへ含めません。多段IIRの構成ではHPを複数表示する場合があります。",
+    "ja": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は直接適用するHP（ハイパス）・LP（ローパス）をFIR（有限インパルス応答）／IIR（無限インパルス応答）と周波数で表示します。スルー・未適用は---です。音響目標へ渡した境界は周波数を残して（音響目標）を付けます。これは直接出力へ追加するIIR段とは区別します。APはHP／LPへ含めません。多段IIRの構成ではHPを複数表示する場合があります。",
+    "en": "AP (all-pass) rotates phase while retaining magnitude. Structural phase compensation addresses crossover phase differences. Measurement-based time alignment separately matches driver arrival times with delay.\n\n1. Set crossover methods and frequencies, then channel AP settings.\n2. Check measurement inputs, timing reference and analysis in the phase/time alignment controls.\n3. Check summed response, phase and delay after applying; undo as needed.\n4. Save shared outputs and the System separately.\n\nAnalysis covers all eligible channels independently of the displayed channel and applies them together. A causal offset (common delay added to avoid negative delays) is used; gain stays unchanged. Check input warnings and availability in the analysis controls.\n\nOutput split shows directly applied HP (high-pass) and LP (low-pass), their FIR (finite impulse response) or IIR (infinite impulse response) category and frequencies. Through or inactive stages show ---. Acoustic-target boundaries retain their frequency and are marked (acoustic target), separately from direct output IIR stages. AP is not included as HP/LP. Cascaded IIR can show multiple HP stages."
+  },
+  "ui.5a59995f512d4f": {
+    "source": "（音響目標）",
+    "ja": "（音響目標）",
+    "en": " (acoustic target)"
+  },
+  "ui.ba402c6c98f804": {
+    "source": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は、選択したHP（ハイパス）・LP（ローパス）のFIR（有限インパルス応答）／IIR（無限インパルス応答）分類と周波数を表示します。音響ターゲットやFIR ON／OFFを切り替えても設定値を表示します。境界なし・スルーは---です。多段IIRの内部段やAPではなく、そのチャンネルに隣接する境界の設定を示します。実際の適用状態と係数は出力明細で確認してください。",
+    "ja": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は、選択したHP（ハイパス）・LP（ローパス）のFIR（有限インパルス応答）／IIR（無限インパルス応答）分類と周波数を表示します。音響ターゲットやFIR ON／OFFを切り替えても設定値を表示します。境界なし・スルーは---です。多段IIRの内部段やAPではなく、そのチャンネルに隣接する境界の設定を示します。実際の適用状態と係数は出力明細で確認してください。",
+    "en": "AP (all-pass) rotates phase while retaining magnitude. Structural phase compensation addresses crossover phase differences. Measurement-based time alignment separately matches driver arrival times with delay.\n\n1. Set crossover methods and frequencies, then channel AP settings.\n2. Check measurement inputs, timing reference and analysis in the phase/time alignment controls.\n3. Check summed response, phase and delay after applying; undo as needed.\n4. Save shared outputs and the System separately.\n\nAnalysis covers all eligible channels independently of the displayed channel and applies them together. A causal offset (common delay added to avoid negative delays) is used; gain stays unchanged. Check input warnings and availability in the analysis controls.\n\nOutput split shows the configured adjacent HP (high-pass) and LP (low-pass) FIR (finite impulse response) or IIR (infinite impulse response) category and frequencies. Settings remain visible with acoustic targets or FIR ON/OFF. Missing boundaries and Through show ---. Internal cascaded IIR stages and AP are not listed here. Check output details for applied stages and coefficients."
   }
 }

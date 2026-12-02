@@ -4,6 +4,17 @@ from collections.abc import Mapping
 GRAPH_MODE_OPTIONS = ("Light", "Interactive")
 DEFAULT_GRAPH_MODE = "Light"
 
+STUDIO_DISPLAY_FIELDS = (
+    'db_min', 'gain_y_min_db', 'gain_y_max_db', 'phase_gain_mask_db',
+    'graph_mode', 'graph_max_points', 'auto_update',
+)
+
+
+def preserve_studio_restart_display(system_settings: Mapping, latest_settings: Mapping) -> dict:
+    """Keep last display choices when automatically reopening the active System."""
+    return {**system_settings, **{key: latest_settings[key] for key in STUDIO_DISPLAY_FIELDS
+                                  if key in latest_settings}}
+
 
 def current_graph_mode(state: Mapping) -> str:
     """Read committed presentation state without restoring or changing widgets."""

@@ -45,8 +45,8 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
     if initial and record is not None:
         return True
     st.caption(display_text('共通出力の変更は全Systemへ反映します。未使用枠も設定を保持します。'))
-    from utils.multiway_output_access import available_output_numbers
-    available = available_output_numbers()
+    from utils.multiway_output_access import available_output_numbers, maximum_active_outputs
+    available = _editable_outputs(state, current_mode)
     pool = state.setdefault('_output_pool_draft', new_pool())
     revision = int(state.get('_output_pool_revision', 0))
     if record is not None and record.revision != revision:
@@ -55,8 +55,8 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
         def request_notice():
             state['_output_storage_notice_requested'] = True
         st.button(display_text('保存方法の変更について'), key='_output_storage_notice_open', on_click=request_notice)
-        if len(available) == 4:
-            st.caption(display_text('Free版はCH 01〜CH 04を利用できます。内部は12出力で、CH 05〜CH 12の保存設定も保持します。'))
+        if maximum_active_outputs() == 4:
+            st.caption(display_text('Free版は選択中の構成の出力を使用します（同時に4出力まで）。未使用の設定も内部12出力に保持します。'))
         if '_output_pool_import_candidate' in state:
             st.info(display_text('再開ZIPの共通12出力は候補として保持しています。採用前に現在の設定をバックアップしてください。'))
             if st.button(display_text('再開ZIPの共通12出力を編集候補にする'), key='_output_pool_resume_candidate'):
@@ -66,16 +66,16 @@ def render_output_library(path, system_path, exchange_root, *, initial=False, cu
         if not initial:
             rows = [dict(output=f'CH {output["number"]:02}', memo=output['independent']['memo'],
                          source=output['source'].get('name', '') or '---') for output in pool['outputs'] if output['number'] in available]
-            key = f'_output_pool_summary_{revision}'
+            key = f'_output_pool_summary_{revision}_{available}'
 
             def commit():
                 edited = deepcopy(state['_output_pool_draft'])
                 for row, changes in state.get(key, {}).get('edited_rows', {}).items():
                     if int(row) in range(len(available)) and 'memo' in changes and isinstance(changes['memo'], str):
-                        edited['outputs'][int(row)]['independent']['memo'] = changes['memo']
+                        edited['outputs'][available[int(row)] - 1]['independent']['memo'] = changes['memo']
                 state['_output_pool_draft'] = edited
 
-            data_editor(pd.DataFrame(rows), key=key, label=display_text('共通12出力'), max_height=0,
+            data_editor(pd.DataFrame(rows), key=key, label=display_text('使用中の共通出力'), max_height=0,
                         column_config={'output': st.column_config.TextColumn(display_text('出力')),
                                        'memo': st.column_config.TextColumn(display_text('メモ（左右独立）')),
                                        'source': st.column_config.TextColumn(display_text('採用元'))},
@@ -136,7 +136,9 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
                                   dict(name=by_id[identifier].system.name if identifier in by_id else display_text('旧System'),
                                        mode=saved.snapshot['mode']))
     current_mode = current_mode or st.session_state.get('settings', {}).get('last_mode', '---')
-    routes = st.session_state.get('settings', {}).get('output_routes', {}).get(current_mode, {})
+    from utils.multiway_output_presets import preset_routes, topology_specs
+    from utils.multiway_output_access import available_output_numbers
+    routes = preset_routes(current_mode, topology_specs(current_mode, shared_sub=bool(st.session_state.get('settings', {}).get('shared_sub', False))), available_output_numbers())
     common = st.session_state.get('_output_pool_link_mode', st.session_state.get('settings', {}).get('output_link_mode')) == 'common'
     st.caption(display_text('現在の構成') + f'：{current_mode}')
     st.caption(display_text('採用元は旧登録の保存時の構成です。現在の構成への切替操作とは異なります。'))
@@ -166,30 +168,27 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
                          sample_rate_hz=snapshot['sample_rate_hz'], revision=chosen,
                          channels=tuple(MultiwayChannelReference(**item) for item in snapshot['channels']))
     st.caption(display_text('選択中の採用元') + '：' + system_label(system))
-    channels = {c.channel_id: c for c in system.channels}
-    labels = {'': display_text('現在の共通設定を維持'), **{key:f'{system.mode} / {c.group} {c.band} · {c.name}' for key,c in channels.items()}}
-    key = f'_output_import_choices_{system.id}_{chosen}'
-    from utils.multiway_output_access import available_output_numbers
-    available = available_output_numbers()
-    if len(available) == 4:
-        st.caption(display_text('Free版の移行先はCH 01〜CH 04です。CH 05〜CH 12の設定は保持します。'))
+    from utils.multiway_output_presets import migration_selections
+    try:
+        selections = migration_selections(system, routes)
+    except ValueError:
+        st.error(display_text('採用元の帯域役割が重複しているため、自動割当を停止しました。採用元のチャンネル構成を確認してください。'))
+        return
+    selection_by_number = {number: channel for number, channel, _source in selections}
+    available = _editable_outputs(st.session_state, current_mode)
+    st.caption(display_text('現在の構成の出力先へ、採用元の帯域役割と左右を照合して自動割当します。一致しない出力は現在の共通設定を維持します。'))
     rows = [dict(output=f'CH {i:02}', current=current_route_label(i, current_mode, routes),
                  adopted=source_label(pool['outputs'][effective_source_number(i, routes, common) - 1]['source'], identities),
-                 source=labels['']) for i in available]
-    data_editor(pd.DataFrame(rows), key=key, label=display_text('従来設定の取込み先'), max_height=0,
+                 source=(f'{system.mode} / {selection_by_number[i].group} {selection_by_number[i].band} · {selection_by_number[i].name}'
+                         if i in selection_by_number else display_text('現在の共通設定を維持'))) for i in available]
+    data_editor(pd.DataFrame(rows), key=f'_output_import_preview_{system.id}_{chosen}_{current_mode}_{available}',
+                label=display_text('従来設定の取込み先'), max_height=0,
                 column_config={'output': st.column_config.TextColumn(display_text('出力')),
                                'current': st.column_config.TextColumn(display_text('現在の割当')),
                                'adopted': st.column_config.TextColumn(display_text('現在の設定元')),
-                               'source': st.column_config.SelectboxColumn(display_text('取込み候補'), options=list(labels.values()))},
+                               'source': st.column_config.TextColumn(display_text('自動割当の取込み元'))},
                 column_widths={'output':80, 'current':200, 'adopted':340, 'source':290},
-                disabled=['output', 'current', 'adopted'], on_change=lambda: None, args=())
-    choices = st.session_state.get(key, {}).get('edited_rows', {})
-    selections = []
-    for row, fields in choices.items():
-        value = fields.get('source', '')
-        channel_id = next((identifier for identifier,label in labels.items() if label == value), '')
-        if channel_id:
-            selections.append((int(row) + 1, channels[channel_id], system))
+                disabled=True, on_change=lambda: None, args=())
     if selections:
         st.caption(' / '.join(f'CH {number:02} ← {channel.name} · {channel.gain_db:g} dB · {channel.delay_samples:g} samples' for number,channel,_ in selections))
     if st.button(display_text('選択内容を保存して有効にする'), key='_output_import_apply', disabled=not selections):
@@ -211,3 +210,13 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
             st.rerun()
         except (OSError, ValueError, sqlite3.Error) as exc:
             st.error(str(exc))
+
+
+def _editable_outputs(state, mode):
+    from utils.multiway_output_access import available_output_numbers, maximum_active_outputs, require_available_outputs
+    from utils.multiway_output_presets import preset_routes, topology_specs
+    mode = mode or state.get('settings', {}).get('last_mode', '2Way')
+    shared = bool(state.get('settings', {}).get('shared_sub', False))
+    numbers = tuple(sorted(preset_routes(mode, topology_specs(mode, shared_sub=shared), available_output_numbers()).values()))
+    require_available_outputs(numbers)
+    return numbers

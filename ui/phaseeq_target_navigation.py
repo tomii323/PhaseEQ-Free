@@ -27,6 +27,8 @@ def render_target_menu_button(root):
             request = request_target_menu(root)
             if request:
                 st.session_state['_sent_target_menu_request'] = request
+                from ui.browser_presence import show_browser_navigation_notice
+                show_browser_navigation_notice('phaseeq', destination=ui_message('ui.a85fb6496b7f2d'))
             else:
                 st.info(ui_message('ui.0e6e12a5d9628f'))
         _target_navigation_status(root)

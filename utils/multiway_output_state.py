@@ -92,6 +92,18 @@ def capture_upload(state, prefix, kind):
         assets[kind] = encode_asset(upload['name'], upload['data'])
 
 
+def commit_link_mode(state, key='_output_pool_link_mode'):
+    """Discard an event invalidated by restoration instead of applying stale state."""
+    if key not in state:
+        return False
+    value = state[key]
+    if value not in ('common', 'independent'):
+        raise ValueError('Unsupported output link mode')
+    state['settings'] = dict(state.get('settings', {}), output_link_mode=value, output_layout='Stereo')
+    state.pop('_output_pool_projected', None)
+    return True
+
+
 def output_frames(state, mode, conf, split_firs):
     """Resolve frames from output-owned taps through the existing FIR policy."""
     from crossover_engine.bank import MODE_BANDS

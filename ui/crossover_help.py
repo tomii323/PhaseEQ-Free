@@ -4,6 +4,7 @@ import streamlit as st
 from composite_engine.crossover_help import (
     acoustic_flow_text, filter_comparison_text, kaiser_adjustment_text,
     method_usage_text, setup_guide_text,
+    crossover_terms_text,
 )
 from composite_engine.kaiser_help import KAISER_SLOPE_GUIDE
 from composite_engine.phase_alignment_help import structural_phase_guide_text, structural_phase_labels
@@ -18,7 +19,7 @@ def render_structural_phase_guide() -> None:
 
 
 def render_filter_comparison(*, expandable: bool = False) -> None:
-    content = setup_guide_text(current_language()) + "\n" + filter_comparison_text(current_language())
+    content = crossover_terms_text(current_language()) + "\n\n" + setup_guide_text(current_language()) + "\n" + filter_comparison_text(current_language())
     if expandable:
         label = "Choosing a crossover filter" if current_language() == "en" else "帯域分割フィルターの使い分け"
         with st.expander(label, expanded=False):

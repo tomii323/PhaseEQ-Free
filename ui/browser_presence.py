@@ -3,9 +3,41 @@ import uuid
 import hashlib
 
 import streamlit as st
-from utils.ui_localization import display_text
+from utils.ui_localization import display_text, ui_message
 
 from utils.browser_presence import browser_is_open, publish_presence
+from utils.browser_navigation_preferences import read_navigation_notice_enabled, save_navigation_notice_enabled
+
+
+def _notice_enabled():
+    try:
+        return read_navigation_notice_enabled()
+    except (OSError, ValueError) as exc:
+        st.warning(display_text('案内ダイアログの設定を読み込めません：') + str(exc))
+        return True
+
+
+def _save_notice_preference(enabled):
+    try:
+        save_navigation_notice_enabled(enabled)
+    except (OSError, ValueError) as exc:
+        st.session_state['_browser_notice_save_error'] = str(exc)
+
+
+def _render_notice_save_error():
+    if error := st.session_state.pop('_browser_notice_save_error', None):
+        st.error(display_text('案内ダイアログの設定を保存できません：') + error)
+
+
+def render_navigation_notice_setting(*, key):
+    st.session_state[key] = _notice_enabled()
+
+    def changed():
+        _save_notice_preference(bool(st.session_state[key]))
+
+    st.checkbox(display_text('タブ切替の案内ダイアログを表示'), key=key, on_change=changed)
+    st.caption(display_text('PhaseEQとマルチウェイで共通です。OFFにした後も、この設定からONに戻せます。'))
+    _render_notice_save_error()
 
 
 def ensure_browser_presence(root, app):
@@ -44,9 +76,40 @@ def browser_presence(root, app):
 
 def launch_button(root, app, label, url, *, disabled=False):
     opened = browser_is_open(root, app)
+    key = "launch_" + hashlib.sha256(f"{app}:{label}:{url}".encode()).hexdigest()[:16]
     st.link_button(
         display_text(label), url,
-        key="launch_" + hashlib.sha256(f"{app}:{label}:{url}".encode()).hexdigest()[:16],
-        disabled=disabled or opened, width="stretch", icon=":material/open_in_new:",
+        key=key, disabled=disabled or opened, width="stretch", icon=":material/open_in_new:",
         help="既存のタブで操作してください。画面を閉じると約15秒後に再び開けます。" if opened else None,
     )
+    if opened and _notice_enabled() and st.button(display_text('タブ切替の案内'), key=key + '_notice',
+                            disabled=disabled, width='stretch', icon=':material/tab:'):
+        show_browser_navigation_notice(app)
+
+
+def show_browser_navigation_notice(app, *, message=None, destination=None):
+    """Prompt a manual tab switch without reloading or reopening the peer."""
+    if not _notice_enabled():
+        return
+    label = {"phaseeq": "PhaseEQ", "multiway": display_text("マルチウェイ")}[app]
+    opt_out_key = '_browser_navigation_do_not_show_again'
+    st.session_state[opt_out_key] = False
+
+    def opt_out_changed():
+        _save_notice_preference(not st.session_state[opt_out_key])
+
+    @st.dialog(ui_message('ui.90b0880abfcd7a', p0=label), on_dismiss='ignore')
+    def notice():
+        st.info(message or ui_message('ui.1741d49026797f', p0=label))
+        if destination:
+            st.write(destination)
+        st.caption(display_text('この案内は、右上の×またはEscキーで閉じられます。'))
+        st.checkbox(display_text('次回から表示しない'), key=opt_out_key, on_change=opt_out_changed)
+        _render_notice_save_error()
+
+    notice()
+
+
+def prompt_existing_browser(root, app, *, message=None, destination=None):
+    if browser_is_open(root, app):
+        show_browser_navigation_notice(app, message=message, destination=destination)

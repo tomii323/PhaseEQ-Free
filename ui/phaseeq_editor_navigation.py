@@ -1,9 +1,22 @@
 """Receive editor requests through the existing transactional context switch."""
 import streamlit as st
 
-from utils.phaseeq_editor_navigation import EDITOR_PAGES, read_editor_request
+from utils.phaseeq_editor_navigation import EDITOR_PAGES, editor_url, read_editor_request
 from utils.composite_exchange import read_composite_assignment
 from utils.ui_localization import display_text
+
+
+def render_editor_navigation_destination(base_url, assignment_id, channel_id, page, *, existing_session):
+    """Share the destination guidance for EQ and measurement navigation."""
+    if existing_session:
+        from ui.browser_presence import show_browser_navigation_notice
+        show_browser_navigation_notice(
+            'phaseeq',
+            message=display_text('開いているPhaseEQに編集先を通知しました。ブラウザーのPhaseEQタブへ切り替えて、対象チャンネルと編集メニューを確認してください。'),
+            destination=display_text('測定データ') if page == 'Multiway Assignment' else page)
+    else:
+        st.link_button(display_text('送信したWayをPhaseEQで開く'),
+                       editor_url(base_url, assignment_id, channel_id, page))
 
 
 def receive_editor_request(root):

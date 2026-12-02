@@ -407,7 +407,7 @@ from utils.speaker_web_import import (
     parse_pasted_speaker_specs,
 )
 from ui.multiway_send import render_multiway_send_shortcut
-from ui.browser_presence import browser_presence, launch_button
+from ui.browser_presence import browser_presence, launch_button, prompt_existing_browser, render_navigation_notice_setting
 from ui.measurement_view import render_measurement_controls, render_measurement_results
 from ui.guided_measurement_view import render_guided_measurement, render_guided_results, standard_audio_service
 import utils.ui_schema as ui_schema
@@ -4846,7 +4846,10 @@ def _reset_project_state_to_defaults() -> None:
 def _reset_composite_channel_workspace(assignment: Any) -> None:
     """Start a clean PhaseEQ workspace at one Composite channel boundary."""
     common_fft = st.session_state.get("analysis_fft_size")
+    common_graph_mode = current_graph_mode(st.session_state)
     _reset_project_state_to_defaults()
+    st.session_state["graph_mode"] = common_graph_mode
+    st.session_state["graph_mode_widget"] = common_graph_mode
     for key in (
         "_composite_workspace_restore_revision",
         "_composite_workspace_restore_id",
@@ -17746,6 +17749,7 @@ if active_page == "Common Settings":
   with editor_window:
         render_language_setting(key="phaseeq_ui_language")
         render_help_setting(key="phaseeq_help_delay")
+        render_navigation_notice_setting(key="phaseeq_navigation_notice")
         render_manual_links(key="phaseeq_quick_manual")
         render_update_settings(APP_ROOT, APP_VERSION)
         with st.container(border=True):
@@ -17758,6 +17762,7 @@ if active_page == "Common Settings":
             _selectbox_setting_widget(
                 ui_message('ui.5e23ec6a300dc6'), GRAPH_MODE_OPTIONS, "graph_mode",
                 default=DEFAULT_GRAPH_MODE, help=ui_message('ui.19d2181974cb26'),
+                format_func=lambda value: display_text(value) if value == "Light" else str(value),
                 canonical_wins=True,
             )
             st.session_state["graph_max_points"] = DEFAULT_GRAPH_MAX_POINTS
@@ -22938,6 +22943,7 @@ with live_result_body_window:
                             if not composite_assignment_fir_enabled else "。"
                         )
                     )
+                    prompt_existing_browser(STORAGE_PATHS["composite_exchange"], "multiway")
                     if composite_assignment is not None and composite_assignment.return_url:
                         current_composite_url = os.environ.get(
                             "COMPOSITE_ENGINE_URL",

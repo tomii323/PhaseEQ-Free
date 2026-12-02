@@ -6,6 +6,28 @@ from crossover_engine.recipe import iir_config
 from utils.ui_localization import ui_message, display_text
 
 
+def output_split_summary(recipe, *, fir_enabled):
+    """Show configured adjacent boundaries independently of application state."""
+    from crossover_engine.recipe import validate
+    from crossover_engine.methods import boundary_method
+    from crossover_engine.iir import crossover_edges_hz
+    validate(recipe)
+    boundaries = recipe['boundaries']
+    index = recipe['ordered_ways'].index(recipe['way'])
+    stages = {'HP': [], 'LP': []}
+    for position in (index - 1, index):
+        if not 0 <= position < len(boundaries):
+            continue
+        item = boundaries[position]
+        kind = boundary_method(item['method']).kind
+        if kind == 'through':
+            continue
+        side = 'HP' if position < index else 'LP'
+        lp, hp = crossover_edges_hz(item['base_crossover_hz'], item['overlap_oct'])
+        stages[side].append(f'{kind.upper()} {format_frequency(hp if side == "HP" else lp)} Hz')
+    return '\n'.join(f'{side}：' + (' / '.join(stages[side]) or '---') for side in ('HP', 'LP'))
+
+
 def render_output_iir_summary(recipe):
     """Show the direct DSP chain independently of FIR generation and target settings."""
     from crossover_engine.alignment import output_sos, output_polarity, target_crossover_polarity, separate_polarity
