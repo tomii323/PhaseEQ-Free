@@ -128,7 +128,7 @@ def measurement_result_matches(root, assignment, result, *, allow_retained_filte
     published = (status.published_at or status.updated_at) if status else ''
     # Already published filters survive release/reassignment. The source resolver
     # and apply step mask their Speaker snapshot; a late stale publication fails.
-    if allow_retained_filters and published and datetime.fromisoformat(published.replace('Z', '+00:00')) <= datetime.fromisoformat(item['updated_at']):
+    if allow_retained_filters and published and item.get('updated_at') and datetime.fromisoformat(published.replace('Z', '+00:00')) <= datetime.fromisoformat(item['updated_at']):
         return True
     if input_is_empty(item):
         return False
@@ -137,7 +137,7 @@ def measurement_result_matches(root, assignment, result, *, allow_retained_filte
     if item.get('state') == 'assigned':
         return False
     # Old publishers have no generation. Accept only before a later explicit change.
-    return bool(published and datetime.fromisoformat(published.replace('Z', '+00:00'))
+    return bool(published and item.get('updated_at') and datetime.fromisoformat(published.replace('Z', '+00:00'))
                 >= datetime.fromisoformat(item['updated_at']))
 
 
@@ -218,6 +218,10 @@ def measurement_input_record(item, db_path):
         payload = dict(item['response'], timing_provenance=item.get('timing_provenance'),
                        input_calibration_state=item.get('calibration_state'),
                        external_mic_calibration_applied=item.get('calibration_state') in {'measurement_calibrated', 'legacy_calibrated'})
+    from utils.measurement_handoff import preserve_handoff_context
+    payload = preserve_handoff_context(payload, item)
+    from utils.measurement_handoff import input_impulse
+    input_impulse(payload)
     try:
         return SpeakerMeasurementRecord(id=item['measurement_id'], name=item['name'],
             response_payload=deepcopy(payload), **item.get('metadata', {}))
@@ -254,7 +258,9 @@ def apply_measurement_inputs(root, workspace, rows, *, inputs=None):
         assignment_id = str(row.get('phaseeq_assignment_id', ''))
         status = read_phaseeq_assignment_status(root, assignment_id=assignment_id) if assignment_id else None
         published = (status.published_at or status.updated_at) if status else ''
-        supersedes = (not published or datetime.fromisoformat(published.replace('Z', '+00:00'))
+        # Legacy snapshots may lack a timestamp. Without a matching request,
+        # retain their explicit input rather than guessing publication order.
+        supersedes = (not published or not item.get('updated_at') or datetime.fromisoformat(published.replace('Z', '+00:00'))
                       <= datetime.fromisoformat(item['updated_at']))
         result = getattr(status, 'result', None)
         if isinstance(result, dict) and result.get('measurement_input_request_id') is not None:

@@ -44,6 +44,29 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
         return
     from utils.multiway_output_access import require_available_rows
     require_available_rows(rows)
+    from utils.multiway_pair_policy import enabled as paired_policy, effective_payload, store_return, transport_payload
+    paired = paired_policy(pool)
+    routes = {f"{row['group']}:{row['band']}": state['_output_pool_owners'][row['_state_prefix']]['number']
+              for row in rows if paired and row.get('group') and row.get('_state_prefix') in state.get('_output_pool_owners', {})}
+    common = state.get('_output_pool_link_mode') == 'common'
+    # Publish all validated pair returns before rendering either side. A Right
+    # return must be visible in Left's first completed frame as well.
+    if paired:
+        for row in rows:
+            owner = state.get('_output_pool_owners', {}).get(row.get('_state_prefix'))
+            if owner is None or owner['kind'] == 'shared_sub':
+                continue
+            working, assignment = row.get('phaseeq_working_session'), row.get('phaseeq_assignment_id')
+            current = state.get('_output_pool_outgoing', {}).get(row['channel_id'])
+            if not (working and assignment and assignment == current
+                    and row.get('phaseeq_status_state') == 'Ready' and Path(working).is_file()):
+                continue
+            payload = config_payload_from_project_zip(io.BytesIO(Path(working).read_bytes()))
+            physical = pool['outputs'][owner['number'] - 1]
+            publication = content_sha256([assignment, payload])
+            if publication != physical['source'].get('pair_return_signature'):
+                store_return(pool, owner['number'], payload, routes, common)
+                physical['source']['pair_return_signature'] = publication
     pending_measurements = {}
     for row in rows:
         prefix = row.get('_state_prefix')
@@ -64,7 +87,8 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
         if working and Path(working).is_file() and row.get('phaseeq_status_state') == 'Ready' and assignment == current:
             # Publication validation precedes this call in the existing receiver.
             payload = config_payload_from_project_zip(io.BytesIO(Path(working).read_bytes()))
-            source['phaseeq'] = deepcopy(payload)
+            if not paired or owner['kind'] == 'shared_sub':
+                source['phaseeq'] = deepcopy(payload)
         for kind in ('iir', 'additional_fir'):
             cache = state.setdefault('_composite_channel_upload_cache', {})
             cached = cache.get(f'{prefix}:{kind}')
@@ -73,6 +97,9 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
         if physical.get('measurements') is not None:
             pending_measurements[row['channel_id']] = deepcopy(physical['measurements'])
         payload = source.get('phaseeq')
+        if paired:
+            payload = (transport_payload(payload) if owner['kind'] == 'shared_sub'
+                       else effective_payload(pool, owner['number'], routes, common))
         row['output_legacy_firs'] = [decode_asset(asset) for asset in source['assets'].get('legacy_firs', [])]
         if payload is not None:
             taps = int(row.get('output_frame', {}).get('tap_count') or row['output_taps'] or band_taps.get(row['band'], 0) or payload['config']['taps'])

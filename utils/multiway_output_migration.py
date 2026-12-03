@@ -25,6 +25,7 @@ def decode_asset(asset):
 def import_channels(pool, selections):
     """Selections are explicit (number, channel, system); absence means keep."""
     from utils.multiway_output_access import require_available_outputs
+    from utils.multiway_output_alignment import legacy_sections
     selections = list(selections)
     require_available_outputs(number for number, _channel, _system in selections)
     result = deepcopy(pool)
@@ -41,6 +42,7 @@ def import_channels(pool, selections):
         settings = dict(PARAMETERS, enabled=channel.enabled, gain=channel.gain_db,
                         polarity='Normal (+)' if channel.polarity == 1 else 'Invert (-)',
                         delay=channel.delay_samples, dc_gain_normalize=channel.dc_gain_normalize,
+                        auto_alignment_allpass=legacy_sections(channel.auto_alignment_allpass, system.sample_rate_hz),
                         auto_alignment_delay=channel.auto_alignment_delay_samples,
                         auto_alignment_measurement_delay_samples=channel.auto_alignment_measurement_delay_samples,
                         taps=int(system.settings.get(system.mode, {}).get('crop_lens', {}).get(channel.band, 0)),
@@ -83,7 +85,9 @@ def attach_legacy_assets(output, system, channel, directory):
         path = Path(directory) / f'{channel.band}_eq{index + 1}_{basename}'
         if not path.is_file():
             raise ValueError(f'Legacy EQ asset is missing: {basename}')
-        assets.append(encode_asset(basename, path.read_bytes()))
+        data = path.read_bytes()
+        legacy_fir_coefficients(basename, data)
+        assets.append(encode_asset(basename, data))
     output['assets']['legacy_firs'] = assets
 
 
@@ -93,3 +97,11 @@ def import_pool_payload(payload):
     if 'pool' not in payload:
         raise ValueError('Output pool backup is incomplete')
     return deepcopy(validate_pool(payload['pool']))
+
+
+def legacy_fir_coefficients(name, data):
+    """Retain the legacy TXT/CSV/BIN/WAV parser for both adoption and DSP."""
+    from composite_engine.multiway_studio.utils.io import load_fir_file
+    upload = io.BytesIO(data)
+    upload.name = name
+    return load_fir_file(upload)

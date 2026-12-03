@@ -42,22 +42,25 @@ LABELS = {
     'lp_cycles': 'LP FIR周期数\n共通', 'lp_beta': 'LPカイザー窓β\n共通',
     'auto_crop': '自動クロップ\n全体共通',
     'measurement_source': 'セット中の測定データ', 'Multiway Assignment': '測定データ',
+    'iir_link': 'IIR EQリンク', 'fir_link': 'FIR EQリンク',
     'IIR EQ': 'IIR EQ', 'file:iir': '追加IIR応答', 'iir_summary': '出力分割',
-    'FIR EQ': 'FIR EQ', 'file:additional_fir': '追加FIR',
+    'FIR EQ': 'FIR EQ', 'file:additional_fir': '追加FIR応答',
 }
 
 
 # Presentation only: coefficient generation and persisted field order stay unchanged.
 CHANNEL_DISPLAY_GROUPS = (
     ('identity', ('memo', 'enabled', 'measurement_source', 'Multiway Assignment')),
-    ('iir', ('IIR EQ', 'file:iir')),
-    ('ap', ('ap_enabled', 'ap_low', 'ap_high')),
-    ('fir', ('FIR EQ', 'dc_gain_normalize', 'file:additional_fir', 'taps')),
+    ('iir', ('IIR EQ', 'iir_link')),
+    ('fir', ('FIR EQ', 'fir_link', 'dc_gain_normalize', 'taps')),
     ('split', ('iir_summary',)),
-    ('lp', ('lp_frequency', 'lp_method', 'lp_target', 'lp_overlap', 'lp_cycles', 'lp_beta')),
-    ('hp', ('hp_frequency', 'hp_method', 'hp_target', 'hp_overlap', 'hp_cycles', 'hp_beta')),
+    ('lp', ('lp_frequency', 'lp_method', 'lp_target', 'lp_cycles', 'lp_beta')),
+    ('hp', ('hp_frequency', 'hp_method', 'hp_target', 'hp_cycles', 'hp_beta')),
+    ('ap', ('ap_enabled', 'ap_low', 'ap_high')),
     ('level', ('gain', 'polarity')),
     ('delay', ('delay', 'delay_ms', 'delay_cm')),
+    ('additional', ('file:iir', 'file:additional_fir')),
+    ('overlap', ('lp_overlap', 'hp_overlap')),
 )
 
 
@@ -120,10 +123,21 @@ def commit_matrix(state, owner, token, key, bindings, mode, frequencies, on_boun
         method_key = method_state_key(mode, index)
         if method_key in updates:
             updates[target_state_key(mode, index)] = acoustic_target_allowed(updates[method_key])
-    state.update(updates)
+    try:
+        from ui.multiway_pair_controls import collect_link_changes
+        collect_link_changes(state, updates)
+    except (ValueError, OSError) as exc:
+        state['_multiway_pair_error'] = str(exc)
+        state['_multiway_matrix_error'] = True
+        state.pop(projection_key, None)
+        return
     from utils.multiway_output_state import collect_changes
+    # Persist channel-owned values before widget writes can yield to a newer
+    # rerun. Reprojection must recover the accepted candidate, not old values.
     collect_changes(state, updates)
+    state.update(updates)
     commit_structural_channels(state, mode, updates)
+    state.pop('_multiway_pair_error', None)
     state.pop('_multiway_matrix_error', None)
     state.pop('_multiway_matrix_identity_error', None)
     if boundary_keys.intersection(updates):
@@ -138,6 +152,8 @@ def commit_matrix(state, owner, token, key, bindings, mode, frequencies, on_boun
         if on_adjustment_change is not None:
             on_adjustment_change()
     if updates:
+        if projection_key not in state:
+            return
         projection = state[projection_key]
         accepted = deepcopy(projection['rows'])
         for (row, column), target in tuple(bindings.items()):
@@ -184,6 +200,17 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         if navigation_channels is not None:
             for field in ('measurement_source', 'Multiway Assignment', 'IIR EQ', 'file:iir', 'iir_summary', 'FIR EQ', 'file:additional_fir'):
                 rows.append({'function': field, **{f'channel_{i}': None for i in range(len(specs))}})
+        from ui.multiway_pair_controls import link_bindings
+        pair_cells, pair_references = link_bindings(state, specs)
+        for category in ('iir', 'fir'):
+            if any(key[0] == category for key in pair_cells):
+                row_index = len(rows)
+                rows.append(dict(function=category + '_link', **{f'channel_{i}':
+                    pair_cells[(category, i)].value if (category, i) in pair_cells else None
+                    for i in range(len(specs))}))
+                for i in range(len(specs)):
+                    if (category, i) in pair_cells:
+                        bindings[(row_index, f'channel_{i}')] = pair_cells[(category, i)]
         available_fields = {row['function'] for row in rows}
         display_fields = tuple(field for _category, fields in CHANNEL_DISPLAY_GROUPS for field in fields if field in available_fields)
     index_by_field = {row['function']: index for index, row in enumerate(rows)}
@@ -221,7 +248,9 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     from ui.multiway_matrix_help import render_matrix_help
     if section != 'all':
         render_matrix_help(section)
-    if state.get('_multiway_matrix_identity_error'):
+    if state.get('_multiway_pair_error'):
+        st.warning(display_text(state['_multiway_pair_error']))
+    elif state.get('_multiway_matrix_identity_error'):
         st.warning(display_text('チャンネル名とCompositeグループを入力してください。有効なチャンネルで同じグループ・同じ名前の組合せは使用できません。変更前の設定を保持しています。'))
     elif state.get('_multiway_matrix_error'):
         st.warning(display_text('変更を適用できませんでした。周波数は10 Hz以上・ナイキスト周波数未満の昇順の整数、タップ数は範囲内の非負整数、重ね合わせは−1〜1 oct、FIR周期数・βは各欄の許容範囲内で入力してください。現在の設定を確認して再入力してください。'))
@@ -264,13 +293,23 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             cells[index][column] = ({
                 'kind': target.kind, 'options': target.options,
                 'disabled': target.disabled,
-                'option_labels': METHOD_LABELS if field.endswith('_method') else {'Normal (+)': '+', 'Invert (-)': '−'},
+                'option_labels': ({'legacy': display_text('従来方式'), 'individual': display_text('個別'), 'linked': display_text('左右リンク'),
+                                   'restore': display_text('リンク前に戻す')} if field.endswith('_link') else
+                                  METHOD_LABELS) if field.endswith(('_method', '_link')) else {'Normal (+)': '+', 'Invert (-)': '−'},
                 'min': target.minimum, 'max': target.maximum,
                 'step': 1 if field.endswith('_frequency') or field in ('delay', 'taps') else .01 if field.endswith(('_overlap', '_beta')) else .1,
                 'decimals': (FREQUENCY_DISPLAY_DIGITS if field.endswith('_frequency') else
                              0 if field == 'taps' else 2) if target.kind == 'number' else None,
                 'required': not target.allow_empty,
             } if target else {'disabled': True})
+    for category in ('iir', 'fir'):
+        field = category + '_link'
+        if field not in fields:
+            continue
+        row_index = fields.index(field)
+        for (kind, i), reference in pair_references.items():
+            if kind == category:
+                overrides.setdefault(row_index, {})[f'channel_{i}'] = reference
     navigation_actions = {}
     from utils.multiway_channel_ownership import right_shared_cells
     for (row, column), _left in right_shared_cells(specs, bindings, owners).items():
@@ -285,7 +324,8 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             row[column] = navigation_channels.get(prefix, {}).get('iir_summary', '---')
             cells[index][column] = {'disabled': True, 'lines': True}
         rows[index] = row
-        for kind, label in (('iir', '追加IIR応答'), ('additional_fir', '追加FIR')):
+        for kind in ('iir', 'additional_fir'):
+            label = LABELS[f'file:{kind}']
             index = fields.index(f'file:{kind}')
             row = {'function': display_text(label)}
             cells[index] = {}

@@ -173,6 +173,7 @@ def _render_shared_sub_sources(state, pool):
 
 
 def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, current_mode):
+    _render_legacy_workspace_candidates(path, system_path, exchange_root, pool, revision, current_mode)
     from utils.multiway_system_db import list_multiway_systems, list_multiway_system_revisions
     from utils.multiway_output_migration import preferred_legacy_revision
     systems = list_multiway_systems(system_path, include_archived=True)
@@ -255,6 +256,78 @@ def _render_legacy_candidates(path, system_path, exchange_root, pool, revision, 
             st.rerun()
         except (OSError, ValueError, sqlite3.Error) as exc:
             st.error(str(exc))
+
+
+def _render_legacy_workspace_candidates(path, system_path, exchange_root, pool, revision, current_mode):
+    from utils.multiway_legacy_workspace import legacy_workspace_sources, recover_legacy_workspace, channel_settings_system
+    from utils.multiway_output_presets import preset_routes, topology_specs
+    from utils.multiway_output_access import available_output_numbers
+    measurement_db = Path(system_path).parent / 'speaker_measurements.sqlite3'
+    sources, errors = legacy_workspace_sources(exchange_root, measurement_db=measurement_db)
+    for error in errors:
+        st.warning(error)
+    if not sources:
+        return
+    st.markdown('#### ' + display_text('System登録前の旧モノラル'))
+    selected = st.selectbox(display_text('旧モノラルの作業ZIP採用元'), [None, *range(len(sources))],
+        key='_output_legacy_workspace', format_func=lambda index: display_text('選択してください') if index is None else
+        f"{sources[index]['system'].mode} · {sources[index]['system'].name} · {sources[index]['system'].sample_rate_hz:,} Hz")
+    if selected is None:
+        return
+    source = sources[selected]
+    for item in source['system'].settings['speaker_input_assignments'].values():
+        for note in item.get('recovery_notes', []):
+            st.warning(note)
+    mode = current_mode or st.session_state.get('settings', {}).get('last_mode', '2Way')
+    routes = preset_routes(mode, topology_specs(mode,
+        shared_sub=bool(st.session_state.get('settings', {}).get('shared_sub', False))), available_output_numbers())
+    st.caption(display_text('同じ構成・周波数・チャンネルIDの公開済み作業ZIPを使用します。各チャンネルの最新公開時点のEQと原入力を復帰します。'))
+    st.caption(display_text('EQ・原入力は作業ZIPから、音量・ディレー・極性・タップ数は選択した旧Systemから復帰します。採用前の現在設定は復帰用Revisionに退避します。'))
+    from utils.multiway_system_db import list_multiway_systems
+    settings = st.session_state.get('settings', {})
+    fs = int(settings.get(mode, {}).get('fs', 48000))
+    controls = {}
+    for record in list_multiway_systems(system_path, include_archived=True):
+        try:
+            channel_settings_system(source, record.system, fs)
+        except ValueError:
+            continue
+        controls[record.system.id] = record.system
+    chosen = st.selectbox(display_text('音量・ディレー等の採用元System'), [None, *controls],
+        key=f'_output_legacy_controls_{source["signature"]}', format_func=lambda value:
+        display_text('選択してください') if value is None else system_label(controls[value]))
+    if chosen is None:
+        st.caption(display_text('音量・ディレーの保存値を確認できる旧Systemを選んでください。未選択では復帰しません。'))
+        return
+    control_system = controls[chosen]
+    st.caption(' / '.join(f'{channel.band}: {channel.gain_db:g} dB · {channel.delay_samples:g} samples'
+                         for channel in control_system.channels if channel.group == 'Main'))
+    from utils.multiway_output_presets import migration_selections
+    selections = migration_selections(source['system'], routes)
+    st.caption(' / '.join(f'CH {number:02} ← {channel.band}' for number, channel, _system in selections))
+    for channel, date in zip(source['system'].channels, source['dates']):
+        st.caption(f'{channel.band} · {date}')
+    if st.button(display_text('旧モノラルのEQ・入力を復帰して保存'), key='_output_legacy_workspace_apply'):
+        try:
+            candidate = recover_legacy_workspace(pool, exchange_root, source, routes,
+                shared_sub_outputs=[number for key, number in routes.items() if key == 'Sub:SUB'],
+                channel_settings_source=_current_legacy_controls(system_path, control_system), sample_rate_hz=fs,
+                measurement_db=measurement_db,
+                asset_directory=Path(system_path).parent.parent / 'composite_engine/multiway_studio/uploaded_eq')
+            saved = save_revision(path, candidate, expected_active=revision,
+                source=dict(system_id=source['system'].id, revision=1), backup_payload=pool)
+            _adopt(st.session_state, saved)
+            st.rerun()
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            st.error(str(exc))
+
+
+def _current_legacy_controls(path, selected):
+    from utils.multiway_system_db import get_multiway_system
+    current = get_multiway_system(path, selected.id)
+    if current is None or current.system != selected:
+        raise ValueError('音量・ディレーの採用元が変更されています。選び直してください。')
+    return current.system
 
 
 def _editable_outputs(state, mode):

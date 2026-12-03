@@ -1,8 +1,8 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.27**
+リリースバージョン: **v2.0.28**
 
-文書更新日: **2026-12-02**
+文書更新日: **2026-12-03**
 
 PhaseEQはスピーカーの測定応答から、目標特性、IIR／FIR補正、帯域分割を設計するアプリです。マルチウェイ画面では各チャンネルを合成し、位相・時間整合を調整して実機DSP用の係数を出力できます。
 
@@ -47,7 +47,7 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
-| [v2.0.27 更新案内](docs/distribution/release-notes-v2.0.27.md) | 旧モノラル・共通SUBの復帰、12出力初期化と退避、EQ・入力の保持 |
+| [v2.0.28 更新案内](docs/distribution/release-notes-v2.0.28.md) | IIR／FIR個別リンク・旧設定移行・起動エラー修正とルームEQ |
 | [v2.0.19 更新案内](docs/distribution/release-notes-v2.0.19.md) | 画像付きマニュアルの余白・画像サイズを調整し、全64ページへ更新 |
 | [v2.0.5 更新案内](docs/distribution/release-notes-v2.0.5.md) | C-DSP 8x12（192 kHz）のマルチウェイ専用出力 |
 | [v2.0.2 更新案内](docs/distribution/release-notes-v2.0.2.md) | REW IIR／CamillaDSP対応とマルチウェイ出力修正 |

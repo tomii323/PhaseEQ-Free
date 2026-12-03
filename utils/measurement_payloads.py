@@ -16,8 +16,10 @@ def speaker_calibration_state_from_measurement_payload(payload: Any) -> str:
     """Protect measured responses without interpreting arbitrary FRD as calibrated."""
     if not isinstance(payload, dict):
         return "raw"
-    if payload.get("input_calibration_state") == "measurement_calibration_unknown":
-        return "measurement_calibration_unknown"
+    if payload.get("input_calibration_state") in {
+        "legacy_calibrated", "measurement_calibrated", "measurement_calibration_unknown",
+    }:
+        return payload["input_calibration_state"]
     if payload.get("external_mic_calibration_applied") is True:
         return "measurement_calibrated"
     session = payload.get("measurement_session")

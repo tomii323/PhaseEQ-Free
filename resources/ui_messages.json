@@ -18438,5 +18438,40 @@
     "source": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は、選択したHP（ハイパス）・LP（ローパス）のFIR（有限インパルス応答）／IIR（無限インパルス応答）分類と周波数を表示します。音響ターゲットやFIR ON／OFFを切り替えても設定値を表示します。境界なし・スルーは---です。多段IIRの内部段やAPではなく、そのチャンネルに隣接する境界の設定を示します。実際の適用状態と係数は出力明細で確認してください。",
     "ja": "AP（オールパス）は振幅を保ちながら位相を回すフィルターです。位相構造補償は、帯域分割で生じる位相差を補う機能です。測定に基づく時間整合は、ユニット間の到達時間差をディレーでそろえる別の操作です。\n\n1. 分割方式・周波数を決め、チャンネル別APを設定します。\n2. 位相・時間整合欄で測定入力と時間基準を確認し、解析結果を確認します。\n3. 適用後の合成波・位相・ディレーを確認します。必要に応じて元へ戻します。\n4. 共通出力とSystemをそれぞれ保存します。\n\n表示中のチャンネルに依存せず、対象の全チャンネルを同時解析してまとめて適用します。因果化オフセット（負の遅延を避けるために加える共通遅延）を使用し、ゲインは変更しません。入力条件の警告と適用可否は解析欄で確認してください。\n\n出力分割は、選択したHP（ハイパス）・LP（ローパス）のFIR（有限インパルス応答）／IIR（無限インパルス応答）分類と周波数を表示します。音響ターゲットやFIR ON／OFFを切り替えても設定値を表示します。境界なし・スルーは---です。多段IIRの内部段やAPではなく、そのチャンネルに隣接する境界の設定を示します。実際の適用状態と係数は出力明細で確認してください。",
     "en": "AP (all-pass) rotates phase while retaining magnitude. Structural phase compensation addresses crossover phase differences. Measurement-based time alignment separately matches driver arrival times with delay.\n\n1. Set crossover methods and frequencies, then channel AP settings.\n2. Check measurement inputs, timing reference and analysis in the phase/time alignment controls.\n3. Check summed response, phase and delay after applying; undo as needed.\n4. Save shared outputs and the System separately.\n\nAnalysis covers all eligible channels independently of the displayed channel and applies them together. A causal offset (common delay added to avoid negative delays) is used; gain stays unchanged. Check input warnings and availability in the analysis controls.\n\nOutput split shows the configured adjacent HP (high-pass) and LP (low-pass) FIR (finite impulse response) or IIR (infinite impulse response) category and frequencies. Settings remain visible with acoustic targets or FIR ON/OFF. Missing boundaries and Through show ---. Internal cascaded IIR stages and AP are not listed here. Check output details for applied stages and coefficients."
+  },
+  "ui.d15cfd524c8d4c": {
+    "source": "{group} · 補正目標 · {name}",
+    "ja": "{group} · 補正目標 · {name}",
+    "en": "{group} · Correction target · {name}"
+  },
+  "ui.30af80d84954ba": {
+    "source": "{group} · 補正目標との差",
+    "ja": "{group} · 補正目標との差",
+    "en": "{group} · Error from target"
+  },
+  "ui.627c3f6c10d0f2": {
+    "source": "補正目標との誤差（合成応答 − 補正目標）",
+    "ja": "補正目標との誤差（合成応答 − 補正目標）",
+    "en": "Error from target (summed response − correction target)"
+  },
+  "ui.45ece643bb9a0b": {
+    "source": "ゲイン誤差 (dB)",
+    "ja": "ゲイン誤差 (dB)",
+    "en": "Gain error (dB)"
+  },
+  "ui.70b76ae2d7c663": {
+    "source": "位相誤差 (°)",
+    "ja": "位相誤差 (°)",
+    "en": "Phase error (°)"
+  },
+  "ui.d9ad288a90ed2b": {
+    "source": "誤差は合成応答から補正目標を引いた値です。位相差は±180°で表示し、現在のディレーを含みます。ルームEQがONの場合は、各グループの補正を含む目標と比較します。",
+    "ja": "誤差は合成応答から補正目標を引いた値です。位相差は±180°で表示し、現在のディレーを含みます。ルームEQがONの場合は、各グループの補正を含む目標と比較します。",
+    "en": "Error is the summed response minus the correction target. Phase error is wrapped to ±180° and includes the current delay. With Room EQ on, each group is compared with its corrected target."
+  },
+  "ui.b3dcffa6d35647": {
+    "source": "従来方式",
+    "ja": "従来方式",
+    "en": "Legacy policy"
   }
 }

@@ -988,6 +988,7 @@ def _studio_history_payload(system, rows):
     files_before = {}
     payload["phaseeq"] = {}
     payload["targets"] = {}
+    payload["base_targets"] = {}
     for row in rows:
         channel = str(row["channel_id"])
         assignment = str(row.get("latest_assignment_id", ""))
@@ -1012,6 +1013,7 @@ def _studio_history_payload(system, rows):
                 config_payload_from_project_zip(io.BytesIO(Path(workspace).read_bytes())))
         group = str(row["group"])
         payload["targets"][group] = _selected_group_target_definition(group, system.sample_rate_hz)
+        payload["base_targets"][group] = _selected_group_target_definition(group, system.sample_rate_hz, include_room=False)
     if any(Path(name).stat().st_mtime_ns != stamp for name, stamp in files_before.items()):
         raise HistoryPending("PhaseEQの設定同期を待っています。")
     for row in rows:
@@ -1043,6 +1045,7 @@ def _restore_studio_history(payload, identifier):
         channels.append(MultiwayChannelReference(**values))
     restored_settings = dict(payload["settings"])
     restored_settings["history_target_definitions"] = payload.get("targets", {})
+    restored_settings["history_base_target_definitions"] = payload.get("base_targets", payload.get("targets", {}))
     restored = replace(current, mode=payload["mode"], sample_rate_hz=int(payload["sample_rate_hz"]),
                        settings=restored_settings, channels=tuple(channels))
     restored.validate()
@@ -1099,6 +1102,7 @@ def _clone_studio_history(payload, name):
         validate_settings_restore(item)
     settings = dict(copied["settings"])
     settings["history_target_definitions"] = copied.get("targets", {})
+    settings["history_base_target_definitions"] = copied.get("base_targets", copied.get("targets", {}))
     if 'speaker_input_assignments' in settings:
         settings['speaker_input_assignments'] = {
             channel_ids[key]: {**value, 'request_id': uuid.uuid4().hex, 'project_name': name}
@@ -1543,6 +1547,7 @@ def _commit_group_target_choice(settings_key, widget_key, target_scope):
     targets[target_scope] = selected
     settings["group_target_presets"] = targets
     settings.pop("history_target_definitions", None)
+    settings.pop("history_base_target_definitions", None)
     st.session_state["settings"] = settings
     # An explicit new source supersedes the previous edit return, while its
     # saved session remains available. Do not let the URL reattach it next run.
@@ -1569,14 +1574,17 @@ def _group_target_choice(label, options, settings_key, target_scope, *, kind="se
 
 
 def _selected_group_target_definition(
-    group: str, sample_rate_hz: int,
+    group: str, sample_rate_hz: int, *, include_room: bool = True,
 ) -> dict[str, object] | None:
     """Resolve the Group Target shared by graphs and a PhaseEQ Assignment."""
+    from copy import deepcopy
     normalized_group = str(group).strip()
-    frozen = st.session_state.get("settings", {}).get("history_target_definitions", {})
-    if normalized_group in frozen:
-        return frozen[normalized_group]
-    target_scope = _group_target_scope(normalized_group)
+    settings = st.session_state.get("settings", {})
+    frozen = settings.get("history_base_target_definitions", settings.get("history_target_definitions", {}))
+    from utils.multiway_pair_policy import enabled as paired_policy
+    pool = st.session_state.get('_output_pool_draft')
+    paired = paired_policy(pool)
+    target_scope = 'Stereo' if paired and normalized_group == 'Sub' else _group_target_scope(normalized_group)
     _migrate_legacy_stereo_group_target_state()
     source = st.session_state.get(f"composite_studio_target_source_{target_scope}", "PhaseEQ preset")
     if source not in {"PhaseEQ preset", "Global Target", "Built-in"}:
@@ -1589,7 +1597,12 @@ def _selected_group_target_definition(
     selected = next((item for item in catalog if str(item["id"]) == selected_id), None)
     if selected is not None and selected.get("_summary"):
         selected = materialize_target_preset(Path(__file__).resolve().parents[3], selected)
-    return canonical_target_definition(selected) if selected is not None else None
+    definition = (deepcopy(frozen[normalized_group]) if normalized_group in frozen
+                  else canonical_target_definition(selected) if selected is not None else None)
+    if paired and include_room:
+        from utils.multiway_group_room_eq import effective_target
+        definition = effective_target(definition, pool, normalized_group, sample_rate_hz)
+    return definition
 
 
 def _fir_coefficients_are_identity(
@@ -2101,6 +2114,13 @@ def render_composite_sidebar(
             with management_host:
                 render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), current_mode=mode_key)
             return
+        from ui.multiway_pair_controls import ensure_policy
+        try:
+            ensure_policy(st.session_state, routes, common=link_mode == 'common', root=_exchange_root(),
+                scope=f"{current_record.system.id if current_record is not None else ''}:{int(sample_rate_hz)}")
+        except (OSError, ValueError) as exc:
+            st.error(display_text(f'左右EQリンクの移行を停止しました。現在の設定は保持しています: {exc}'))
+            return
         from utils.multiway_output_state import project_channels
         project_channels(st.session_state, [
             (band, _channel_state_prefix(band, group, stereo=True), group) for band, group in channel_specs],
@@ -2514,7 +2534,8 @@ def render_composite_sidebar(
         from utils.eq_link_exchange import invalidate_stale_returns
         try:
             _link_pending_names = invalidate_stale_returns(channel_rows, _exchange_root(),
-                f"{current_system.id if current_system is not None else ''}:{int(sample_rate_hz)}")
+                ('paired:' if st.session_state.get('_output_pool_draft', {}).get('sharing_policy') else '')
+                + f"{current_system.id if current_system is not None else ''}:{int(sample_rate_hz)}")
             if _link_pending_names:
                 st.warning(ui_message("ui.c7e71ed9d26de0") + ", ".join(_link_pending_names))
         except (OSError, ValueError) as exc:
@@ -2628,6 +2649,8 @@ def render_composite_sidebar(
             from ui.multiway_channel_matrix import render_channel_matrix
             from ui.alignment_target import output_split_summary
             with matrix_destination_host:
+                from ui.multiway_pair_controls import render_policy_controls
+                render_policy_controls(st.session_state, routes, common=link_mode == 'common')
                 render_channel_matrix(
                     matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
                     controls=boundary_controls, sample_rate=sample_rate_hz,
@@ -2649,13 +2672,6 @@ def render_composite_sidebar(
         editor_send = st.session_state.pop('_multiway_editor_send', None)
         if editor_send and editor_send[0] != st.session_state.get('_multiway_channel_editor_owner'):
             editor_send = None
-        from ui.studio_stereo_link import render_studio_link
-        try:
-            render_studio_link(st.session_state, _exchange_root(),
-                current_system.id if current_system is not None else "",
-                int(sample_rate_hz), assignment_rows)
-        except (OSError, ValueError) as exc:
-            st.error(f"Stereo Linkを読み込めません: {exc}")
         send_all_assignments = render_phaseeq_send_controls(assignment_rows)
         _render_phaseeq_workspace_link("PhaseEQで開く", os.environ.get("PHASEEQ_URL", "http://localhost:8501"))
         st.caption(ui_message('ui.457dd6bee3b351'))
@@ -3051,7 +3067,8 @@ def _prepare_studio_output_firs(state, final_firs, sample_rate_hz, *, output_tap
             stages.append(stage)
         if fir_enabled:
             for index, (filename, data) in enumerate(row.get('output_legacy_firs', ())):
-                stages.append((f'legacy_output_eq_{index + 1}', _fir_coefficients(filename, data, int(sample_rate_hz))))
+                from utils.multiway_output_migration import legacy_fir_coefficients
+                stages.append((f'legacy_output_eq_{index + 1}', legacy_fir_coefficients(filename, data)))
         studio_eq_files = result_mode_settings.get("eq_files", {}).get(band, ())
         has_fir_eq = (isinstance(phaseeq_fir, dict) or additional_fir is not None or bool(row.get('output_legacy_firs'))
                       or any(str(name).strip() for name in studio_eq_files))
@@ -3565,6 +3582,8 @@ def _render_phase_alignment_controls(
                 st.session_state[f"{prefix}_auto_alignment_allpass"] = [
                     section.to_dict() for section in item.allpass_sections
                 ]
+                from utils.multiway_output_alignment import capture_alignment
+                capture_alignment(st.session_state, prefix)
             st.session_state[f"composite_alignment_undo_{group}"] = previous
             st.session_state[f"composite_alignment_undo_applied_{group}"] = (
                 st.session_state.get(f"composite_alignment_applied_{group}")
@@ -3652,6 +3671,8 @@ def _render_phase_alignment_controls(
                     st.session_state[f"{prefix}_auto_alignment_delay"] = values["delay"]
                     st.session_state[f"{prefix}_auto_alignment_measurement_delay_samples"] = values.get("measurement")
                     st.session_state[f"{prefix}_auto_alignment_allpass"] = values["allpass"]
+                    from utils.multiway_output_alignment import capture_alignment
+                    capture_alignment(st.session_state, prefix)
                 st.session_state.pop(f"composite_alignment_undo_{group}", None)
                 st.session_state.pop(f"composite_alignment_undo_applied_{group}", None)
                 st.session_state.pop(f"composite_alignment_applied_{group}", None)
@@ -3793,6 +3814,8 @@ def _render_phase_alignment_controls(
                     st.session_state[f"{prefix}_auto_alignment_allpass"] = [
                         section.to_dict() for section in item.allpass_sections
                     ]
+                    from utils.multiway_output_alignment import capture_alignment
+                    capture_alignment(st.session_state, prefix)
                 st.session_state[f"composite_alignment_undo_{group}"] = previous
                 st.session_state[f"composite_alignment_undo_applied_{group}"] = (
                     st.session_state.get(f"composite_alignment_applied_{group}")
@@ -3825,6 +3848,8 @@ def _render_phase_alignment_controls(
                     st.session_state[f"{prefix}_auto_alignment_delay"] = values["delay"]
                     st.session_state[f"{prefix}_auto_alignment_measurement_delay_samples"] = values.get("measurement")
                     st.session_state[f"{prefix}_auto_alignment_allpass"] = values["allpass"]
+                    from utils.multiway_output_alignment import capture_alignment
+                    capture_alignment(st.session_state, prefix)
                 st.session_state.pop(f"composite_alignment_undo_{group}", None)
                 st.session_state.pop(f"composite_alignment_undo_applied_{group}", None)
                 st.session_state.pop(f"composite_alignment_applied_{group}", None)
@@ -4551,7 +4576,9 @@ def render_composite_results(
     display_group = normalize_display_value(display_group, stereo=stereo_groups)
     st.session_state[group_state_key] = str(display_group)
     group = _physical_group_for_display(display_group, stereo=stereo_groups)
-    target_scope = _group_target_scope(group)
+    from utils.multiway_pair_policy import enabled as paired_policy
+    target_scope = ('Stereo' if group == 'Sub' and paired_policy(st.session_state.get('_output_pool_draft'))
+                    else _group_target_scope(group))
     _migrate_legacy_stereo_group_target_state()
     with st.sidebar, st.container(border=True):
         st.markdown(ui_message('ui.fcd588b91276fc'))
@@ -4559,7 +4586,11 @@ def render_composite_results(
             ui_message('ui.fe54eaac31af43')
         )
         if stereo_groups:
-            st.info(ui_message('ui.8363137b914696'))
+            from utils.multiway_pair_policy import enabled as paired_policy
+            if paired_policy(st.session_state.get('_output_pool_draft')):
+                st.info(display_text('メインターゲットは左右共通です。室内音響補正はLeft・Right・共通SUBごとに加算／減算し、グラフとPhaseEQへ渡します。'))
+            else:
+                st.info(ui_message('ui.8363137b914696'))
         target_source_key = f"composite_studio_target_source_{target_scope}"
         group_target_key = f"composite_studio_group_target_preset_{target_scope}"
         target_catalog = _group_target_catalog(target_scope)
@@ -4597,6 +4628,9 @@ def render_composite_results(
             value=True,
             key=f"composite_studio_show_group_target_{target_scope}",
         )
+
+    from ui.multiway_group_room_eq import render_group_room_button
+    render_group_room_button(st.session_state)
 
     # Use the same registered definition for preview and Assignment publication.
     try:

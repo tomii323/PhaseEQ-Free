@@ -7,7 +7,7 @@ from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 
 from utils.eq_links import EQLinks, SHARED_CATEGORIES, extract_eq, transaction, standalone_payload
-from utils.link_change import plan_change, commit_change, RestoreChange
+from utils.link_change import commit_change, RestoreChange
 
 
 def require_context(state, assignment):
@@ -26,6 +26,9 @@ def restore_context(state, root, assignment, payload, apply, *, draft=False):
     from utils.session_state_transaction import snapshot_session_state, rollback_session_state
 
     previous = snapshot_session_state(state)
+    if assignment is not None:
+        state['_stereo_pair_hint'] = ((assignment.system_id, assignment.channel_id)
+            if payload.get('eq_link_policy') == 'paired-design-v1' else None)
     scope, channel, options = channel_context(state, root, assignment)
     base = clean_payload(payload)
     conflict = state.get("_stereo_conflicts", {}).get((scope, channel)) if assignment is not None else None
@@ -40,6 +43,10 @@ def restore_context(state, root, assignment, payload, apply, *, draft=False):
                     raise ValueError("復帰先と保存EQのチャンネルが一致しません。")
                 existed = channel in model.channels
                 model.ensure(channel, base)
+                if state.get('_stereo_pair_policy') and not draft:
+                    # A validated Assignment carries the current physical-pair EQ.
+                    # Retain legacy scopes; refresh only this independent editor owner.
+                    model.channels[channel]['local'] = extract_eq(base)
                 if draft and existed and conflict is None:
                     baseline = EQLinks(payload["eq_links"]) if "eq_links" in payload else None
                     unchanged = (baseline is not None and channel in baseline.channels
@@ -77,10 +84,18 @@ def restore_context(state, root, assignment, payload, apply, *, draft=False):
 
 def channel_context(state, root, assignment, assignments=()):
     if assignment is None:
+        state.pop('_stereo_pair_policy', None)
         return "standalone", "standalone", {"standalone": "Standalone"}
     options = {item.channel_id: f"{item.group} / {item.channel_name} ({item.way})" for item in assignments}
     options[assignment.channel_id] = f"{assignment.group} / {assignment.channel_name} ({assignment.way})"
-    return f"{assignment.system_id}:{assignment.sample_rate_hz}", assignment.channel_id, options
+    if root is not None:
+        from utils.multiway_pair_policy import policy_for_exchange
+        state['_stereo_pair_policy'] = (policy_for_exchange(root) or
+            state.get('_stereo_pair_hint') == (assignment.system_id, assignment.channel_id))
+    scope = f"{assignment.system_id}:{assignment.sample_rate_hz}"
+    if state.get('_stereo_pair_policy'):
+        scope = 'paired:' + scope
+    return scope, assignment.channel_id, options
 
 
 @contextmanager
@@ -177,11 +192,30 @@ def saved_fields(state, root):
         return {}
     with model_for(state, root, scope) as model:
         fields = {"eq_links": model.snapshot(), "eq_link_channel": channel}
+    if state.get("_stereo_pair_policy"):
+        fields["eq_link_policy"] = "paired-design-v1"
     return fields
 
 
 def queue_toggle(state, enabled_key, scope, channel):
     state["_stereo_toggle_request"] = (scope, channel, bool(state[enabled_key]))
+
+
+def plan_channel_restore(state, root, assignment, payload, available):
+    """Restore effective EQ through the current editor, without legacy groups."""
+    from utils.link_change import plan_restore
+    scope, channel, _ = channel_context(state, root, assignment)
+    selected = payload.get('eq_link_channel')
+    if selected is not None and selected != channel:
+        raise ValueError('保存データのチャンネルと編集対象が一致しません。')
+    restored = standalone_payload(payload)
+    if state.get('_stereo_pair_policy'):
+        from utils.multiway_pair_policy import transport_payload
+        restored = transport_payload(restored)
+    with model_for(state, root, scope) as model:
+        model.ensure(channel, state.get('_stereo_live_payload') or restored)
+        change = plan_restore(model, channel=channel, payload=restored, available=available)
+    return scope, change
 
 
 def render(state, root, load_channel, load_other=None, *, toggle_host=None, detail_host=None):
@@ -212,79 +246,12 @@ def render(state, root, load_channel, load_other=None, *, toggle_host=None, deta
         return
     if conflict is not None:
         return
-    with model_for(state, root, scope) as model:
-        record = model.channels[channel]
-        group_id = record["group"]
-        members = [key for key, value in model.channels.items() if group_id and value["group"] == group_id]
-        categories = model.groups[group_id]["categories"] if group_id else list(SHARED_CATEGORIES)
-    selected_key = f"_stereo_members_{scope}_{channel}"
-    source_key = f"_stereo_source_{scope}_{channel}"
-    settings_key = f"_stereo_categories_{scope}_{channel}"
-    enabled_key = f"_stereo_enabled_{scope}_{channel}"
-    reset_key = "_stereo_reset_toggle"
-    requested = state.pop("_stereo_toggle_request", None)
-    state.pop(reset_key, None)
-    state[enabled_key] = bool(group_id)
-    controls_generation = (group_id, tuple(members), tuple(categories))
-    generation_key = f"_stereo_controls_{scope}_{channel}"
-    draft_key = f"_stereo_settings_draft_{scope}_{channel}"
-    if state.get(generation_key) != controls_generation:
-        state[selected_key] = [member for member in members if member != channel and member in options]
-        state[settings_key] = list(categories)
-        state[generation_key] = controls_generation
-        state.pop(draft_key, None)
-    for key, value in state.get(draft_key, {}).items():
-        state.setdefault(key, deepcopy(value))
-    if settings_key in state:
-        state[settings_key] = [name for name in state[settings_key] if name in SHARED_CATEGORIES]
-    state.setdefault(selected_key, [member for member in members if member != channel and member in options])
-    state.setdefault(settings_key, list(categories))
-    if toggle_host is None or detail_host is None:
-        toggle_host, detail_host = st.columns([0.90, 0.10], gap="small", vertical_alignment="center")
-    with toggle_host:
-        enabled = st.toggle("🔗 Stereo Link · Linked" if group_id else "⛓ Stereo Link · Unlinked",
-                            key=enabled_key,
-                            on_change=queue_toggle, args=(state, enabled_key, scope, channel))
-    if requested and requested[:2] == (scope, channel):
-        enabled = requested[2]
-    with detail_host, st.popover("⚙", help=ui_message("ui.dcba367abef085"), width="content"):
-        selected = st.multiselect(ui_message("ui.b911e2e20811d2"), [key for key in options if key != channel],
-            format_func=lambda key: options[key], key=selected_key)
-        candidates = [channel, *selected]
-        source = st.selectbox(ui_message("ui.c99fa954c2e1d0"), candidates,
-            format_func=lambda key: ui_message("ui.695a8a6f8f3e4b") if key == channel else options[key], key=source_key)
-        shared = st.multiselect(ui_message("ui.95eee0aefa9e15"), list(SHARED_CATEGORIES),
-            format_func=category_label, key=settings_key)
-        st.caption(ui_message("ui.3454bed137c4ea"))
-        apply_clicked = st.button(ui_message("ui.2b22a780e4da52"), disabled=not selected or not shared)
-    state[draft_key] = {selected_key: list(selected), source_key: source, settings_key: list(shared)}
-    if apply_clicked or enabled != bool(group_id):
-        try:
-            seeds = {}
-            linking = apply_clicked or enabled
-            if linking:
-                if len(candidates) < 2 or not shared:
-                    raise ValueError(ui_message("ui.1f3503aa4fdefb"))
-                for target in candidates:
-                    if target == channel:
-                        seeds[target] = state["_stereo_live_payload"]
-                    elif load_other is not None:
-                        seeds[target] = load_other(target)
-                    if not seeds.get(target):
-                        raise ValueError(ui_message("ui.3c13d23bdec3f3"))
-            with model_for(state, root, scope) as model:
-                change = plan_change(model, channel=channel, linking=linking,
-                    candidates=candidates, source=source, categories=shared, seeds=seeds)
-            state["_stereo_pending_change"] = (scope, change)
-        except (OSError, ValueError) as exc:
-            state["_stereo_notice"] = str(exc)
-        state[reset_key] = True
-        st.rerun()
-    if state.get("_stereo_notice"):
-        st.warning(display_text(state.pop("_stereo_notice")))
-    pending = state.get("_stereo_pending_change")
-    if pending and (pending[0], pending[1].channel) == (scope, channel):
-        render_confirmation(state, root, scope, pending[1], options)
+    if state.get('_stereo_pair_policy'):
+        st.caption(display_text('IIR／FIRの左右リンクはマルチウェイのチャンネル一覧で設定します。測定入力・ターゲット・ルームEQはリンクしません。'))
+        return
+    # Existing assignments remain readable until a validated new-policy send.
+    # Retired arbitrary-group controls must not create new legacy ownership.
+    st.caption(display_text('左右EQリンクはマルチウェイ一覧へ統合しました。旧接続はマルチウェイから再送し、新方式へ切り替えてください。'))
 
 
 def category_label(category):
@@ -295,20 +262,28 @@ def render_confirmation(state, root, scope, change, options):
     """Display the prepared change; only the explicit OK branch can commit."""
     import streamlit as st
 
-    @st.dialog(ui_message("ui.ec7446478d49c8"), dismissible=False)
+    paired_restore = state.get('_stereo_pair_policy') and isinstance(change, RestoreChange)
+    title = display_text('EQ設定の変更を確認') if paired_restore else ui_message("ui.ec7446478d49c8")
+
+    @st.dialog(title, dismissible=False)
     def confirm():
-        st.write(ui_message("ui.6fadad233a13a4"))
+        st.write(display_text('対象チャンネルのEQ設定を変更します。左右リンクのON/OFFは一覧の設定を維持します。')
+                 if paired_restore else ui_message("ui.6fadad233a13a4"))
         for member in change.affected:
             st.write("• " + options.get(member, member))
         if isinstance(change, RestoreChange):
-            st.write(ui_message("ui.fa4e25962fbd75"))
+            st.write(display_text('リンク中のEQは、マルチウェイへ返却したときに反対側へも反映します。')
+                     if paired_restore else ui_message("ui.fa4e25962fbd75"))
             successor = EQLinks(change.successor)
             for member in change.affected:
                 if member in successor.channels:
                     group = successor.channels[member]["group"]
-                    st.write(options.get(member, member), "Linked" if group else "Unlinked")
+                    if paired_restore:
+                        st.write(options.get(member, member))
+                    else:
+                        st.write(options.get(member, member), "Linked" if group else "Unlinked")
                     categories = successor.groups[group]["categories"] if group else list(SHARED_CATEGORIES)
-                    st.write(ui_message("ui.aaa58681013d7c") + ", ".join(
+                    st.write((display_text('変更対象：') if paired_restore else ui_message("ui.aaa58681013d7c")) + ", ".join(
                         category_label(name) for name in categories))
                     eq = successor.effective(member, {"config": {}, "ui": {}, "io": {}})["config"]
                     filters = []

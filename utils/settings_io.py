@@ -204,6 +204,7 @@ def build_config_payload(
     eq_links: dict[str, Any] | None = None,
     eq_link_channel: str | None = None,
     eq_link_channels: dict[str, Any] | None = None,
+    eq_link_policy: str | None = None,
 ) -> dict[str, Any]:
     serialized_config = (
         config
@@ -246,6 +247,11 @@ def build_config_payload(
         "ui_profile": ui_profile,
         "config": config_payload,
     }
+    if eq_link_policy is not None:
+        from utils.multiway_pair_policy import POLICY
+        if eq_link_policy != POLICY:
+            raise ValueError("Unknown EQ link policy")
+        payload["eq_link_policy"] = eq_link_policy
     if eq_links is not None:
         from utils.eq_links import EQLinks
         payload["eq_links"] = EQLinks(eq_links).snapshot()

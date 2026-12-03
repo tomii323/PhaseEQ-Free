@@ -650,20 +650,20 @@ def altair_studio_chart(chart: StudioChart, *, theme="light"):
     ).configure_view(fill=colors["axes"], stroke=colors["spine"])
 
 
-def render_studio_chart(chart: StudioChart, *, mode="Light", theme="light") -> None:
-    """Render one chart from the bundle; no renderer artifact is retained."""
+def render_studio_chart(chart: StudioChart, *, mode="Light", theme="light", prepared=None) -> None:
+    """Deliver the shared palette unchanged; optional finished figures are caller-owned."""
     import streamlit as st
 
     if str(mode) == "Interactive":
         st.plotly_chart(
-            plotly_studio_spec(chart, theme=theme),
+            prepared if prepared is not None else plotly_studio_spec(chart, theme=theme),
             config={"displaylogo": False, "scrollZoom": True},
-            width="stretch", key=f"studio_plotly_{chart.chart_id}",
+            width="stretch", theme=None, key=f"studio_plotly_{chart.chart_id}",
         )
     else:
         st.altair_chart(
-            altair_studio_chart(chart, theme=theme),
-            width="stretch", key=f"studio_altair_{chart.chart_id}",
+            prepared if prepared is not None else altair_studio_chart(chart, theme=theme),
+            width="stretch", theme=None, key=f"studio_altair_{chart.chart_id}",
         )
     if chart.chart_id == "crossover_design":
         with st.expander(ui_message("ui.ac7faba09c5f5d")):

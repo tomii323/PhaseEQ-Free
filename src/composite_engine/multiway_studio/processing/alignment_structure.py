@@ -103,6 +103,9 @@ def apply_channel(state, prefix, proposal, *, time_only, timing_source="phase_fi
     if not time_only:
         state[f"{prefix}_auto_alignment_allpass"] = [section.to_dict() for section in proposal.allpass_sections]
 
+    from utils.multiway_output_alignment import capture_alignment
+    capture_alignment(state, prefix)
+
 
 def undo_channel(state, prefix, previous, *, automatic):
     state[f"{prefix}_auto_alignment_delay"] = previous["delay"]
@@ -112,3 +115,6 @@ def undo_channel(state, prefix, previous, *, automatic):
         state.pop(f"{prefix}_auto_alignment_measurement_delay_samples", None)
     if not automatic and "allpass" in previous:
         state[f"{prefix}_auto_alignment_allpass"] = previous["allpass"]
+
+    from utils.multiway_output_alignment import capture_alignment
+    capture_alignment(state, prefix)

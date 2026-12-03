@@ -5,7 +5,7 @@ from utils.multiway_output_channels import effective_output, expand_common, rout
 from utils.multiway_channel_ownership import channel_owner, seed_shared_sub
 
 FIELDS = ('enabled', 'gain', 'polarity', 'delay', 'dc_gain_normalize', 'taps', 'memo',
-          'auto_alignment_delay', 'auto_alignment_measurement_delay_samples')
+          'auto_alignment_delay', 'auto_alignment_measurement_delay_samples', 'auto_alignment_allpass')
 
 
 def load_draft(state, record):
@@ -20,9 +20,11 @@ def project_channels(state, specs, *, mode, routes, common):
     from utils.multiway_output_access import require_available_outputs
     require_available_outputs(routes.values())
     pool = state['_output_pool_draft']
+    from utils.multiway_pair_policy import link_signature
     context = (state.get('composite_studio_current_system_id', ''), mode,
                state.get('_multiway_channel_editor_owner'),
-               tuple(sorted(routes.items())), common)
+               tuple(sorted(routes.items())), common, pool.get('sharing_policy'),
+               link_signature(pool))
     if state.get('_output_pool_projected') != context:
         state['_output_pool_outgoing'] = {}
         state['_output_pool_eq_seeds'] = {}
@@ -31,7 +33,9 @@ def project_channels(state, specs, *, mode, routes, common):
             state.pop(f'{prefix}_latest_assignment_id', None)
         state.pop('_output_pool_measurements_restored', None)
         state['_output_pool_projected'] = context
-    if common:
+    from utils.multiway_pair_policy import enabled as paired_policy
+    paired = paired_policy(pool)
+    if common and not paired:
         pool = expand_common(pool, routes)
         state['_output_pool_draft'] = pool
     validate_pool(pool)
@@ -41,13 +45,16 @@ def project_channels(state, specs, *, mode, routes, common):
         if number is None:
             continue
         left_number = routes.get(route_key('Left', band)) if group == 'Right' else number
-        resolved = channel_owner(number, group=group, band=band, routes=routes, common=common)
+        resolved = channel_owner(number, group=group, band=band, routes=routes, common=common and not paired)
         if resolved['kind'] == 'shared_sub':
             seed_shared_sub(pool['outputs'][number - 1], common=common)
         output = effective_output(pool, number, common=resolved['kind'] == 'common',
                                   left_number=left_number, kind=resolved['kind'], validated=True)
+        from utils.multiway_output_alignment import validate_sections
+        validate_sections(output['settings'].get('auto_alignment_allpass', []),
+                          state.get('settings', {}).get(mode, {}).get('fs', 96000))
         for field in FIELDS:
-            state[f'{prefix}_{field}'] = output['settings'][field]
+            state[f'{prefix}_{field}'] = deepcopy(output['settings'].get(field, []))
         state[f'{prefix}_output_number'] = number
         state[f'{prefix}_channel_id'] = output['output_id']
         state[f'{prefix}_speaker_package_id'] = output['source'].get('speaker_package_id', '')
@@ -78,7 +85,7 @@ def collect_changes(state, updates):
         for prefix, owner in state.get('_output_pool_owners', {}).items():
             settings = candidate['outputs'][owner['owner'] - 1][owner['kind']]
             for field in FIELDS:
-                state[f'{prefix}_{field}'] = settings[field]
+                state[f'{prefix}_{field}'] = deepcopy(settings.get(field, []))
 
 
 def capture_upload(state, prefix, kind):

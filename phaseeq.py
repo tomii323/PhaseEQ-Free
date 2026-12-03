@@ -4687,16 +4687,13 @@ def _apply_pending_config_payload() -> bool:
                 payload, expected_schema_version=SETTINGS_SCHEMA_VERSION,
             )
             config_from_payload(payload).normalized().validate()
-            from utils.link_change import plan_restore
-            from utils.eq_links import transaction
-            scope = f"{assignment.system_id}:{assignment.sample_rate_hz}"
+            from ui.stereo_link import plan_channel_restore
             available = list_switchable_composite_assignments(
                 STORAGE_PATHS["composite_exchange"], assignment=assignment,
             )
-            with transaction(STORAGE_PATHS["composite_exchange"], scope) as model:
-                model.ensure(assignment.channel_id, st.session_state.get("_stereo_live_payload") or payload)
-                change = plan_restore(model, channel=assignment.channel_id, payload=payload,
-                                      available=[item.channel_id for item in available])
+            scope, change = plan_channel_restore(st.session_state,
+                STORAGE_PATHS["composite_exchange"], assignment, payload,
+                available=[item.channel_id for item in available])
             st.session_state["_stereo_pending_change"] = (scope, change)
             st.session_state["_pending_config_source"] = source_label
             return False
@@ -5721,7 +5718,10 @@ def _apply_measurement_record_to_input_state(record: SpeakerMeasurementRecord, *
         from phase_fir_designer.measurement.original import calibrated_output
         from dataclasses import replace as replace_record
         try:
-            original = load_measurement_original(SPEAKER_MEASUREMENTS_DB_FILE, record.id)
+            from utils.measurement_handoff import embedded_original
+            original = embedded_original(record.response_payload or {})
+            if original is None:
+                original = load_measurement_original(SPEAKER_MEASUREMENTS_DB_FILE, record.id)
             record = replace_record(record, response_payload=payload_for_original(original, record.response_payload))
             original_output = calibrated_output(original)
         except (ValueError, OSError) as exc:
@@ -5758,6 +5758,11 @@ def _apply_measurement_record_to_input_state(record: SpeakerMeasurementRecord, *
         _, calibrated_response, metadata = original_output
         st.session_state["_speaker_input_impulse_raw"] = np.fft.irfft(calibrated_response)
         st.session_state["_speaker_input_impulse_sample_rate"] = metadata["sample_rate_hz"]
+        st.session_state["_speaker_input_source_type"] = "original_ir"
+    from utils.measurement_handoff import input_impulse
+    embedded = input_impulse(record.response_payload or {})
+    if original_output is None and embedded is not None:
+        st.session_state["_speaker_input_impulse_raw"], st.session_state["_speaker_input_impulse_sample_rate"] = embedded
         st.session_state["_speaker_input_source_type"] = "original_ir"
     st.session_state["current_speaker_measurement_id"] = record.id
     st.session_state["current_speaker_measurement_label"] = measurement_label(record)
@@ -19702,7 +19707,10 @@ if active_page == "Input":
 if active_page == "Target":
   with editor_window:
     from ui.room_eq import render_room_eq
-    render_room_eq(chart_renderer=_series_chart)
+    if st.session_state.get("_stereo_pair_policy") and target_locked:
+        st.caption(display_text("左右・共通SUBのルームEQはマルチウェイで設定します。受信したターゲットへ反映済みです。"))
+    else:
+        render_room_eq(chart_renderer=_series_chart)
 
 if active_page == "Target" and target_locked:
   with editor_window:
@@ -20845,6 +20853,9 @@ if speaker_response is not None:
     else:
         input_messages.append(f"Speaker/Input Gain Shift: {speaker_gain_shift_applied_db:+.2f} dB")
 
+from utils.multiway_group_room_eq import editor_room_eq
+_editor_room_eq = editor_room_eq(st.session_state.get("room_eq"),
+    paired=bool(st.session_state.get("_stereo_pair_policy")), target_locked=target_locked)
 target_pipeline_result = process_target(
     raw_target_response,
     TargetProcessingSettings(
@@ -20857,7 +20868,7 @@ target_pipeline_result = process_target(
         lf_extension_enabled=bool(st.session_state.get("target_lf_extension_enabled", False)),
         hf_extension_enabled=bool(st.session_state.get("target_hf_extension_enabled", False)),
         zero_missing_phase=True,
-        room_eq=st.session_state.get("room_eq"),
+        room_eq=_editor_room_eq,
     ),
     speaker_reference=speaker_response,
     speaker_reference_range=input_pipeline_result.input_range_hz,
@@ -20892,7 +20903,7 @@ if target_locked and isinstance(active_composite_assignment.target_definition, d
     from phase_fir_designer.room_eq import apply_room_eq
     target_pipeline_result = replace(target_pipeline_result, base_response=_inherited_target,
         shifted_response=_inherited_target, main_response=_inherited_target,
-        effective_response=apply_room_eq(_inherited_target, st.session_state.get("room_eq")), applied_gain_shift_db=0.0)
+        effective_response=apply_room_eq(_inherited_target, _editor_room_eq), applied_gain_shift_db=0.0)
 base_target_response = target_pipeline_result.main_response
 effective_base_target_response = target_pipeline_result.effective_response
 from phase_fir_designer.acoustic_target import effective_target as acoustic_effective_target, enabled as acoustic_target_enabled

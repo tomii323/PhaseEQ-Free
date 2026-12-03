@@ -21,10 +21,14 @@ def new_pool():
 def validate_pool(pool):
     if not isinstance(pool, dict):
         raise ValueError('Output pool must be an object')
-    if pool.get('format') != FORMAT or type(pool.get('version')) is not int or pool.get('version') != VERSION:
+    if pool.get('format') != FORMAT or type(pool.get('version')) is not int or pool.get('version') not in (VERSION, 2):
         raise ValueError('Unsupported output pool format/version')
     if 'legacy_review_completed' in pool and type(pool['legacy_review_completed']) is not bool:
         raise ValueError('Legacy review flag must be boolean')
+    from utils.multiway_pair_policy import validate_policy
+    from utils.multiway_group_room_eq import validate_rooms
+    validate_policy(pool)
+    validate_rooms(pool)
     outputs = pool.get('outputs', [])
     if not isinstance(outputs, list) or len(outputs) != OUTPUT_COUNT or any(not isinstance(o, dict) for o in outputs) or [o.get('number') for o in outputs] != list(range(1, 13)):
         raise ValueError('Exactly 12 ordered outputs are required')
@@ -94,6 +98,9 @@ def validate_pool(pool):
             for field in ('enabled', 'dc_gain_normalize'):
                 if not isinstance(settings[field], bool):
                     raise ValueError('Output flags must be boolean')
+            if 'auto_alignment_allpass' in settings:
+                from utils.multiway_output_alignment import validate_sections
+                validate_sections(settings['auto_alignment_allpass'])
             measured = settings['auto_alignment_measurement_delay_samples']
             if measured is not None and (isinstance(measured, bool) or not isinstance(measured, (int, float)) or not math.isfinite(measured)):
                 raise ValueError('Measurement delay must be finite or absent')

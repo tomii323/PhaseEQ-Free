@@ -695,6 +695,13 @@ JAPANESE_UI_LABELS.update({
     'Reset (no selected source)': '初期化（採用元なし）',
     'Back up current edits as a recovery revision, reset all 12 outputs, then import matching band roles and sides. If loading fails, keep the current active settings.': '現在の編集内容を復帰用Revisionへ退避し、内部12出力すべてを初期化してから、採用元の帯域役割と左右を照合して取り込みます。読込に失敗した場合は現在の有効設定を保持します。',
     'Backup before legacy import': '旧設定読込前の退避',
+    'Legacy mono before System registration': 'System登録前の旧モノラル',
+    'Legacy mono Working ZIP source': '旧モノラルの作業ZIP採用元',
+    'Use published Working ZIPs with matching topology, sample rate and channel IDs. Restore EQ and raw input from the latest publication of each channel.': '同じ構成・周波数・チャンネルIDの公開済み作業ZIPを使用します。各チャンネルの最新公開時点のEQと原入力を復帰します。',
+    'Restore EQ and raw input from Working ZIPs, and gain, delay, polarity and tap count from the selected legacy System. Current settings are backed up as a recovery revision before adoption.': 'EQ・原入力は作業ZIPから、音量・ディレー・極性・タップ数は選択した旧Systemから復帰します。採用前の現在設定は復帰用Revisionに退避します。',
+    'Legacy System for gain, delay and channel settings': '音量・ディレー等の採用元System',
+    'Select a legacy System with saved gain and delay. Recovery is blocked until a source is selected.': '音量・ディレーの保存値を確認できる旧Systemを選んでください。未選択では復帰しません。',
+    'Restore and save legacy mono EQ and inputs': '旧モノラルのEQ・入力を復帰して保存',
     '1. Select the legacy source System and revision.\n2. Check the current routing, current source and automatically assigned source.\n3. Save and activate the selection to back up current unsaved edits, reset all 12 outputs, then import legacy settings. Slots without a matching source are also reset.\n4. Select the Backup before legacy import revision to restore the whole pool. Save topology and routing using the System save action.': '1. 「従来設定の採用元System」とRevisionを選びます。\n2. 一覧の「現在の割当」「現在の設定元」「自動割当の取込み元」を確認します。\n3. 「選択内容を保存して有効にする」で現在の未保存編集も退避し、内部12出力すべてを初期化してから旧設定を取り込みます。対応する採用元がない枠も初期化します。\n4. 全体を戻す場合は「旧設定読込前の退避」Revisionを選び直します。構成・接続はSystemの保存操作で保存します。',
     'Legacy common SUB': '従来の左右共通SUB',
     'Previous shared SUB': '以前の共通SUB',
@@ -708,6 +715,65 @@ JAPANESE_UI_LABELS.update({
     '← shares the setting with Left in the same Way. Edit Left to update Right. Hover over a reference cell to see its current value. Measurement data and EQ editing buttons remain channel-specific. Shared SUB retains its dedicated settings when the L/R mode changes. Reselect its source under System configuration > Common 12 outputs, storage and migration.': '←は同じWayのLeftと共通の設定です。Left側で編集するとRight側へ反映します。参照セルにポインターを合わせると現在値を確認できます。測定データとEQ編集ボタンはチャンネル別に残します。共通SUBは左右共通／左右独立を切り替えても専用設定を保持します。設定元の選び直しは「システム構成」の「共通12出力・保存と移行」で行います。',
 })
 
+
+JAPANESE_UI_LABELS.update({
+    'L/R sharing policy': '左右共有の方式',
+    'Switch to shared design with individual adjustment': '設計共有＋個別調整へ切り替える',
+    'Restore retained legacy policy': '退避した従来方式へ戻す',
+    'Restore retained new policy': '退避した新方式へ戻す',
+    'Set Left/Right/shared SUB Room EQ in Multiway. The received target already includes it.': '左右・共通SUBのルームEQはマルチウェイで設定します。受信したターゲットへ反映済みです。',
+    'Individual EQ': '個別',
+    'IIR EQ link': 'IIR EQリンク',
+    'FIR EQ link': 'FIR EQリンク',
+    'Link L/R': '左右リンク',
+    'Restore pre-link EQ': 'リンク前に戻す',
+    'L/R and shared-SUB Room EQ': '左右・共通SUBのルームEQ',
+    'Group Room EQ': 'グループ別 室内音響補正（ルームEQ）',
+    'Room EQ group': '補正対象グループ',
+    'Dedicated shared SUB': '共通SUB専用',
+    'Apply edited group corrections': '編集したグループの補正を反映',
+    'The main target is shared. Left, Right and shared SUB each add or subtract their Room EQ for graphs and PhaseEQ.': 'メインターゲットは左右共通です。室内音響補正はLeft・Right・共通SUBごとに加算／減算し、グラフとPhaseEQへ渡します。',
+    'Keep the main target. Shared SUB uses its own measurement and correction instead of the L/R curves.': 'メインターゲットは保持します。共通SUBは左右のカーブを使用せず、専用の測定と補正を管理します。',
+    'After applying, use Save and activate in common outputs. Update and export EQ after changing the target, then measure again at the same position.': '反映後、共通出力の「保存して有効にする」で保存します。ターゲット変更後はEQを更新・出力し、同じ位置で再測定してください。',
+    'Shared design with individual adjustment: level, delay, polarity and measurement input are individual. Set IIR/FIR L/R links in the matrix.': '設計共有＋個別調整：音量・ディレー・極性・測定入力は個別、IIR／FIRの左右リンクは一覧で設定します。',
+    'The legacy policy is retained. Switching seeds the current effective settings and retains the complete legacy pool. Review the result, then use Save and activate.': '従来方式を保持しています。新方式への切替時は現在の実効設定を引き継ぎ、旧設定全体を退避します。内容を確認してから「保存して有効にする」で保存します。',
+    'Link IIR and FIR separately between opposite sides of the same band. Individual keeps the effective EQ when unlinking; Restore pre-link EQ restores that category. Level, polarity, delay, input, target and Room EQ are excluded.': 'IIR／FIRを同帯域の左右で別々にリンクできます。「個別」は現在のEQを残して解除し、「リンク前に戻す」はリンク開始前の該当EQへ戻します。音量・極性・ディレー・入力・ターゲット・室内音響補正はリンクしません。',
+    'Set IIR/FIR L/R links in the Multiway channel matrix. Measurement input, target and Room EQ remain individual.': 'IIR／FIRの左右リンクはマルチウェイのチャンネル一覧で設定します。測定入力・ターゲット・ルームEQはリンクしません。',
+    'Set the Left EQ first. Current settings are retained.': '先に左側のEQを設定してください。現在の設定を保持しています。',
+    'No pre-link settings are available. Current settings are retained.': 'リンク前の設定がありません。現在の設定を保持しています。',
+})
+
+JAPANESE_UI_LABELS.update({
+    'Linked EQ settings are common to both sides. Unlink the relevant EQ before independently designing against different L/R Room EQ targets.': 'リンク中のEQ設定は左右で共通です。異なるルームEQターゲットへ個別に自動設計する場合は、対象のEQリンクを先に解除してください。',
+})
+
+JAPANESE_UI_LABELS.update({
+    'L/R EQ links were migrated automatically. Legacy settings are retained. Review the result, then use Save and activate.': '左右EQリンクを新方式へ自動移行しました。旧設定は退避しています。内容を確認し「保存して有効にする」で保存してください。',
+    'L/R EQ link help': '左右EQリンクの使い方',
+    'Link IIR and FIR only between opposite sides of the same band. Select Link L/R, choose the source and confirm replacement. Individual leaves the current shared EQ on both sides when unlinking.': 'IIR／FIRは同帯域の左右だけをリンクします。「左右リンク」で採用元を選び、反対側のEQを置き換える前に確認します。「個別」は現在の共通EQを左右に残して解除します。',
+    'Restore pre-link EQ restores the retained category. Level, polarity, delay, measurement input, target and Room EQ are excluded. Unlink before independently designing against different L/R targets.': '「リンク前に戻す」は退避した該当EQへ戻します。音量・極性・ディレー・測定入力・ターゲット・室内音響補正はリンクしません。左右で異なるターゲットへ自動設計する場合は、先にEQリンクを解除してください。',
+    'Confirm L/R EQ link': '左右EQリンクの確認',
+    'Source EQ': '採用元のEQ',
+    'Use Left (Left → Right)': '左を採用（左 → 右）',
+    'Use Right (Right → Left)': '右を採用（右 → 左）',
+    'The opposite-side EQ category will be replaced. Both previous EQ settings are retained for Restore pre-link EQ.': '反対側の該当EQを置き換えます。置換前の左右EQは退避し、「リンク前に戻す」で選び直せます。',
+    'Replace and start link': '置き換えてリンク開始',
+    'The EQ category on both sides will return to its pre-link settings, replacing the current EQ.': '左右の該当EQをリンク開始前の設定に戻します。現在のEQから変更されます。',
+    'Restore retained pre-link EQ': 'リンク前のEQへ戻す',
+    'L/R EQ links are now in the Multiway matrix. Resend legacy connections from Multiway to use the new policy.': '左右EQリンクはマルチウェイ一覧へ統合しました。旧接続はマルチウェイから再送し、新方式へ切り替えてください。',
+    'Select the source on the Left or Right of the same band.': '採用元は同帯域の左または右を選択してください。',
+    'The source EQ is missing. Current settings are retained.': '採用元のEQがありません。現在の設定を保持しています。',
+    'Settings changed during confirmation. Try again with the latest settings.': '確認中に設定が変更されました。最新の設定でやり直してください。',
+    'Change one EQ link at a time.': 'EQリンクは1項目ずつ変更してください。',
+    'Additional FIR response': '追加FIR応答',
+})
+
+JAPANESE_UI_LABELS.update({
+    'Confirm EQ settings change': 'EQ設定の変更を確認',
+    'The target channel EQ will change. L/R link ON/OFF states remain as set in the matrix.': '対象チャンネルのEQ設定を変更します。左右リンクのON/OFFは一覧の設定を維持します。',
+    'Linked EQ updates the opposite side when returned to Multiway.': 'リンク中のEQは、マルチウェイへ返却したときに反対側へも反映します。',
+    'Changing: ': '変更対象：',
+})
 
 ENGLISH_UI_LABELS: dict[str, str] = {
     japanese: english for english, japanese in JAPANESE_UI_LABELS.items()

@@ -176,6 +176,10 @@ def _render_studio_graph_fragment(
         # A fragment's captured arguments bypass the full-script cache gate.
         # Return to that gate before reading or rendering obsolete objects.
         st.rerun(scope="app")
+    from utils.multiway_target_overlay import selected_target_presentation, render_target_chart
+    from composite_engine.multiway_studio.extension import _selected_group_target_definition, _group_target_scope
+    bundle, target_error = selected_target_presentation(
+        st.session_state, bundle, _selected_group_target_definition, _group_target_scope)
     selected_mode = shared_selectbox(
         ui_message('ui.5e23ec6a300dc6'),
         visualization.GRAPH_MODE_OPTIONS,
@@ -189,10 +193,14 @@ def _render_studio_graph_fragment(
         st.caption(response_style_help())
     for chart_id, host in chart_hosts:
         with host:
-            _render_studio_chart(
-                bundle, chart_id, graph_mode=selected_mode,
-                plot_theme=plot_theme,
-            )
+            if chart_id in {'system_gain_phase', 'crossover_design'}:
+                render_target_chart(st.session_state, bundle.chart(chart_id),
+                                    mode=selected_mode, theme=plot_theme)
+            else:
+                _render_studio_chart(bundle, chart_id, graph_mode=selected_mode, plot_theme=plot_theme)
+            if chart_id == 'system_gain_phase' and target_error.series:
+                render_target_chart(st.session_state, target_error, mode=selected_mode, theme=plot_theme)
+                st.caption(ui_message('ui.d9ad288a90ed2b'))
 
 
 def _studio_display_graph_bundle(
