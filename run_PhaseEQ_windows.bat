@@ -59,8 +59,8 @@ goto usage_error
 if "%ENABLE_LOG%"=="1" (
     if not exist "%LOG_DIR%" mkdir "%LOG_DIR%"
     set LOG_FILE=%LOG_DIR%\%APP_NAME%_launcher.log
-    echo ==== %DATE% %TIME% ==== > "%LOG_FILE%"
-    call :main >> "%LOG_FILE%" 2>&1
+    echo ==== %DATE% %TIME% ==== > "!LOG_FILE!"
+    call :main >> "!LOG_FILE!" 2>&1
 ) else (
     call :main
 )
@@ -371,8 +371,7 @@ if "%NEED_RECREATE%"=="1" (
 )
 
 if "%NEED_RECREATE%"=="0" (
-    for /f "delims=" %%V in ('"%VENV_DIR%\Scripts\python.exe" -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"') do set "VENV_ACTUAL_PY_VERSION=%%V"
-    echo !VENV_ACTUAL_PY_VERSION!>"%PYTHON_VERSION_FILE%"
+    "%VENV_DIR%\Scripts\python.exe" -c "import sys; print('.'.join(map(str, sys.version_info[:3])))" > "%PYTHON_VERSION_FILE%"
 )
 
 exit /b 0
@@ -403,8 +402,7 @@ if not exist "%VENV_DIR%\Scripts\pip.exe" (
     exit /b 1
 )
 
-for /f "delims=" %%V in ('"%VENV_DIR%\Scripts\python.exe" -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"') do set "CREATED_PY_VERSION=%%V"
-echo %CREATED_PY_VERSION%>"%PYTHON_VERSION_FILE%"
+"%VENV_DIR%\Scripts\python.exe" -c "import sys; print('.'.join(map(str, sys.version_info[:3])))" > "%PYTHON_VERSION_FILE%"
 exit /b 0
 
 :find_free_port

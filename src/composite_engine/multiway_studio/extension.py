@@ -266,6 +266,7 @@ from composite_engine.multiway_studio.components.visualization import (
     TIME_RESPONSE_DISPLAY_MAX_MS,
     TIME_RESPONSE_DISPLAY_MIN_MS,
     log_spaced_sample_indices,
+    layout_studio_figure,
     render_studio_figure,
     set_group_delay_ylim,
     set_time_response_xlim,
@@ -4905,7 +4906,7 @@ def render_composite_results(
             handles, labels = axis.get_legend_handles_labels()
             order = sorted(range(len(labels)), key=lambda index: styles[labels[index]].legend_priority)
             axis.legend([handles[index] for index in order], [labels[index] for index in order], loc="best")
-            figure.tight_layout()
+            layout_studio_figure(figure)
             from composite_engine.multiway_studio.components.visualization import studio_figure_revision
             figure_revision = studio_figure_revision((
                 'composite-analysis-v2', graph_kind, frame, tuple(styles.items()),

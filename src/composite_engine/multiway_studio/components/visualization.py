@@ -38,6 +38,14 @@ DEFAULT_GRAPH_MAX_POINTS = DISPLAY_GRAPH_POINTS
 STUDIO_LIGHT_IMAGE_MAX_WIDTH = 1460
 
 
+def layout_studio_figure(figure):
+    """Share Matplotlib's draw lock while layout uses its global mathtext parser."""
+    from matplotlib.figure import Figure
+
+    with Figure._render_lock:
+        figure.tight_layout()
+
+
 def studio_figure_revision(inputs):
     """Key a managed, completed figure from its source inputs, never its callbacks."""
     import hashlib
@@ -475,7 +483,7 @@ def plot_impulse_response(
         ax.legend()
     _apply_plot_theme(fig, [ax], theme)
     set_jp_font(ax)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     fig.canvas.draw()
     return fig
 
@@ -538,7 +546,7 @@ def plot_step_response_centered(
         ax.legend()
     _apply_plot_theme(fig, [ax], theme)
     set_jp_font(ax)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 
@@ -580,7 +588,7 @@ def plot_group_delay_centered(
         ax.legend()
     _apply_plot_theme(fig, [ax], theme)
     set_jp_font(ax)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 
@@ -641,7 +649,7 @@ def plot_group_delay_from_responses(
         ax.legend()
     _apply_plot_theme(fig, [ax], theme)
     set_jp_font(ax)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 
@@ -687,7 +695,7 @@ def plot_sum_freq_from_responses(
     ax2.grid(False)
     set_jp_font(ax1)
     set_jp_font(ax2)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 
@@ -717,7 +725,7 @@ def plot_sum_impulse_centered(fir_dict, fs=48000, theme="light", sum_groups=None
         ax.legend()
     _apply_plot_theme(fig, [ax], theme)
     set_jp_font(ax)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 def plot_sum_freq_centered(
@@ -763,7 +771,7 @@ def plot_sum_freq_centered(
     ax2.grid(False)
     set_jp_font(ax1)
     set_jp_font(ax2)
-    plt.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 def plot_frequency_response_with_sum_centered(
@@ -847,7 +855,7 @@ def plot_frequency_response_with_sum_centered(
     ax2.grid(False)
     set_jp_font(ax1)
     set_jp_font(ax2)
-    plt.tight_layout()
+    layout_studio_figure(fig)
     return fig
 
 
@@ -968,5 +976,5 @@ def plot_crossover_design_response(
     ax2.grid(False)
     set_jp_font(ax1)
     set_jp_font(ax2)
-    fig.tight_layout()
+    layout_studio_figure(fig)
     return fig

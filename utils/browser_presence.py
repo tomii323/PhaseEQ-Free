@@ -5,6 +5,18 @@ import tempfile
 from pathlib import Path
 
 
+def _replace_presence(temporary: Path, path: Path) -> None:
+    # Windows readers can briefly deny replacement of an open lease file.
+    for attempt in range(6):
+        try:
+            temporary.replace(path)
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in {5, 32, 33} or attempt == 5:
+                raise
+            time.sleep(0.02)
+
+
 def publish_presence(root: Path, app: str, session_id: str) -> None:
     directory = Path(root) / "browser_presence" / app
     directory.mkdir(parents=True, exist_ok=True)
@@ -17,7 +29,7 @@ def publish_presence(root: Path, app: str, session_id: str) -> None:
                                          prefix=f"{session_id}.", suffix=".tmp", delete=False) as handle:
             temporary = Path(handle.name)
             handle.write(json.dumps({"updated": time.time(), "exchange_protocol": 1}))
-        temporary.replace(path)
+        _replace_presence(temporary, path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
