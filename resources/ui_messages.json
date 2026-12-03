@@ -18473,5 +18473,100 @@
     "source": "従来方式",
     "ja": "従来方式",
     "en": "Legacy policy"
+  },
+  "ui.a677504bff08d9": {
+    "source": "測定入力",
+    "ja": "測定入力",
+    "en": "Measurement input"
+  },
+  "ui.0e6c89b528938d": {
+    "source": "AP位相整合",
+    "ja": "AP位相整合",
+    "en": "AP phase alignment"
+  },
+  "ui.1b6983c2f329d8": {
+    "source": "LP境界 (Hz)",
+    "ja": "LP境界 (Hz)",
+    "en": "LP boundary (Hz)"
+  },
+  "ui.605aca9bca4c0b": {
+    "source": "HP境界 (Hz)",
+    "ja": "HP境界 (Hz)",
+    "en": "HP boundary (Hz)"
+  },
+  "ui.573d848c187bb9": {
+    "source": "LP方式",
+    "ja": "LP方式",
+    "en": "LP method"
+  },
+  "ui.71149a40bcb5be": {
+    "source": "HP方式",
+    "ja": "HP方式",
+    "en": "HP method"
+  },
+  "ui.3ad58ce8771bb2": {
+    "source": "LP音響目標",
+    "ja": "LP音響目標",
+    "en": "LP acoustic target"
+  },
+  "ui.30f25bb7175840": {
+    "source": "HP音響目標",
+    "ja": "HP音響目標",
+    "en": "HP acoustic target"
+  },
+  "ui.749fa7a47d4686": {
+    "source": "LP FIR周期数",
+    "ja": "LP FIR周期数",
+    "en": "LP FIR cycles"
+  },
+  "ui.1ff15c43e1302b": {
+    "source": "HP FIR周期数",
+    "ja": "HP FIR周期数",
+    "en": "HP FIR cycles"
+  },
+  "ui.52a012c756ca8d": {
+    "source": "LP窓β",
+    "ja": "LP窓β",
+    "en": "LP window β"
+  },
+  "ui.1585c7c24d8014": {
+    "source": "HP窓β",
+    "ja": "HP窓β",
+    "en": "HP window β"
+  },
+  "ui.832fadf6297103": {
+    "source": "FIR LP重ね合せ (oct)",
+    "ja": "FIR LP重ね合せ (oct)",
+    "en": "FIR LP overlap (oct)"
+  },
+  "ui.8e5cc7ac4c7b6b": {
+    "source": "FIR HP重ね合せ (oct)",
+    "ja": "FIR HP重ね合せ (oct)",
+    "en": "FIR HP overlap (oct)"
+  },
+  "ui.9196a5ccc2300e": {
+    "source": "同じ境界の左右・隣接Wayで共有します。",
+    "ja": "同じ境界の左右・隣接Wayで共有します。",
+    "en": "Shared across L/R and adjacent Ways at the same boundary."
+  },
+  "ui.0a4810073aa57b": {
+    "source": "LPカイザー窓β。同じ境界の左右・隣接Wayで共有します。",
+    "ja": "LPカイザー窓β。同じ境界の左右・隣接Wayで共有します。",
+    "en": "LP Kaiser window β. Shared across L/R and adjacent Ways at the same boundary."
+  },
+  "ui.f228528d0baa78": {
+    "source": "HPカイザー窓β。同じ境界の左右・隣接Wayで共有します。",
+    "ja": "HPカイザー窓β。同じ境界の左右・隣接Wayで共有します。",
+    "en": "HP Kaiser window β. Shared across L/R and adjacent Ways at the same boundary."
+  },
+  "ui.0e38ffa7ecd793": {
+    "source": "AP位相整合をチャンネルごとにON／OFFします。",
+    "ja": "AP位相整合をチャンネルごとにON／OFFします。",
+    "en": "Enable or disable AP phase alignment per channel."
+  },
+  "ui.e244c5908c6f7d": {
+    "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。縦スクロール中は上部のチャンネル見出しを固定します。LP／HPの境界・方式・音響目標・FIR周期数・窓β・重ね合せは同じ境界の左右・隣接Wayで共有します。窓βはカイザー窓βです。項目名にポインターを合わせると共有範囲を確認できます。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。縦スクロール中は上部のチャンネル見出しを固定します。LP／HPの境界・方式・音響目標・FIR周期数・窓β・重ね合せは同じ境界の左右・隣接Wayで共有します。窓βはカイザー窓βです。項目名にポインターを合わせると共有範囲を確認できます。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
+    "en": "Use Up/Down to change numbers, then Enter or move focus to commit. Escape cancels an uncommitted edit.\n\nUse Up/Down to select options and Enter to commit. Click or Space toggles checkboxes.\n\nThick rules and alternating backgrounds separate categories. All channel rows are shown; scroll horizontally for channels.\n\nIf graph auto update is OFF, recalculate after editing before saving or exporting.\n\nSelecting a topology assigns outputs automatically. Hi (high) uses CH01/02; MidHi (upper midrange) CH03/04; MidLow (lower midrange) CH05/06; Low (bass) CH07/08; SUB (subwoofer) CH09/10. CH11/12 are reserved for another band.\n\n2Way uses Hi and MidLow; 3Way adds MidHi; 4Way adds Low. Fullrange uses MidLow. Shared SUB uses CH09. Free supports four simultaneous outputs and retains inactive settings.\n\nCheck warnings when legacy routing differs, then compare device connections and source settings. 5Way filter design is not supported.\n\nChannel headers remain visible during vertical scrolling. LP/HP boundary, method, acoustic target, FIR cycles, Kaiser window β and overlap share the same boundary across L/R and adjacent Ways. Hover over a row label to inspect its scope."
   }
 }

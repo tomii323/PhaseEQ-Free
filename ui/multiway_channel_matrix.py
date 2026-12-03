@@ -30,19 +30,19 @@ LABELS = {
     'name': 'チャンネル名', 'group': 'Compositeグループ', 'dc_gain_normalize': 'FIR DCゲイン正規化',
     'enabled': '有効', 'gain': 'ゲイン (dB)', 'polarity': '極性反転',
     'delay': 'ディレー\n(samples)',
-    'hp_frequency': 'HP境界 (Hz)\n共通', 'hp_method': 'HP方式\n共通',
-    'hp_target': 'HP音響目標\n共通',
-    'lp_frequency': 'LP境界 (Hz)\n共通', 'lp_method': 'LP方式\n共通',
-    'lp_target': 'LP音響目標\n共通',
+    'hp_frequency': 'HP境界 (Hz)', 'hp_method': 'HP方式',
+    'hp_target': 'HP音響目標',
+    'lp_frequency': 'LP境界 (Hz)', 'lp_method': 'LP方式',
+    'lp_target': 'LP音響目標',
     'delay_ms': 'ディレー (ms)', 'delay_cm': '距離換算 (cm)',
-    'lr2_polarity': 'LR2極性保証\n全体共通',
-    'hp_overlap': 'FIR HP重ね合わせ\n(oct・共通)', 'lp_overlap': 'FIR LP重ね合わせ\n(oct・共通)',
-    'taps': '割当タップ数', 'ap_enabled': 'AP位相整合\n個別ON/OFF',
+    'lr2_polarity': 'LR2極性保証',
+    'hp_overlap': 'FIR HP重ね合せ (oct)', 'lp_overlap': 'FIR LP重ね合せ (oct)',
+    'taps': '割当タップ数', 'ap_enabled': 'AP位相整合',
     'ap_low': '下側AP (Hz)', 'ap_high': '上側AP (Hz)',
-    'hp_cycles': 'HP FIR周期数\n共通', 'hp_beta': 'HPカイザー窓β\n共通',
-    'lp_cycles': 'LP FIR周期数\n共通', 'lp_beta': 'LPカイザー窓β\n共通',
-    'auto_crop': '自動クロップ\n全体共通',
-    'measurement_source': 'セット中の測定データ', 'Multiway Assignment': '測定データ',
+    'hp_cycles': 'HP FIR周期数', 'hp_beta': 'HP窓β',
+    'lp_cycles': 'LP FIR周期数', 'lp_beta': 'LP窓β',
+    'auto_crop': '自動クロップ',
+    'measurement_source': '測定入力', 'Multiway Assignment': '測定データ',
     'iir_link': 'IIR EQリンク', 'fir_link': 'FIR EQリンク',
     'IIR EQ': 'IIR EQ', 'iir_summary': '出力分割',
     'FIR EQ': 'FIR EQ', 'file:additional_fir': '追加FIR応答',
@@ -266,6 +266,13 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         field = row['function']
         row['function'] = display_text(LABELS[field])
         cells[index] = {}
+        if field.startswith(('lp_', 'hp_')):
+            side=field[:2].upper()
+            help_text=(f'{side}カイザー窓β。同じ境界の左右・隣接Wayで共有します。' if field.endswith('_beta')
+                       else '同じ境界の左右・隣接Wayで共有します。')
+            cells[index]['function']={'help': display_text(help_text)}
+        elif field == 'ap_enabled':
+            cells[index]['function']={'help': display_text('AP位相整合をチャンネルごとにON／OFFします。')}
         for column_index, (band, prefix, _name) in enumerate(specs):
             column = f'channel_{column_index}'
             delay = float(state.get(f'{prefix}_delay', 0.0))
@@ -342,7 +349,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         for page in ('IIR EQ', 'FIR EQ', 'Multiway Assignment'):
             if page == 'Multiway Assignment':
                 source_index = fields.index('measurement_source') if section == 'all' else len(rows)
-                source_row = {'function': display_text('セット中の測定データ')}
+                source_row = {'function': display_text('測定入力')}
                 cells[source_index] = {}
                 for column_index, (_band, prefix, _name) in enumerate(specs):
                     column = f'channel_{column_index}'
@@ -385,7 +392,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
                 state['_multiway_editor_send'] = (owner, *destination)
 
     data_editor(pd.DataFrame(rows), key=key, column_config=configs, disabled=['function'],
-        cell_config=cells, label=display_text(title), max_height=0,
+        cell_config=cells, label=display_text(title), max_height=0, sticky_header=True,
         display_overrides=overrides, row_ids=fields, row_groups=[_row_category(field) if field in LABELS else 'navigation' for field in fields],
         row_group_colors=channel_matrix_group_colors(str(st.context.theme.type or 'light')),
         cell_links=shared_cell_groups(bindings),

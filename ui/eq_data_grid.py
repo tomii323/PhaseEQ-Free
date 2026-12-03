@@ -8,6 +8,7 @@ import streamlit as st
 
 from utils.eq_table_model import display_decimals
 from utils.display_rounding import DISPLAY_NUMBER_JAVASCRIPT
+from ui.eq_grid_header import EXPANDED_GRID_HEADER_JAVASCRIPT
 
 
 def _declare_grid(*, html, css, js):
@@ -59,9 +60,12 @@ _GRID = _declare_grid(
     .compact tr[data-category] td:first-child {background:var(--category-background)}
     tr.category-start td {border-top:3px solid color-mix(in srgb,var(--st-text-color) 38%,var(--st-background-color))}
     ''',
-    js=DISPLAY_NUMBER_JAVASCRIPT + '''
+    js=DISPLAY_NUMBER_JAVASCRIPT + EXPANDED_GRID_HEADER_JAVASCRIPT + '''
     export default function({data, parentElement, setStateValue}) {
       const root = parentElement.querySelector('#eq-grid');
+      root._headerCleanup?.();
+      root._headerCleanup=undefined;
+      const followHeader=()=>{root._headerCleanup=followExpandedGridHeader(root,data);return root._headerCleanup;};
       root._displayOverrides = data.display_overrides ?? {};
       const applyOverrides = () => {
         for(const [row, fields] of Object.entries(root._displayOverrides)) {
@@ -73,7 +77,7 @@ _GRID = _declare_grid(
         }
       };
       const signature = JSON.stringify({...data, initial_edits:undefined, display_overrides:undefined});
-      if (root._signature === signature) {applyOverrides();return;}
+      if (root._signature === signature) {applyOverrides();return followHeader();}
       root._signature = signature;
       const rows = data.rows, columns = data.columns;
       const pending = JSON.parse(JSON.stringify(data.initial_edits ?? {}));
@@ -171,6 +175,7 @@ _GRID = _declare_grid(
               if(value != null && col.kind === 'number')span.classList.add('number');
               span.textContent=col.shared_reference?'←':value == null?'---':formatted(value,col);
               if(col.shared_reference)span.title=col.shared_reference+' · '+String(value);
+              else if(col.help)span.title=col.help;
               td.append(span);continue;
             }
             let input;
@@ -252,6 +257,7 @@ _GRID = _declare_grid(
         });th.append(button);head.append(th);
       }
       scroll.append(table);root.replaceChildren(scroll);renderRows();applyOverrides();
+      return followHeader();
     }
     ''',
 )
@@ -262,7 +268,7 @@ def _clean(value):
 
 
 def data_editor(frame, *, key, column_config, disabled, on_change, args, cell_config=None,
-                label='EQ', max_height=None, column_widths=None, display_overrides=None, row_ids=None, row_groups=None, row_group_colors=None, cell_links=None, on_navigation=None, **_layout):
+                label='EQ', max_height=None, column_widths=None, display_overrides=None, row_ids=None, row_groups=None, row_group_colors=None, cell_links=None, on_navigation=None, sticky_header=False, **_layout):
     """Keep edited_rows callbacks; max_height=0 expands every row."""
     records = [{name: _clean(value) for name, value in row.items()} for row in frame.to_dict('records')]
     disabled_fields = set(disabled) if not isinstance(disabled, bool) else set()
@@ -286,6 +292,7 @@ def data_editor(frame, *, key, column_config, disabled, on_change, args, cell_co
                       'row_group_colors': row_group_colors,
                       'cell_links': cell_links,
                       'disabled': disabled is True,
-                      'label': label, 'max_height': max_height, 'column_widths': column_widths}, key=key, default={'edited_rows': initial_edits},
+                      'label': label, 'max_height': max_height, 'column_widths': column_widths,
+                      'sticky_header': sticky_header}, key=key, default={'edited_rows': initial_edits},
                  on_edited_rows_change=lambda: on_change(*args),
                  on_navigation_action_change=on_navigation or (lambda: None), width='stretch', height='content')
