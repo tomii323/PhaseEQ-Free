@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.32**
+リリースバージョン: **v2.0.33**
 
 文書更新日: **2026-12-03**
 
@@ -47,6 +47,7 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
+| [v2.0.33 更新案内](docs/distribution/release-notes-v2.0.33.md) | グラフ操作欄の横並び化・Gain表示範囲をグラフ直上へ配置 |
 | [v2.0.32 更新案内](docs/distribution/release-notes-v2.0.32.md) | マニュアルのPro専用表示・Free版画面との照合 |
 | [v2.0.31 更新案内](docs/distribution/release-notes-v2.0.31.md) | 画像付きマニュアル改訂67・見出し固定と短縮項目名の画面例 |
 | [v2.0.30 更新案内](docs/distribution/release-notes-v2.0.30.md) | チャンネル見出し固定・項目名短縮・Safari系の重なり修正 |

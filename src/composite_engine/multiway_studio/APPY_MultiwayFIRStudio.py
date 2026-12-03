@@ -180,17 +180,17 @@ def _render_studio_graph_fragment(
     from composite_engine.multiway_studio.extension import _selected_group_target_definition, _group_target_scope
     bundle, target_error = selected_target_presentation(
         st.session_state, bundle, _selected_group_target_definition, _group_target_scope)
-    selected_mode = shared_selectbox(
-        ui_message('ui.5e23ec6a300dc6'),
-        visualization.GRAPH_MODE_OPTIONS,
-        key="composite_studio_graph_mode_widget",
-        help=ui_message('ui.fb8d9182596a2d'),
-        format_func=lambda value: display_text(value) if value == "Light" else str(value),
-    )
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.markdown(ui_message('ui.5e23ec6a300dc6'), width="content")
+        selected_mode = shared_selectbox(
+            ui_message('ui.5e23ec6a300dc6'),
+            visualization.GRAPH_MODE_OPTIONS,
+            key="composite_studio_graph_mode_widget",
+            label_visibility="collapsed",
+            help=ui_message('ui.fb8d9182596a2d'),
+            format_func=lambda value: display_text(value) if value == "Light" else str(value),
+        )
     _persist_graph_mode(selected_mode)
-    from utils.response_visual_style import response_style_help
-    with st.popover(display_text("グラフの見方"), icon=":material/help_outline:"):
-        st.caption(response_style_help())
     for chart_id, host in chart_hosts:
         with host:
             if chart_id in {'system_gain_phase', 'crossover_design'}:
@@ -2550,8 +2550,8 @@ def render_restore_controls():
 
 # ------------------------ サイドバーUI ------------------------
 graph_display_host = st.container()
-refresh_controls_host = st.container()
 channel_adjustment_host = st.container()
+graph_range_host = st.container(key="multiway_graph_range")
 primary_graph_host = st.container()
 dsp_resume_upload = None
 with st.sidebar:
@@ -3086,6 +3086,7 @@ with st.sidebar:
 
     with graph_display_host:
         st.markdown(display_text('#### 表示・再計算'))
+    with graph_range_host:
         st.markdown(ui_message('ui.116819f72bc69e'))
         range_columns = st.columns(3)
         gain_min_widget_key = "composite_studio_gain_y_min_widget"
@@ -3130,9 +3131,6 @@ with st.sidebar:
         st.session_state[KEY_GAIN_Y_MIN] = int(db_min)
         st.session_state[KEY_GAIN_Y_MAX] = int(db_max)
         st.session_state[KEY_PHASE_GAIN_MASK] = int(phase_gain_mask_db)
-        st.caption(
-            ui_message('ui.30562270dcbdb0')
-        )
     from ui.multiway_function_matrix import FunctionSetting, render_function_matrix
     function_controls = [
         FunctionSetting(fir_output_state_key, 'FIRを使用する', 'checkbox', fir_output_enabled, 'fir', changed=_on_fir_output_change),
@@ -3356,7 +3354,9 @@ with st.sidebar:
 
 # Render graph controls in the main display host without changing evaluation order.
 with graph_display_host:
-    st.markdown(display_text("**グラフ表示設定**"))
+    from ui.multiway_graph_layout import create_graph_controls_layout
+    auto_update_host, graph_mode_host, refresh_controls_host, graph_note_host = create_graph_controls_layout()
+with auto_update_host:
     auto_update = _checkbox_with_session_default(
         ui_message('ui.0286249762f7c9'),
         value=bool(settings.get("auto_update", st.session_state.get(KEY_AUTO_UPDATE, True))),
@@ -3369,15 +3369,14 @@ with graph_display_host:
         st.session_state[graph_mode_widget_key] = graph_mode_default
     # The graph fragment appends the mode selector to this already populated
     # display host. Mode changes therefore do not rerun DSP or the page.
-    graph_mode_host = graph_display_host
     graph_mode = str(st.session_state[graph_mode_widget_key])
     graph_points_widget_key = "composite_studio_graph_max_points_widget"
     graph_max_points = int(visualization.DEFAULT_GRAPH_MAX_POINTS)
     st.session_state[graph_points_widget_key] = graph_max_points
-    st.caption(display_text("表示点数：2,048 points / series（Light／Interactive共通・固定）"))
+with graph_note_host:
+    st.caption(ui_message('ui.5c360aff9385c8'))
 
 with refresh_controls_host:
-    st.markdown(ui_message('ui.1d83bc28cb9047'))
     manual_refresh = st.button(
         ui_message('ui.071b9758577759'),
         key=KEY_MANUAL_REFRESH,

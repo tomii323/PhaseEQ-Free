@@ -28,3 +28,12 @@ def create_graph_layout(host):
             with st.expander(display_text('クロス付近の評価')):
                 metrics = st.container()
     return tuple(slots), metrics
+
+
+def create_graph_controls_layout():
+    """Reserve compact controls without moving widgets across rerun owners."""
+    with st.container(key="multiway_graph_controls", gap="small"):
+        st.markdown(display_text("**グラフ表示設定**"))
+        mode, automatic, refresh = st.columns([2, 1, 1], vertical_alignment="center")
+        note = st.container()
+    return automatic, mode, refresh, note

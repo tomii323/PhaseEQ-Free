@@ -50,6 +50,8 @@ def render_matrix_help(section, *, methods=None, link_controls=False):
     if methods is not None:
         titles += (['Acoustic target', 'Filter methods', 'Current design'] if english
                    else ['音響ターゲット', '方式・調整', '現在の設計値'])
+    graph_help_index = len(titles)
+    titles.append(display_text('グラフの見方'))
     if link_controls:
         titles.append(display_text('左右EQリンク'))
     with st.container(key=f'multiway_matrix_help_{section}'):
@@ -68,6 +70,10 @@ def render_matrix_help(section, *, methods=None, link_controls=False):
                 st.markdown(display_text(ALIGNMENT_HELP))
                 from composite_engine.phase_alignment_help import structural_phase_guide_text
                 st.markdown(structural_phase_guide_text(language))
+            with tabs[graph_help_index]:
+                from utils.response_visual_style import response_style_help
+                st.caption(ui_message('ui.fb8d9182596a2d'))
+                st.markdown(response_style_help())
             if methods is not None:
                 with tabs[4]:
                     st.caption(display_text('音響ターゲット（測定したスピーカー応答を補正して目指す特性）を使用する場合の手順です。'))

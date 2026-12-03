@@ -6541,7 +6541,7 @@
   },
   "ui.fb8d9182596a2d": {
     "source": "LightはSafariや低速PC向けの軽量表示、Interactiveは拡大・パン・ツールチップを有効にします。",
-    "ja": "LightはSafariや低速PC向けの軽量表示、Interactiveは拡大・パン・ツールチップを有効にします。",
+    "ja": "軽量表示はSafariや低速PC向けの表示です。Interactiveは拡大・パン・ツールチップを使用できます。",
     "en": "Light is optimized for Safari and slower computers. Interactive enables zoom, pan, and tooltips."
   },
   "ui.efdbe8e357b0a6": {
@@ -18568,5 +18568,10 @@
     "source": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。縦スクロール中は上部のチャンネル見出しを固定します。LP／HPの境界・方式・音響目標・FIR周期数・窓β・重ね合せは同じ境界の左右・隣接Wayで共有します。窓βはカイザー窓βです。項目名にポインターを合わせると共有範囲を確認できます。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
     "ja": "数値は上下キーで変更し、Enterまたはフォーカス移動で確定します。Escapeで未確定値を戻します。\n\n選択欄は上下キーで候補を移動し、Enterで確定します。チェック欄はクリックまたはSpaceで切り替えます。\n\nカテゴリーの境界は太い横線と背景の濃淡で区別します。チャンネル設定一覧は全行表示し、チャンネルは横スクロールします。縦スクロール中は上部のチャンネル見出しを固定します。LP／HPの境界・方式・音響目標・FIR周期数・窓β・重ね合せは同じ境界の左右・隣接Wayで共有します。窓βはカイザー窓βです。項目名にポインターを合わせると共有範囲を確認できます。\n\nグラフ自動更新がOFFの場合は、編集後に再計算してから保存・出力してください。\n\n帯域分割の構成を選ぶと出力を自動割当します。Hi（高域）はCH01／02、MidHi（中高域）はCH03／04、MidLow（中低域）はCH05／06、Low（低域）はCH07／08、SUB（サブウーファー）はCH09／10です。CH11／12は追加帯域用の予約です。\n\n2WayはHi＋MidLow、3WayはMidHiを追加し、4WayはLowを追加します。FullrangeはMidLowです。SUB共有時はCH09を使用します。Free版は同時に4出力まで使用できます。未使用の出力設定も保持します。\n\n旧接続が異なる場合は警告を確認し、機器の接続と採用元の設定を照合してください。5Wayのフィルター設計は現在の対象外です。",
     "en": "Use Up/Down to change numbers, then Enter or move focus to commit. Escape cancels an uncommitted edit.\n\nUse Up/Down to select options and Enter to commit. Click or Space toggles checkboxes.\n\nThick rules and alternating backgrounds separate categories. All channel rows are shown; scroll horizontally for channels.\n\nIf graph auto update is OFF, recalculate after editing before saving or exporting.\n\nSelecting a topology assigns outputs automatically. Hi (high) uses CH01/02; MidHi (upper midrange) CH03/04; MidLow (lower midrange) CH05/06; Low (bass) CH07/08; SUB (subwoofer) CH09/10. CH11/12 are reserved for another band.\n\n2Way uses Hi and MidLow; 3Way adds MidHi; 4Way adds Low. Fullrange uses MidLow. Shared SUB uses CH09. Free supports four simultaneous outputs and retains inactive settings.\n\nCheck warnings when legacy routing differs, then compare device connections and source settings. 5Way filter design is not supported.\n\nChannel headers remain visible during vertical scrolling. LP/HP boundary, method, acoustic target, FIR cycles, Kaiser window β and overlap share the same boundary across L/R and adjacent Ways. Hover over a row label to inspect its scope."
+  },
+  "ui.5c360aff9385c8": {
+    "source": "位相・群遅延：Gain閾値未満は非表示｜表示点数：2,048点／系列（両モード共通・固定）",
+    "ja": "位相・群遅延：Gain閾値未満は非表示｜表示点数：2,048点／系列（両モード共通・固定）",
+    "en": "Phase / group delay: hidden below the Gain threshold | Display points: 2,048 / series (both modes, fixed)"
   }
 }
