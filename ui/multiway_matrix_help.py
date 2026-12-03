@@ -1,4 +1,4 @@
-"""Shared, display-only help for Multiway channel settings."""
+"""Shared Multiway help and reserved hosts for contextual controls."""
 import streamlit as st
 
 from utils.ui_localization import display_text
@@ -26,7 +26,7 @@ HELP_TABS = (
      'samples（サンプル数）は遅延の指定単位です。ms（ミリ秒）・cmは手動ディレーの参照値です。距離換算には音速343.42 m/sを使用します。\n\n'
      '重ね合わせはFIR境界のHPとLPを広げる／狭める量で、0.01 oct（オクターブ）刻みです。同じ境界の左右・隣接Wayで連動します。\n\n'
      '割当タップ数（FIR（有限インパルス応答フィルター）の係数数）は出力ごとの指定です。左右共通では左を基準に連動します。0は自動、Auto(数値)は現在の割当、FIR OFFは---です。自動クロップ中も手動値を指定でき、最終長は処理結果で変わる場合があります。最終出力タップ数は出力明細で確認してください。\n\n'
-     '自動クロップ（周波数応答への影響を確認しながらFIRを短縮する機能）は全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正（スピーカー前面の大きさによる低域側のレベル変化を補う機能）・AP（オールパス）一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあり、手順は「位相・時間整合」タブで確認できます。DC（直流・0 Hz）正規化・追加IIR（無限インパルス応答フィルター）応答・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループ（合成応答をまとめる単位）は構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC（直流・0 Hz）ゲイン正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。'),
+     '自動クロップ（周波数応答への影響を確認しながらFIRを短縮する機能）は全体共通の機能一覧で設定します。FIR分割を使用する場合に切り替えられます。\n\nFIR使用・出力長揃え・バッフル補正（スピーカー前面の大きさによる低域側のレベル変化を補う機能）・AP（オールパス）一括設定は機能一覧へまとめています。測定に基づく位相・時間整合の解析／適用は既存欄にあり、手順は「位相・時間整合」タブで確認できます。FIR DC（直流・0 Hz）正規化・追加FIRはチャンネル設定一覧へまとめています。チャンネル名とCompositeグループ（合成応答をまとめる単位）は構成と保存設定を引き継ぎ、一覧の列見出しで確認します。個別の編集欄はありません。\n\nチャンネル名は表示・出力名・連携照合、Compositeグループは合成とグループ別ターゲットに使用します。ファイルは一覧のボタンから読み込み、「ファイルを解除」で入力を外します。DC（直流・0 Hz）ゲイン正規化は返却補正FIRを設計ターゲットのDC値へ合わせます。FIR OFFでは編集できず、設定は保持します。'),
 )
 
 
@@ -38,7 +38,7 @@ ALIGNMENT_HELP = (
 )
 
 
-def render_matrix_help(section, *, methods=None):
+def render_matrix_help(section, *, methods=None, link_controls=False):
     from utils.ui_language import current_language
     from composite_engine.crossover_help import acoustic_flow_text, method_usage_text, kaiser_adjustment_text
     from composite_engine.kaiser_help import KAISER_SLOPE_GUIDE
@@ -50,6 +50,8 @@ def render_matrix_help(section, *, methods=None):
     if methods is not None:
         titles += (['Acoustic target', 'Filter methods', 'Current design'] if english
                    else ['音響ターゲット', '方式・調整', '現在の設計値'])
+    if link_controls:
+        titles.append(display_text('左右EQリンク'))
     with st.container(key=f'multiway_matrix_help_{section}'):
         with st.expander(display_text('一連の操作と項目の説明')):
             tabs = st.tabs(titles)
@@ -80,4 +82,5 @@ def render_matrix_help(section, *, methods=None):
                     if 'Kaiser FIR' in methods:
                         st.markdown(kaiser_adjustment_text(language))
                         st.markdown(display_text(KAISER_SLOPE_GUIDE))
-                return tabs[6].container()
+                design_host = tabs[6].container()
+                return (design_host, tabs[-1].container()) if link_controls else design_host

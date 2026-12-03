@@ -28,7 +28,7 @@ def ensure_policy(state, routes, *, common, root, scope):
         invalidate(state)
 
 
-def render_policy_controls(state, routes, *, common):
+def render_policy_controls(state, routes, *, common, help_host=None):
     import streamlit as st
     pool = state.get('_output_pool_draft')
     if pool is None:
@@ -39,9 +39,24 @@ def render_policy_controls(state, routes, *, common):
         notice = None
     if notice:
         st.info(tr('左右EQリンクを新方式へ自動移行しました。旧設定は退避しています。内容を確認し「保存して有効にする」で保存してください。'))
-    with st.expander(tr('左右EQリンクの使い方'), expanded=False):
-        st.caption(tr('IIR／FIRは同帯域の左右だけをリンクします。「左右リンク」で採用元を選び、反対側のEQを置き換える前に確認します。「個別」は現在の共通EQを左右に残して解除します。'))
+    def render_help_controls():
+        st.caption(tr('IIR・FIRはそれぞれ一覧のチェックでリンクを開始し、チェックを外すと現在の該当EQを左右に残して解除します。同帯域の左右だけが対象で、開始時は採用元を選び、反対側のEQを置き換える前に確認します。'))
         st.caption(tr('「リンク前に戻す」は退避した該当EQへ戻します。音量・極性・ディレー・測定入力・ターゲット・室内音響補正はリンクしません。左右で異なるターゲットへ自動設計する場合は、先にEQリンクを解除してください。'))
+        for left, right in pairs(routes).items():
+            band = next(key.split(':', 1)[1] for key, number in routes.items()
+                        if number == left and key.startswith('Left:'))
+            for category in ('iir', 'fir'):
+                if 'before' not in pool.get('pair_eq_links', {}).get(f'{left}:{right}', {}).get(category, {}):
+                    continue
+                if st.button(f'{band} · ' + tr(f'{category.upper()}リンク前に戻す'), key=f'_pair_restore_{category}_{left}_{right}'):
+                    collect_link_changes(state, {f'_pair_eq_{category}_{left}_{right}': 'restore'})
+                    st.rerun()
+    if help_host is not None:
+        with help_host:
+            render_help_controls()
+    else:
+        with st.expander(tr('左右EQリンクの使い方'), expanded=False):
+            render_help_controls()
     pending = state.get('_pair_pending')
     if pending is None:
         return
@@ -107,13 +122,8 @@ def link_bindings(state, specs):
             key = (f'_pair_eq_{category}_{pair[0]}_{pair[1]}' if number == pair[0]
                    else f'_pair_reference_{category}_{pair[0]}_{pair[1]}')
             value = 'linked' if linked(pool, pair, category, common) else 'individual'
-            state[key] = value
-            choices = ('individual', 'linked')
-            if 'before' in pool.get('pair_eq_links', {}).get(f'{pair[0]}:{pair[1]}', {}).get(category, {}):
-                choices += ('restore',)
-            target = CellTarget(key, 'selectbox', value, options=choices,
-                                disabled=number != pair[0])
-            cells[(category, index)] = target
+            state[key] = value == 'linked'
+            cells[(category, index)] = CellTarget(key, 'checkbox', state[key], disabled=number != pair[0])
             if number != pair[0]:
                 references[(category, index)] = '←' if value == 'linked' else tr('個別')
     return cells, references
@@ -129,6 +139,8 @@ def collect_link_changes(state, updates):
         raise ValueError('EQリンクは1項目ずつ変更してください。')
     for key, action in changes:
         _, _, _, category, left, right = key.split('_')
+        if isinstance(action, bool):
+            action = 'linked' if action else 'individual'
         pair = int(left), int(right)
         common = state.get('_output_pool_link_mode') == 'common'
         if action in ('linked', 'restore'):

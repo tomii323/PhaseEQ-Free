@@ -37,6 +37,20 @@ SEMANTIC_ACCENT_COLORS = {
     },
 }
 
+CHANNEL_MATRIX_GROUP_ROLES = {
+    "identity": "export", "iir": "gain", "fir": "fir", "split": "target",
+    "lp": "apply", "hp": "phase", "ap": "warning", "level": "gain",
+    "delay": "phase", "additional": "apply", "overlap": "fir",
+    "normalization": "export",
+}
+
+
+def channel_matrix_group_colors(theme_mode: str) -> dict[str, str]:
+    """Resolve stable function groups using control accents, independently of DSP."""
+    palette = SEMANTIC_ACCENT_COLORS["dark" if theme_mode == "dark" else "light"]
+    return {group: palette[role] for group, role in CHANNEL_MATRIX_GROUP_ROLES.items()}
+
+
 # Graph lines use a vivid palette independently of control accents.  Light
 # backgrounds retain enough color depth to keep thin response lines visible.
 CHART_SERIES_COLORS = {

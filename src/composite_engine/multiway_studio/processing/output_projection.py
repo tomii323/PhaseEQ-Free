@@ -89,7 +89,7 @@ def apply_output_sources(state, rows, sample_rate, band_taps):
             payload = config_payload_from_project_zip(io.BytesIO(Path(working).read_bytes()))
             if not paired or owner['kind'] == 'shared_sub':
                 source['phaseeq'] = deepcopy(payload)
-        for kind in ('iir', 'additional_fir'):
+        for kind in ('additional_fir',):
             cache = state.setdefault('_composite_channel_upload_cache', {})
             cached = cache.get(f'{prefix}:{kind}')
             if cached is not None:
@@ -145,7 +145,9 @@ def restore_output_assets(state):
     cache = state.setdefault('_composite_channel_upload_cache', {})
     for prefix, owner in state.get('_output_pool_owners', {}).items():
         source = processing_source(pool['outputs'][owner['owner'] - 1], kind=owner['kind'])
-        for kind in ('iir', 'additional_fir'):
+        cache.pop(f'{prefix}:iir', None)
+        # Legacy IIR assets remain in storage but never become active inputs.
+        for kind in ('additional_fir',):
             key = f'{prefix}:{kind}'
             if kind in source['assets']:
                 name, data = decode_asset(source['assets'][kind])

@@ -153,8 +153,7 @@ def build_speaker_phaseeq_responses(
         ):
             continue
         has_phaseeq = bool(
-            row.get("iir_response") is not None
-            or (
+            (
                 bool((fir_enabled_by_way or {}).get(way, True))
                 and
                 isinstance(row.get("phaseeq_fir_response"), dict)
@@ -169,17 +168,6 @@ def build_speaker_phaseeq_responses(
             continue
         response = np.ones(frequency_hz.shape, dtype=np.complex128)
         stages: list[ResponseStage] = []
-        upload_stages = (
-            () if speaker_only else (("PhaseEQ IIR response", "iir_response"),)
-        )
-        for stage_name, upload_key in upload_stages:
-            upload = row.get(upload_key)
-            if upload is not None:
-                stages.append(ResponseStage(
-                    stage_name,
-                    str(getattr(upload, "name", f"{way}_{upload_key}.frd")),
-                    bytes(upload.getvalue()),
-                ))
         speaker = None if phaseeq_only else speaker_source
         if speaker is not None:
             stages.append(ResponseStage(

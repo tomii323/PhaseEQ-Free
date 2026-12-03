@@ -8,7 +8,7 @@ def render_channel_file_dialog(capture_upload):
     if not action:
         return
     owner, prefix, kind = action
-    if owner != st.session_state.get('_multiway_channel_editor_owner') or kind not in ('iir', 'additional_fir'):
+    if owner != st.session_state.get('_multiway_channel_editor_owner') or kind != 'additional_fir':
         st.session_state.pop('_multiway_channel_file_edit', None)
         return
 
@@ -43,10 +43,9 @@ def render_channel_file_dialog(capture_upload):
     def dialog():
         st.write(str(st.session_state.get(f'{prefix}_name', prefix)))
         st.file_uploader(
-            ui_message('ui.20d4212f64ac83' if kind == 'iir' else 'ui.4efd52d954b9c3'),
-            type=['wav', 'frd', 'csv', 'txt'] if kind == 'iir' else ['wav', 'csv', 'txt'],
+            ui_message('ui.4efd52d954b9c3'),
+            type=['wav', 'csv', 'txt'],
             key=f'{prefix}_{kind}', on_change=changed,
-            help=ui_message('ui.11919f80f9fca6') if kind == 'iir' else None,
         )
         if st.session_state.pop('_multiway_file_apply_requested', False):
             st.rerun()

@@ -667,4 +667,4 @@ def render_studio_chart(chart: StudioChart, *, mode="Light", theme="light", prep
         )
     if chart.chart_id == "crossover_design":
         with st.expander(ui_message("ui.ac7faba09c5f5d")):
-            st.markdown(ui_message("ui.1486c2c278e57b"))
+            st.markdown(ui_message("ui.746f26f97398f9"))

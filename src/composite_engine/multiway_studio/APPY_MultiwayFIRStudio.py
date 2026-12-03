@@ -2788,9 +2788,9 @@ with st.sidebar:
     function_settings_host = st.container()
     from ui.multiway_matrix_help import render_matrix_help
     with operation_help_host:
-        design_guide_host = render_matrix_help("all", methods=convert_studio_methods(
+        design_guide_host, eq_link_help_host = render_matrix_help("all", methods=convert_studio_methods(
             list(initial_crossover_methods), fir_enabled=fir_output_enabled,
-        ))
+        ), link_controls=True)
     system_configuration_host = st.expander(display_text("システム構成"), expanded=False)
     shown_design_notes = set()
 
@@ -3081,18 +3081,8 @@ with st.sidebar:
         ui_message('ui.fc418a054c1294')
     )
 
-    from ui.multiway_eq_files import render_eq_files
+    # Retain legacy file references for loading and DSP; editing uses channel rows.
     eq_files_conf = _normalize_eq_files(mode_conf.get("eq_files", {}), bands)
-
-    def _persist_eq_files(files):
-        settings[mode_key]["eq_files"] = files
-        save_settings(settings)
-        clear_results()
-
-    render_eq_files(
-        ui_bands, eq_files_conf, enabled=fir_output_enabled,
-        save_upload=save_uploaded_eq, persist=_persist_eq_files,
-    )
 
     with graph_display_host:
         st.markdown(display_text('#### 表示・再計算'))
@@ -3309,6 +3299,7 @@ with st.sidebar:
         current_settings=current_settings,
         channel_configuration_host=channel_configuration_host,
         channel_matrix_host=channel_settings_host,
+        eq_link_help_host=eq_link_help_host,
         system_configuration_host=system_configuration_host,
         channel_adjustment_host=channel_adjustment_host,
         on_boundary_change=clear_results,

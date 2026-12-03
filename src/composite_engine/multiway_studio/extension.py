@@ -1313,12 +1313,27 @@ def _render_system_library_save(
 
 def _fir_coefficients(filename: str, data: bytes, sample_rate_hz: int) -> np.ndarray:
     suffix = Path(str(filename)).suffix.casefold()
+    if suffix == '.csv':
+        import csv
+        from .utils.io import load_fir_file
+        header = next(csv.reader(io.StringIO(data.decode('utf-8-sig'))), [])
+        if 'value' in (cell.strip().lower() for cell in header):
+            upload = io.BytesIO(data)
+            upload.name = filename
+            return load_fir_file(upload)
     if suffix == ".wav":
         from scipy.io import wavfile
         source_rate, values = wavfile.read(io.BytesIO(data))
         if int(source_rate) != int(sample_rate_hz):
             raise ValueError(f"FIR sample rate mismatch: {source_rate} != {sample_rate_hz}")
         array = np.asarray(values, dtype=float)
+        if array.ndim != 1:
+            raise ValueError('FIR WAV must be mono')
+        if np.issubdtype(values.dtype, np.integer):
+            from .utils.io import load_fir_file
+            upload = io.BytesIO(data)
+            upload.name = filename
+            array = load_fir_file(upload)
     else:
         delimiter = "," if suffix == ".csv" else None
         array = np.genfromtxt(io.BytesIO(data), delimiter=delimiter)
@@ -1944,6 +1959,7 @@ def render_composite_sidebar(
     assignment_controls_host: object | None = None,
     channel_configuration_host: object | None = None,
     channel_matrix_host: object | None = None,
+    eq_link_help_host: object | None = None,
     system_configuration_host: object | None = None,
     channel_adjustment_host: object | None = None,
     on_boundary_change: Callable[[], None] | None = None,
@@ -2187,7 +2203,7 @@ def render_composite_sidebar(
             gain_db = st.session_state[f"{prefix}_gain"]
             polarity = st.session_state[f"{prefix}_polarity"]
             delay = st.session_state[f"{prefix}_delay"]
-            speaker_response = iir_response = additional_fir = None
+            speaker_response = additional_fir = None
             if missing_package_id:
                 st.warning(ui_message('ui.a57c26aeed4f75', p0=f'{missing_package_id}'))
             if channel_matrix_host is None:
@@ -2217,13 +2233,6 @@ def render_composite_sidebar(
                         delay = channel_field(precision_number_input,
                             ui_message('ui.34ce50a9edd47c'), step=0.1, format="%.3f", key=f"{prefix}_delay")
                     speaker_response = None
-                    iir_response = st.file_uploader(
-                        ui_message('ui.20d4212f64ac83'), type=["wav", "frd", "csv", "txt"],
-                        key=f"{prefix}_iir",
-                        on_change=_capture_channel_upload,
-                        args=(f"{prefix}_iir", f"{prefix}:iir"),
-                        help=ui_message('ui.11919f80f9fca6'),
-                    )
                     additional_fir = st.file_uploader(
                         ui_message('ui.4efd52d954b9c3'), type=["wav", "csv", "txt"],
                         key=f"{prefix}_additional_fir",
@@ -2241,7 +2250,6 @@ def render_composite_sidebar(
             speaker_response = _channel_upload(
                 speaker_response, f"{prefix}:speaker",
             )
-            iir_response = _channel_upload(iir_response, f"{prefix}:iir")
             additional_fir = _channel_upload(
                 additional_fir, f"{prefix}:additional_fir",
             )
@@ -2276,7 +2284,6 @@ def render_composite_sidebar(
                     {"filename": f"speaker_package_{speaker_package_id}.frd", "data": package_frd}
                     if package_frd is not None else None
                 ),
-                "iir_response": iir_response,
                 "additional_fir": additional_fir,
                 "iir_crossover": common_iir_configs[band],
                 "dsp_additional_delay_samples": 0.0,
@@ -2650,7 +2657,8 @@ def render_composite_sidebar(
             from ui.alignment_target import output_split_summary
             with matrix_destination_host:
                 from ui.multiway_pair_controls import render_policy_controls
-                render_policy_controls(st.session_state, routes, common=link_mode == 'common')
+                render_policy_controls(st.session_state, routes, common=link_mode == 'common',
+                                       help_host=eq_link_help_host)
                 render_channel_matrix(
                     matrix_specs, mode=mode_key, frequencies=crossover_frequencies_hz,
                     controls=boundary_controls, sample_rate=sample_rate_hz,
@@ -2661,7 +2669,6 @@ def render_composite_sidebar(
                                                                    enabled=str(row['channel_id']) in assignment_rows,
                                                                    measurement=channel_measurement_label(row),
                                                                    fir_enabled=bool(row.get('output_frame', {}).get('enabled', False)),
-                                                                   iir=getattr(row.get('iir_response'), 'name', ''),
                                                                    additional_fir=getattr(row.get('additional_fir'), 'name', ''),
                                                                    iir_summary=output_split_summary(row['phase_alignment_recipe'], fir_enabled=bool(row.get('output_frame', {}).get('enabled', False))))
                                          for row in channel_rows
@@ -3286,14 +3293,6 @@ def _build_studio_pipelines(
         buffer = io.BytesIO()
         wavfile.write(buffer, int(sample_rate_hz), coefficients)
         stages: list[ResponseStage] = []
-        for stage_name, upload_key in (("IIR", "iir_response"),):
-            upload = row.get(upload_key)
-            if upload is not None:
-                stages.append(ResponseStage(
-                    stage_name,
-                    f"{band}_{stage_name.casefold()}_{Path(str(upload.name)).name}",
-                    upload.getvalue(),
-                ))
         speaker = resolve_speaker_source(row)
         if speaker is not None:
             stages.append(ResponseStage(
@@ -4961,7 +4960,7 @@ def render_composite_results(
                 if row.get("phaseeq_iir_sos") else
                 f"PhaseEQ ({len(_enabled_phaseeq_iir_definitions(row))}) · 再保存"
                 if _enabled_phaseeq_iir_definitions(row) else
-                "File" if row.get("iir_response") is not None else "—"
+                "—"
             ),
             "Baffle compensation": row.get("baffle_correction_mode", "OFF"),
         }

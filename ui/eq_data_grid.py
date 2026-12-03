@@ -54,6 +54,7 @@ _GRID = _declare_grid(
     .compact td:first-child .readonly {white-space:pre-line;line-height:1.2}
     tr[data-category] {--category-background:color-mix(in srgb,var(--st-text-color) 3%,var(--st-background-color))}
     tr[data-category][data-category-tone="1"] {--category-background:color-mix(in srgb,var(--st-text-color) 8%,var(--st-background-color))}
+    tr[data-category][data-category-colored] {--category-background:color-mix(in srgb,var(--category-accent) 18%,var(--st-background-color))}
     tr[data-category] td {background:var(--category-background)}
     .compact tr[data-category] td:first-child {background:var(--category-background)}
     tr.category-start td {border-top:3px solid color-mix(in srgb,var(--st-text-color) 38%,var(--st-background-color))}
@@ -144,6 +145,8 @@ _GRID = _declare_grid(
           const group = groups[row];
           if(group != null) {
             tr.dataset.category=group;tr.dataset.categoryTone=String(tones.get(group));
+            const accent=data.row_group_colors?.[group];
+            if(accent) {tr.dataset.categoryColored='true';tr.style.setProperty('--category-accent',accent);}
             if(previousGroup != null && previousGroup !== group)tr.classList.add('category-start');
           }
           previousGroup=group;
@@ -259,7 +262,7 @@ def _clean(value):
 
 
 def data_editor(frame, *, key, column_config, disabled, on_change, args, cell_config=None,
-                label='EQ', max_height=None, column_widths=None, display_overrides=None, row_ids=None, row_groups=None, cell_links=None, on_navigation=None, **_layout):
+                label='EQ', max_height=None, column_widths=None, display_overrides=None, row_ids=None, row_groups=None, row_group_colors=None, cell_links=None, on_navigation=None, **_layout):
     """Keep edited_rows callbacks; max_height=0 expands every row."""
     records = [{name: _clean(value) for name, value in row.items()} for row in frame.to_dict('records')]
     disabled_fields = set(disabled) if not isinstance(disabled, bool) else set()
@@ -280,6 +283,7 @@ def data_editor(frame, *, key, column_config, disabled, on_change, args, cell_co
     initial_edits = st.session_state.get(key, {}).get('edited_rows', {})
     return _GRID(data={'rows': records, 'columns': columns, 'cells': cell_config,
                       'initial_edits': initial_edits, 'display_overrides': display_overrides, 'row_ids': row_ids, 'row_groups': row_groups,
+                      'row_group_colors': row_group_colors,
                       'cell_links': cell_links,
                       'disabled': disabled is True,
                       'label': label, 'max_height': max_height, 'column_widths': column_widths}, key=key, default={'edited_rows': initial_edits},

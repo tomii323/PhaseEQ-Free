@@ -22,11 +22,12 @@ from ui.eq_data_grid import data_editor
 from utils.band_split_capability import studio_method_options
 from utils.ui_localization import display_text
 from utils.ui_index import register_ui_entry
+from utils.ui_semantic_colors import channel_matrix_group_colors
 
 
 LABELS = {
     'memo': 'メモ',
-    'name': 'チャンネル名', 'group': 'Compositeグループ', 'dc_gain_normalize': 'DCゲイン正規化',
+    'name': 'チャンネル名', 'group': 'Compositeグループ', 'dc_gain_normalize': 'FIR DCゲイン正規化',
     'enabled': '有効', 'gain': 'ゲイン (dB)', 'polarity': '極性反転',
     'delay': 'ディレー\n(samples)',
     'hp_frequency': 'HP境界 (Hz)\n共通', 'hp_method': 'HP方式\n共通',
@@ -35,7 +36,7 @@ LABELS = {
     'lp_target': 'LP音響目標\n共通',
     'delay_ms': 'ディレー (ms)', 'delay_cm': '距離換算 (cm)',
     'lr2_polarity': 'LR2極性保証\n全体共通',
-    'hp_overlap': 'HP重ね合わせ\n(oct・共通)', 'lp_overlap': 'LP重ね合わせ\n(oct・共通)',
+    'hp_overlap': 'FIR HP重ね合わせ\n(oct・共通)', 'lp_overlap': 'FIR LP重ね合わせ\n(oct・共通)',
     'taps': '割当タップ数', 'ap_enabled': 'AP位相整合\n個別ON/OFF',
     'ap_low': '下側AP (Hz)', 'ap_high': '上側AP (Hz)',
     'hp_cycles': 'HP FIR周期数\n共通', 'hp_beta': 'HPカイザー窓β\n共通',
@@ -43,7 +44,7 @@ LABELS = {
     'auto_crop': '自動クロップ\n全体共通',
     'measurement_source': 'セット中の測定データ', 'Multiway Assignment': '測定データ',
     'iir_link': 'IIR EQリンク', 'fir_link': 'FIR EQリンク',
-    'IIR EQ': 'IIR EQ', 'file:iir': '追加IIR応答', 'iir_summary': '出力分割',
+    'IIR EQ': 'IIR EQ', 'iir_summary': '出力分割',
     'FIR EQ': 'FIR EQ', 'file:additional_fir': '追加FIR応答',
 }
 
@@ -52,15 +53,16 @@ LABELS = {
 CHANNEL_DISPLAY_GROUPS = (
     ('identity', ('memo', 'enabled', 'measurement_source', 'Multiway Assignment')),
     ('iir', ('IIR EQ', 'iir_link')),
-    ('fir', ('FIR EQ', 'fir_link', 'dc_gain_normalize', 'taps')),
+    ('fir', ('FIR EQ', 'fir_link', 'taps')),
     ('split', ('iir_summary',)),
     ('lp', ('lp_frequency', 'lp_method', 'lp_target', 'lp_cycles', 'lp_beta')),
     ('hp', ('hp_frequency', 'hp_method', 'hp_target', 'hp_cycles', 'hp_beta')),
     ('ap', ('ap_enabled', 'ap_low', 'ap_high')),
     ('level', ('gain', 'polarity')),
     ('delay', ('delay', 'delay_ms', 'delay_cm')),
-    ('additional', ('file:iir', 'file:additional_fir')),
+    ('additional', ('file:additional_fir',)),
     ('overlap', ('lp_overlap', 'hp_overlap')),
+    ('normalization', ('dc_gain_normalize',)),
 )
 
 
@@ -198,7 +200,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         # Channel identity remains owned by the existing topology and restore
         # flow. It is shown in headers, never edited as an ordinary table cell.
         if navigation_channels is not None:
-            for field in ('measurement_source', 'Multiway Assignment', 'IIR EQ', 'file:iir', 'iir_summary', 'FIR EQ', 'file:additional_fir'):
+            for field in ('measurement_source', 'Multiway Assignment', 'IIR EQ', 'iir_summary', 'FIR EQ', 'file:additional_fir'):
                 rows.append({'function': field, **{f'channel_{i}': None for i in range(len(specs))}})
         from ui.multiway_pair_controls import link_bindings
         pair_cells, pair_references = link_bindings(state, specs)
@@ -310,6 +312,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
         for (kind, i), reference in pair_references.items():
             if kind == category:
                 overrides.setdefault(row_index, {})[f'channel_{i}'] = reference
+                cells[row_index][f'channel_{i}'].update(kind='text', disabled=True)
     navigation_actions = {}
     from utils.multiway_channel_ownership import right_shared_cells
     for (row, column), _left in right_shared_cells(specs, bindings, owners).items():
@@ -324,7 +327,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
             row[column] = navigation_channels.get(prefix, {}).get('iir_summary', '---')
             cells[index][column] = {'disabled': True, 'lines': True}
         rows[index] = row
-        for kind in ('iir', 'additional_fir'):
+        for kind in ('additional_fir',):
             label = LABELS[f'file:{kind}']
             index = fields.index(f'file:{kind}')
             row = {'function': display_text(label)}
@@ -384,6 +387,7 @@ def render_channel_matrix(specs, *, mode, frequencies, controls, sample_rate, fi
     data_editor(pd.DataFrame(rows), key=key, column_config=configs, disabled=['function'],
         cell_config=cells, label=display_text(title), max_height=0,
         display_overrides=overrides, row_ids=fields, row_groups=[_row_category(field) if field in LABELS else 'navigation' for field in fields],
+        row_group_colors=channel_matrix_group_colors(str(st.context.theme.type or 'light')),
         cell_links=shared_cell_groups(bindings),
         column_widths={name: 125 if name == 'function' else 105 for name in configs},
         on_change=commit_matrix, on_navigation=navigate,

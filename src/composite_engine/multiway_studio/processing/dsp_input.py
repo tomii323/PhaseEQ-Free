@@ -91,7 +91,6 @@ def _channel_payload(row: dict[str, Any]) -> dict[str, Any]:
         ),
         "baffle_correction_mode": str(row.get("baffle_correction_mode", "OFF")),
         "baffle_iir_sos": [list(section) for section in row.get("baffle_iir_sos", ())],
-        "manual_iir_hash": _upload_hash(row.get("iir_response")),
         "additional_fir_hash": _upload_hash(row.get("additional_fir")),
         "upload_hash": _upload_hash(row.get("upload")),
         "iir_crossover": (
