@@ -1735,8 +1735,9 @@ def _phaseeq_return_summary(row):
 
 
 def render_phaseeq_send_controls(assignment_rows, assignment_controls_host=None):
-    """One sidebar action publishes every enabled channel; no destination picker."""
-    return st.button(
+    """Publish every enabled channel beside the matrix, without changing the owner."""
+    host = assignment_controls_host if assignment_controls_host is not None else st
+    return host.button(
         ui_message('ui.782b8178306c4c'), type="primary", width="stretch",
         icon=":material/send:", key="composite_studio_send_assignment",
         disabled=not assignment_rows,
@@ -2680,9 +2681,12 @@ def render_composite_sidebar(
         editor_send = st.session_state.pop('_multiway_editor_send', None)
         if editor_send and editor_send[0] != st.session_state.get('_multiway_channel_editor_owner'):
             editor_send = None
-        send_all_assignments = render_phaseeq_send_controls(assignment_rows)
-        _render_phaseeq_workspace_link("PhaseEQで開く", os.environ.get("PHASEEQ_URL", "http://localhost:8501"))
-        st.caption(ui_message('ui.457dd6bee3b351'))
+        with matrix_destination_host if matrix_destination_host is not None else st.container():
+            with st.container(key='multiway_phaseeq_send_actions'):
+                send_all_assignments = render_phaseeq_send_controls(assignment_rows)
+                _render_phaseeq_workspace_link("PhaseEQで開く", os.environ.get("PHASEEQ_URL", "http://localhost:8501"))
+                st.caption(ui_message('ui.457dd6bee3b351'))
+                assignment_send_feedback = st.empty()
         _render_phaseeq_workspace_link(display_text("測定データのチャンネル選択へ"), os.environ.get("PHASEEQ_URL", "http://localhost:8501").split("?")[0] + "?page=Project")
         from utils.multiway_measurement_plan import structure_signature
         measurement_url = os.environ.get('PHASEEQ_URL', 'http://localhost:8501').split('?')[0] + '?' + urlencode({
@@ -2922,8 +2926,10 @@ def render_composite_sidebar(
                             os.environ.get('PHASEEQ_URL', 'http://localhost:8501'),
                             assignment_id, channel_id, page, existing_session=bool(navigation))
                 elif send_all_assignments and completed_names:
-                    from ui.browser_presence import prompt_existing_browser
-                    prompt_existing_browser(exchange_root, 'phaseeq')
+                    from ui.phaseeq_editor_navigation import render_all_channels_sent_notice
+                    render_all_channels_sent_notice(
+                        exchange_root, os.environ.get('PHASEEQ_URL', 'http://localhost:8501'),
+                        feedback_host=assignment_send_feedback)
 
         with management_host:
             render_output_library(pool_path, _multiway_system_db_path(), _exchange_root(), current_mode=mode_key)

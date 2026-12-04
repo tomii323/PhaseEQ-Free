@@ -1098,7 +1098,7 @@ def _show_fir_design_guide(beta, *, method, sample_rate_hz, crossover_hz, cycles
     )
 
 
-def _sidebar_section_header(number, title, caption=None, *, tag=None):
+def _sidebar_section_header(title, caption=None, *, tag=None):
     tag_html = (
         f'<span class="sidebar-section-tag">{html.escape(str(tag))}</span>'
         if tag else ""
@@ -1106,7 +1106,6 @@ def _sidebar_section_header(number, title, caption=None, *, tag=None):
     st.markdown(
         (
             '<div class="sidebar-section-header">'
-            f'<span class="sidebar-section-number">{html.escape(str(number))}</span>'
             f"<span>{html.escape(title)}</span>"
             f"{tag_html}"
             "</div>"
@@ -2567,15 +2566,14 @@ with st.sidebar:
         <div class="sidebar-workflow">
           <div class="sidebar-workflow-title">{html.escape(display_text('設計の流れ'))}</div>
           <div class="sidebar-workflow-steps">
-            <span>{html.escape(display_text('1 基本設計'))}</span><b>›</b><span>{html.escape(display_text('3 FIR設定'))}</span><b>›</b>
-            <span>{html.escape(display_text('5 確認'))}</span><b>›</b><span>{html.escape(display_text('6–8 保存・連携'))}</span>
+            <span>{html.escape(display_text('基本設計'))}</span><b>›</b><span>{html.escape(display_text('一覧編集'))}</span><b>›</b>
+            <span>{html.escape(display_text('確認'))}</span><b>›</b><span>{html.escape(display_text('保存・連携'))}</span>
           </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
     _sidebar_section_header(
-        1,
         ui_message('ui.492c8e3fc1fb77'),
         "方式とサンプリング周波数を選び、クロスごとに設定します。",
         tag=ui_message('ui.cd843e170534b0'),
@@ -3252,7 +3250,7 @@ with st.sidebar:
     current_settings[mode_key] = current_conf
     current_settings = normalize_settings(current_settings)
 
-    _sidebar_section_header(7, ui_message('ui.d44762dd26e749'), tag=ui_message('ui.a3030bf8f16dc6'))
+    _sidebar_section_header(ui_message('ui.d44762dd26e749'), tag=ui_message('ui.a3030bf8f16dc6'))
     st.caption(ui_message('ui.f9962ae5344a6a'))
     if st.button(ui_message('ui.4b0f3c3779a191'), key=KEY_EXPORT_BUTTON):
         path = export_config(current_settings)

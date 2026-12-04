@@ -7041,8 +7041,8 @@
   },
   "ui.c5910f25faa7ae": {
     "source": "### 8　システム構成・PhaseEQ連携",
-    "ja": "### 8　システム構成・PhaseEQ連携",
-    "en": "### 8 System configuration and PhaseEQ integration"
+    "ja": "### システム構成・PhaseEQ連携",
+    "en": "### System configuration and PhaseEQ integration"
   },
   "ui.fdc4b992027ba1": {
     "source": "System選択 → 出力レイアウト → Channel設定 → 保存 → PhaseEQ編集の順に進めます。",
@@ -7051,13 +7051,13 @@
   },
   "ui.ff35ad6419c9cd": {
     "source": "#### 1. Systemを選択",
-    "ja": "#### 1. Systemを選択",
-    "en": "#### 1. Select a system"
+    "ja": "#### Systemを選択",
+    "en": "#### Select a system"
   },
   "ui.e5f113fdc5fdf7": {
     "source": "#### 2. 出力レイアウト",
-    "ja": "#### 2. 出力レイアウト",
-    "en": "#### 2. Output layout"
+    "ja": "#### 出力レイアウト",
+    "en": "#### Output layout"
   },
   "ui.a640673607e1d9": {
     "source": "#### 3. チャンネル設定",
@@ -7081,13 +7081,13 @@
   },
   "ui.42cbe1ed92e65b": {
     "source": "#### 4. 設計をSystem Libraryへ保存",
-    "ja": "#### 4. 設計をSystem Libraryへ保存",
-    "en": "#### 4. Save the design to System Library"
+    "ja": "#### 設計をSystem Libraryへ保存",
+    "en": "#### Save the design to System Library"
   },
   "ui.10b19b2b5f19ef": {
     "source": "#### 5. PhaseEQでチャンネルを編集",
-    "ja": "#### 5. PhaseEQでチャンネルを編集",
-    "en": "#### 5. Edit channels in PhaseEQ"
+    "ja": "#### PhaseEQでチャンネルを編集",
+    "en": "#### Edit channels in PhaseEQ"
   },
   "ui.0a4e8ba66c4b72": {
     "source": "全チャンネルを送信 → PhaseEQ側でChannelを切り替えて編集 → マルチウェイへ送信",
@@ -7236,8 +7236,8 @@
   },
   "ui.c9f90144b7c873": {
     "source": "#### 1. 解析用Group応答を保存",
-    "ja": "#### 1. 解析用Group応答を保存",
-    "en": "#### 1. Save group responses for analysis"
+    "ja": "#### 解析用Group応答を保存",
+    "en": "#### Save group responses for analysis"
   },
   "ui.b6e2bccf1a3116": {
     "source": "各Groupの合成応答、IR、レポートを解析用ZIPへ保存します。実機への適用には実機DSP用パッケージを保存します。",
@@ -7486,8 +7486,8 @@
   },
   "ui.44408a3f833557": {
     "source": "#### 2. 作業バックアップを保存",
-    "ja": "#### 2. 作業バックアップを保存",
-    "en": "#### 2. Save a work backup"
+    "ja": "#### 作業バックアップを保存",
+    "en": "#### Save a work backup"
   },
   "ui.0c3a49c6282dd6": {
     "source": "別の環境や後日作業を再開するためのZIPです。System設定、Channel、PhaseEQ Working Session、確認用応答を含みます。",
@@ -7496,8 +7496,8 @@
   },
   "ui.63a38ef6e96997": {
     "source": "#### 3. 実機DSP用パッケージを保存",
-    "ja": "#### 3. 実機DSP用パッケージを保存",
-    "en": "#### 3. Save a hardware DSP package"
+    "ja": "#### 実機DSP用パッケージを保存",
+    "en": "#### Save a hardware DSP package"
   },
   "ui.ec56999cea9d09": {
     "source": "miniDSP、CamillaDSP、SigmaStudioなどへ投入する最終出力です。内部形式はDSP Export v4です。DSP選択や検証は現在の設計を変更しません。",
@@ -18573,5 +18573,75 @@
     "source": "位相・群遅延：Gain閾値未満は非表示｜表示点数：2,048点／系列（両モード共通・固定）",
     "ja": "位相・群遅延：Gain閾値未満は非表示｜表示点数：2,048点／系列（両モード共通・固定）",
     "en": "Phase / group delay: hidden below the Gain threshold | Display points: 2,048 / series (both modes, fixed)"
+  },
+  "ui.171785742f9e65": {
+    "source": "単独",
+    "ja": "単独",
+    "en": "Standalone"
+  },
+  "ui.a6c1ceaf4bee17": {
+    "source": "送信",
+    "ja": "送信",
+    "en": "Send"
+  },
+  "ui.9645ff23777006": {
+    "source": "リンク",
+    "ja": "リンク",
+    "en": "Link"
+  },
+  "ui.0f26dea632c214": {
+    "source": "左右EQリンク",
+    "ja": "左右EQリンク",
+    "en": "Stereo EQ link"
+  },
+  "ui.67ba3747e015a9": {
+    "source": "既存のタブで操作してください。",
+    "ja": "既存のタブで操作してください。",
+    "en": "Use the existing tab."
+  },
+  "ui.f6caa393518d6b": {
+    "source": "全チャンネルの設定を送信しました。ブラウザーのPhaseEQタブへ手動で切り替え、編集対象を選択してください。",
+    "ja": "全チャンネルの設定を送信しました。ブラウザーのPhaseEQタブへ手動で切り替え、編集対象を選択してください。",
+    "en": "All channel settings were sent. Manually switch to the PhaseEQ tab and select a channel to edit."
+  },
+  "ui.fee1ccb3ab6ae7": {
+    "source": "全チャンネルの設定を送信しました。「PhaseEQで開く」を押し、編集対象を選択してください。",
+    "ja": "全チャンネルの設定を送信しました。「PhaseEQで開く」を押し、編集対象を選択してください。",
+    "en": "All channel settings were sent. Click Open in PhaseEQ and select a channel to edit."
+  },
+  "ui.06c8e2780aa4f1": {
+    "source": "PhaseEQを開いてください",
+    "ja": "PhaseEQを開いてください",
+    "en": "Open PhaseEQ"
+  },
+  "ui.3e9db86735ed12": {
+    "source": "マルチウェイを開いてください",
+    "ja": "マルチウェイを開いてください",
+    "en": "Open Multiway"
+  },
+  "ui.5c7fe0019cedc2": {
+    "source": "送信が完了しました。マルチウェイを開くか、既存のマルチウェイタブへ手動で切り替えて、対象チャンネルと更新結果を確認してください。",
+    "ja": "送信が完了しました。マルチウェイを開くか、既存のマルチウェイタブへ手動で切り替えて、対象チャンネルと更新結果を確認してください。",
+    "en": "Sending is complete. Open Multiway or manually switch to its existing tab, then check the channel and updated settings."
+  },
+  "ui.272ceff473e43f": {
+    "source": "基本設計",
+    "ja": "基本設計",
+    "en": "Basic design"
+  },
+  "ui.4eb7ad12a1c149": {
+    "source": "一覧編集",
+    "ja": "一覧編集",
+    "en": "Table editing"
+  },
+  "ui.2cc40b550e34a4": {
+    "source": "保存・連携",
+    "ja": "保存・連携",
+    "en": "Save and exchange"
+  },
+  "ui.8f26d438109c87": {
+    "source": "終了",
+    "ja": "終了",
+    "en": "Exit"
   }
 }

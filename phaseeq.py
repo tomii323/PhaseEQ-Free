@@ -407,7 +407,7 @@ from utils.speaker_web_import import (
     parse_pasted_speaker_specs,
 )
 from ui.multiway_send import render_multiway_send_shortcut
-from ui.browser_presence import browser_presence, launch_button, prompt_existing_browser, render_navigation_notice_setting
+from ui.browser_presence import browser_presence, launch_button, render_navigation_notice_setting
 from ui.measurement_view import render_measurement_controls, render_measurement_results
 from ui.guided_measurement_view import render_guided_measurement, render_guided_results, standard_audio_service
 import utils.ui_schema as ui_schema
@@ -5617,7 +5617,7 @@ def _render_design_condition_bar(active_page: str = "") -> None:
     if target_session is not None:
         mode = f"{display_text('Group Target')} · {target_session.group}"
     elif assignment is not None:
-        mode = f"{display_text('接続中')} · {assignment.group} / {assignment.channel_name}"
+        mode = display_text('接続中')
         if globals().get("_latest_same_channel_id") not in {"", None, assignment.assignment_id}:
             mode += " · " + display_text("更新あり")
     else:
@@ -5626,28 +5626,25 @@ def _render_design_condition_bar(active_page: str = "") -> None:
         "current_speaker_measurement_id", "_restored_speaker_source_name", "",
     ) or display_text("未設定")
     overview_full = str(_current_text_setting("project_db_note", "") or "").strip()
-    with st.container(key="compact_context", gap="small"):
-        summary_col, shutdown_col, detail_col = st.columns([0.57, 0.36, 0.07], gap="small", vertical_alignment="center")
-        with summary_col:
-            compact_line = f"{project_name_value} | {display_text('入力')}: {input_full} | {speaker_summary}"
-            st.markdown(
-                f'<div class="rf-context-summary"><strong>{html.escape(mode)}</strong>'
-                f'<span title="{html.escape(compact_line, quote=True)}">{html.escape(compact_line)}</span></div>',
-                unsafe_allow_html=True,
-            )
-        with shutdown_col:
+    with _channel_toolbar.status:
+        with st.container(key="compact_context", horizontal=True, width='content', gap="xsmall", vertical_alignment='center'):
+            st.markdown(f'<div class="rf-context-summary"><strong>{html.escape(mode)}</strong></div>', unsafe_allow_html=True, width='content')
+    with _channel_toolbar.details:
+        with st.popover(display_text("詳細"), width=96):
+            st.text(f"{mode}\n{display_text('画面ID')}: {globals().get('_browser_session_id', '')}")
+            if target_session is not None:
+                st.text(f"{display_text('Target編集ID')}: {target_session.session_id}")
+            if assignment is not None:
+                st.text(f"Assignment ID: {assignment.assignment_id}")
+            st.text(f"{display_text('プロジェクト')}: {raw_project_name or 'Untitled Speaker Package'}")
+            st.text(f"{display_text('メモ')}: {overview_full or project_overview}\n{display_text('入力')}: {input_full}")
+            st.text(summary_line)
+            st.caption(_design_condition_summary_text())
+            if assignment is not None:
+                st.caption(display_text(stereo_link.link_help_text(st.session_state)))
+    with _channel_toolbar.shutdown:
+        with st.popover(display_text('終了'), width=96):
             render_shutdown_notice()
-        with detail_col:
-            with st.popover(display_text("詳細"), width="stretch"):
-                st.text(f"{mode}\n{display_text('画面ID')}: {globals().get('_browser_session_id', '')}")
-                if target_session is not None:
-                    st.text(f"{display_text('Target編集ID')}: {target_session.session_id}")
-                if assignment is not None:
-                    st.text(f"Assignment ID: {assignment.assignment_id}")
-                st.text(f"{display_text('プロジェクト')}: {raw_project_name or 'Untitled Speaker Package'}")
-                st.text(f"{display_text('メモ')}: {overview_full or project_overview}\n{display_text('入力')}: {input_full}")
-                st.text(summary_line)
-                st.caption(_design_condition_summary_text())
 
 
 def _speaker_measurement_name_from_spec(record: SpeakerSpecRecord) -> str:
@@ -17616,24 +17613,25 @@ with st.container(key="compact_navigation", gap="small"):
     if APP_EDITION.distribution == "pro" and not APP_EDITION.auto_eq_available:
         st.warning(_fir_auto_eq_edition_message())
 # Keep Channel selection and its send action together above processing controls.
-with st.container(key="compact_workspace", gap="small"):
-    workspace_columns = st.columns([0.60, 0.22, 0.18], gap="small", vertical_alignment="center")
-    with workspace_columns[0]:
-        assignment_switcher_slot = st.container(border=False, gap="small") if _active_target_edit_session is None else None
-    with workspace_columns[1]:
+from ui.composite_channel_selector import reserve_channel_toolbar, channel_toolbar_menu_key, close_channel_toolbar_menu
+_channel_toolbar = reserve_channel_toolbar()
+assignment_switcher_slot = _channel_toolbar.selection if _active_target_edit_session is None else None
+with _channel_toolbar.actions:
+    with st.popover(display_text('マルチウェイ'), width=180, key=channel_toolbar_menu_key()):
         multiway_send_requested = render_multiway_send_shortcut(
             active_composite_assignment if _active_target_edit_session is None else None, _navigate_to_page,
-            compact=True,
+            compact=True, label=display_text('送信'),
             blocked=st.session_state.get("_stereo_conflict") is not None,
+            before_navigate=close_channel_toolbar_menu,
         )
-        multiway_send_feedback = st.empty()
-    with workspace_columns[2]:
         composite_url = os.environ.get(
             "COMPOSITE_ENGINE_URL",
             f"http://localhost:{os.environ.get('COMPOSITE_ENGINE_PORT', '8502')}",
         )
-        launch_button(STORAGE_PATHS["composite_exchange"], "multiway", "マルチウェイを開く", composite_url,
-                      disabled=_active_target_edit_session is not None)
+        launch_button(STORAGE_PATHS["composite_exchange"], "multiway", "開く", composite_url,
+                      disabled=_active_target_edit_session is not None, compact=True, defer_notice=True,
+                      before_notice=close_channel_toolbar_menu)
+multiway_send_feedback = st.empty()
 _browser_session_id = str(
     st.session_state.setdefault("_phaseeq_browser_session_id", uuid.uuid4().hex)
 )
@@ -21186,7 +21184,12 @@ if acoustic_target_enabled(config) and result_pane is not None:
             st.info(ui_message('ui.047c27e130ac4d'))
 
 if assignment_switcher_slot is not None:
+    _selector_workspace = None
     try:
+        from utils.composite_exchange import read_multiway_workspace
+        _selector_workspace = read_multiway_workspace(
+            STORAGE_PATHS["composite_exchange"], assignment=active_composite_assignment,
+        )
         _system_assignments = list_switchable_composite_assignments(
             STORAGE_PATHS["composite_exchange"], assignment=active_composite_assignment,
         )
@@ -21216,35 +21219,17 @@ if assignment_switcher_slot is not None:
         st.session_state["_composite_channel_switcher_context"] = active_assignment_id
     with assignment_switcher_slot:
         _selected_assignment_id = active_assignment_id
-        _link_toggle_host = _link_detail_host = None
-        if len(_assignment_options) > 1:
-            if active_composite_assignment is not None:
-                _channel_label, _channel_control, _link_toggle_host, _link_detail_host = st.columns(
-                    [0.10, 0.52, 0.32, 0.06], gap="small", vertical_alignment="center", wrap=False,
-                )
-            else:
-                _channel_label, _channel_control = st.columns([0.14, 0.86], gap="small", vertical_alignment="center")
-            _channel_label.markdown(display_text("編集対象"))
-            # This selector must send programmatic rollback values to the browser.
-            # The generic choice wrapper consumes Session State as a default only.
-            _selected_assignment_id = _channel_control.segmented_control(
-                ui_message('ui.e3a1ac8c9dfeec'),
-                _assignment_options,
-                required=True,
-                format_func=lambda assignment_id: "Standalone" if not assignment_id else (
-                    f"{_assignment_by_id[assignment_id].group} / {_assignment_by_id[assignment_id].channel_name}"
-                    + (" · " + display_text("更新あり") if assignment_id == active_assignment_id and _latest_same_channel_id and _latest_same_channel_id != active_assignment_id else "")
-                ),
-                key="composite_phaseeq_channel_switcher",
-                on_change=queue_channel_switch,
-                args=(st.session_state,),
-                label_visibility="collapsed",
-                help=(
-                    ui_message('ui.ea9968221d0a7c')
-                    + (ui_message('ui.6627794a7e1fd5', p0=f'{active_assignment_id[:8]}', p1=f'{_active_assignment_state}') if active_assignment_id else "")
-                    + (ui_message('ui.8b42ed255244a4') if _latest_same_channel_id and _latest_same_channel_id != active_assignment_id else "")
-                ),
-            )
+        from ui.composite_channel_selector import render_channel_selector
+        _selected_assignment_id = render_channel_selector(
+            _assignment_by_id.values(), active_assignment_id, queue_channel_switch,
+            workspace=_selector_workspace,
+            updated=bool(_latest_same_channel_id and _latest_same_channel_id != active_assignment_id),
+            help_text=(
+                ui_message('ui.ea9968221d0a7c')
+                + (ui_message('ui.6627794a7e1fd5', p0=f'{active_assignment_id[:8]}', p1=f'{_active_assignment_state}') if active_assignment_id else "")
+                + (ui_message('ui.8b42ed255244a4') if _latest_same_channel_id and _latest_same_channel_id != active_assignment_id else "")
+            ),
+        )
         def _stereo_other_payload(channel_id):
             item = next(item for item in _stereo_assignments if item.channel_id == channel_id)
             draft = st.session_state.get("_composite_channel_drafts", {}).get(item.assignment_id)
@@ -21259,8 +21244,7 @@ if assignment_switcher_slot is not None:
             return config_payload_from_project_zip(io.BytesIO(path.read_bytes())) if path else _stereo_default
         stereo_link.render(st.session_state, STORAGE_PATHS["composite_exchange"],
                            lambda payload: _queue_config_payload(payload, "Stereo Link"),
-                           _stereo_other_payload, toggle_host=_link_toggle_host,
-                           detail_host=_link_detail_host)
+                           _stereo_other_payload, show_help=False)
         _context_notice = str(st.session_state.get("_settings_notice", ""))
         if _context_notice.startswith(("切替できません", "設定を読み込めません", "Composite Workspaceを復元できません")):
             st.warning(_context_notice)
@@ -21281,6 +21265,9 @@ if assignment_switcher_slot is not None:
             ),
         }
         st.rerun()
+
+from ui.browser_presence import render_pending_browser_navigation_notice
+render_pending_browser_navigation_notice()
 
 # Histories observe settled input/Target/config pipelines, never editor callbacks.
 from utils import design_history as design_history
@@ -22954,7 +22941,8 @@ with live_result_body_window:
                             if not composite_assignment_fir_enabled else "。"
                         )
                     )
-                    prompt_existing_browser(STORAGE_PATHS["composite_exchange"], "multiway")
+                    from ui.multiway_send import render_multiway_sent_notice
+                    render_multiway_sent_notice(STORAGE_PATHS["composite_exchange"], composite_url)
                     if composite_assignment is not None and composite_assignment.return_url:
                         current_composite_url = os.environ.get(
                             "COMPOSITE_ENGINE_URL",

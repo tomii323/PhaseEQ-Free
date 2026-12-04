@@ -218,7 +218,13 @@ def plan_channel_restore(state, root, assignment, payload, available):
     return scope, change
 
 
-def render(state, root, load_channel, load_other=None, *, toggle_host=None, detail_host=None):
+def link_help_text(state):
+    if state.get('_stereo_pair_policy'):
+        return 'IIR／FIRの左右リンクはマルチウェイのチャンネル一覧で設定します。測定入力・ターゲット・ルームEQはリンクしません。'
+    return '左右EQリンクはマルチウェイ一覧へ統合しました。旧接続はマルチウェイから再送し、新方式へ切り替えてください。'
+
+
+def render(state, root, load_channel, load_other=None, *, toggle_host=None, detail_host=None, show_help=True):
     scope, channel = state["_stereo_context"]
     if scope == "standalone":
         return
@@ -244,14 +250,24 @@ def render(state, root, load_channel, load_other=None, *, toggle_host=None, deta
         # Omit the settings popover entirely while a confirmation owns input.
         render_confirmation(state, root, scope, pending[1], options)
         return
-    if conflict is not None:
+    if conflict is not None or not show_help:
         return
     if state.get('_stereo_pair_policy'):
-        st.caption(display_text('IIR／FIRの左右リンクはマルチウェイのチャンネル一覧で設定します。測定入力・ターゲット・ルームEQはリンクしません。'))
+        message = link_help_text(state)
+        if detail_host is not None:
+            with detail_host.popover(display_text('リンク'), help=display_text('左右EQリンク')):
+                st.caption(display_text(message))
+        else:
+            st.caption(display_text(message))
         return
     # Existing assignments remain readable until a validated new-policy send.
     # Retired arbitrary-group controls must not create new legacy ownership.
-    st.caption(display_text('左右EQリンクはマルチウェイ一覧へ統合しました。旧接続はマルチウェイから再送し、新方式へ切り替えてください。'))
+    message = link_help_text(state)
+    if detail_host is not None:
+        with detail_host.popover(display_text('リンク'), help=display_text('左右EQリンク')):
+            st.caption(display_text(message))
+    else:
+        st.caption(display_text(message))
 
 
 def category_label(category):

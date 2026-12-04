@@ -1,5 +1,5 @@
 """Channel matrix projection and validated edits; no UI or coefficient generation."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 
 from crossover_engine.bank import MODE_BANDS
@@ -113,7 +113,7 @@ def project_matrix(state, specs, *, mode, frequencies, methods, targets, sample_
             if target is not None:
                 # Unsupported target switches remain visible but cannot be enabled.
                 if field.endswith('_target') and not acoustic_target_allowed(methods[target.boundary]):
-                    continue
+                    target = replace(target, disabled=True)
                 bindings[(row, column_key)] = target
     return rows, bindings
 

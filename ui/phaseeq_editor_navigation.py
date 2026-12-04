@@ -6,6 +6,19 @@ from utils.composite_exchange import read_composite_assignment
 from utils.ui_localization import display_text
 
 
+def render_all_channels_sent_notice(root, base_url, *, feedback_host=None):
+    """Explain the manual browser action after successful batch publication."""
+    from utils.browser_presence import browser_is_open
+    from ui.browser_presence import show_browser_navigation_notice
+    opened = browser_is_open(root, 'phaseeq')
+    message = (display_text('全チャンネルの設定を送信しました。ブラウザーのPhaseEQタブへ手動で切り替え、編集対象を選択してください。')
+               if opened else display_text('全チャンネルの設定を送信しました。「PhaseEQで開く」を押し、編集対象を選択してください。'))
+    host = feedback_host if feedback_host is not None else st
+    host.caption(message)
+    show_browser_navigation_notice('phaseeq', message=message,
+                                   open_url=None if opened else base_url)
+
+
 def render_editor_navigation_destination(base_url, assignment_id, channel_id, page, *, existing_session):
     """Share the destination guidance for EQ and measurement navigation."""
     if existing_session:
