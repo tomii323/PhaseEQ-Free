@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.35**
+リリースバージョン: **v2.0.36**
 
 文書更新日: **2026-12-03**
 
@@ -40,13 +40,14 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 
 | 文書 | 内容 |
 |---|---|
-| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.31_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.31・改訂68） |
+| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.36_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.36・改訂70） |
 | [マルチウェイ簡易操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_Multiway_QuickGuide_15p_Dark_JA.pdf) | ダーク画面で設計・補正・合成確認・DSP出力を案内（15ページ） |
 | [操作ガイド](docs/distribution/user-guide.md) | 現在の画面名、操作順、設定条件、グラフの読み方 |
 | [出力ファイル仕様](docs/distribution/output-format.md) | FIR／IIR係数、作業保存、DSP用パッケージ |
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
+| [v2.0.36 更新案内](docs/distribution/release-notes-v2.0.36.md) | 送信・開くの常時表示と画像付きマニュアル改訂70 |
 | [v2.0.35 更新案内](docs/distribution/release-notes-v2.0.35.md) | チャンネル選択の1行化・共通SUB表示と見出しの整理 |
 | [v2.0.34 更新案内](docs/distribution/release-notes-v2.0.34.md) | Windows起動・共通描画処理の修正と隔離環境の検証 |
 | [v2.0.32 更新案内](docs/distribution/release-notes-v2.0.32.md) | マニュアルのPro専用表示・Free版画面との照合 |

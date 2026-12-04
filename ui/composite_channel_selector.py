@@ -57,9 +57,13 @@ def _queue_selection(state, widget_key, queue):
 def render_toolbar_styles():
     """Keep one toolbar row; overflow scrolls without changing DSP state."""
     st.html('''<style>
-    .st-key-compact_workspace { overflow-x: auto; }
+    .st-key-compact_workspace { min-width: 0; }
     .st-key-workspace_row { flex-wrap: nowrap !important; }
     .st-key-compact_workspace [data-testid="stLayoutWrapper"] { flex-shrink: 0; }
+    .st-key-workspace_channels { min-width: 0; overflow-x: auto; }
+    .st-key-workspace_row > [data-testid="stLayoutWrapper"]:has(.st-key-workspace_channels) {
+        min-width: 0; flex: 1 1 0 !important;
+    }
     .st-key-compact_workspace [data-testid="stHorizontalBlock"],
     .st-key-compact_workspace [role="radiogroup"] { flex-wrap: nowrap; }
     .st-key-compact_workspace [data-testid="stButtonGroup"] { min-width: max-content; }
@@ -86,9 +90,9 @@ def reserve_channel_toolbar():
     render_toolbar_styles()
     with st.container(key='compact_workspace', gap='xsmall'):
         with st.container(key='workspace_row', horizontal=True, gap='xsmall', vertical_alignment='center'):
-            selection = st.container(horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
+            selection = st.container(key='workspace_channels', horizontal=True, width='stretch', gap='xsmall', vertical_alignment='center')
             status = st.container(horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
-            actions = st.container(horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
+            actions = st.container(key='workspace_actions', horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
             details = st.container(horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
             shutdown = st.container(horizontal=True, width='content', gap='xsmall', vertical_alignment='center')
     return ChannelToolbar(selection, status, actions, details, shutdown)

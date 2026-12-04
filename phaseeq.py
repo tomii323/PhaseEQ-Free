@@ -17613,24 +17613,21 @@ with st.container(key="compact_navigation", gap="small"):
     if APP_EDITION.distribution == "pro" and not APP_EDITION.auto_eq_available:
         st.warning(_fir_auto_eq_edition_message())
 # Keep Channel selection and its send action together above processing controls.
-from ui.composite_channel_selector import reserve_channel_toolbar, channel_toolbar_menu_key, close_channel_toolbar_menu
+from ui.composite_channel_selector import reserve_channel_toolbar
 _channel_toolbar = reserve_channel_toolbar()
 assignment_switcher_slot = _channel_toolbar.selection if _active_target_edit_session is None else None
 with _channel_toolbar.actions:
-    with st.popover(display_text('マルチウェイ'), width=180, key=channel_toolbar_menu_key()):
-        multiway_send_requested = render_multiway_send_shortcut(
-            active_composite_assignment if _active_target_edit_session is None else None, _navigate_to_page,
-            compact=True, label=display_text('送信'),
-            blocked=st.session_state.get("_stereo_conflict") is not None,
-            before_navigate=close_channel_toolbar_menu,
-        )
-        composite_url = os.environ.get(
-            "COMPOSITE_ENGINE_URL",
-            f"http://localhost:{os.environ.get('COMPOSITE_ENGINE_PORT', '8502')}",
-        )
-        launch_button(STORAGE_PATHS["composite_exchange"], "multiway", "開く", composite_url,
-                      disabled=_active_target_edit_session is not None, compact=True, defer_notice=True,
-                      before_notice=close_channel_toolbar_menu)
+    multiway_send_requested = render_multiway_send_shortcut(
+        active_composite_assignment if _active_target_edit_session is None else None, _navigate_to_page,
+        compact=True, label=display_text('マルチウェイへ送信'), visible_when_unassigned=True,
+        blocked=st.session_state.get("_stereo_conflict") is not None,
+    )
+    composite_url = os.environ.get(
+        "COMPOSITE_ENGINE_URL",
+        f"http://localhost:{os.environ.get('COMPOSITE_ENGINE_PORT', '8502')}",
+    )
+    launch_button(STORAGE_PATHS["composite_exchange"], "multiway", "開く", composite_url,
+                  disabled=_active_target_edit_session is not None, compact=True, defer_notice=True)
 multiway_send_feedback = st.empty()
 _browser_session_id = str(
     st.session_state.setdefault("_phaseeq_browser_session_id", uuid.uuid4().hex)
