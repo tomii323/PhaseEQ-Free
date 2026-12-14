@@ -1,4 +1,4 @@
-"""Optional C99 scoring boundary; search and final audible policy stay in Python."""
+"""Development-only C99 scoring boundary; normal scoring stays in Python."""
 from __future__ import annotations
 
 import ctypes
@@ -29,7 +29,8 @@ def prepare(points):
 
 @lru_cache(maxsize=1)
 def _kernel():
-    if os.environ.get('PHASEEQ_BIQUAD_NATIVE') == '0':
+    # Native adoption is deferred; only explicit development comparisons opt in.
+    if os.environ.get('PHASEEQ_BIQUAD_NATIVE', '0') != '1':
         return None
     try:
         from runtime.build_biquad_native import ensure_library

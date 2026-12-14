@@ -12,7 +12,7 @@ Windows版はPython 3.12／3.13のx64を対象とします。Windows 11 ARMで�
 
 **Pro専用：FIR Gain／Phase自動EQ、Waveletグラフ、Reverse Null・クロス付近のディップ・位相／時間整合の詳細評価、Multiwayの2Way+SUB／3Way／4Way（SUB付き含む）、Multiwayの実機向けDSPパッケージ。** FreeでもIIR自動EQ・手動FIR EQ・FIR書き出しを利用できます。
 
-リリースZIPを展開すると、`docs/distribution/manual/` に[画像付き操作マニュアル（PDF）](manual/PhaseEQ_v2.0.0_画像付き操作マニュアル_日本語.pdf)があります。PDF表紙の対応版を確認してください。通常の利用にテスト環境の構築は不要です。テスト・開発文書・開発用スクリプトはZIPに含みません。実行用ソースは[一般公開リポジトリ](https://github.com/tomii323/PhaseEQ-Free)から取得できます。
+リリースZIPを展開すると、`docs/distribution/manual/` に[画像付き操作マニュアル（PDF）](manual/PhaseEQ_v2.0.42_画像付き操作マニュアル_日本語.pdf)があります。PDF表紙の対応版を確認してください。通常の利用にテスト環境の構築は不要です。テスト・開発文書・開発用スクリプトはZIPに含みません。実行用ソースは[一般公開リポジトリ](https://github.com/tomii323/PhaseEQ-Free)から取得できます。
 
 旧公開先 [PhaseEQ-public](https://github.com/tomii323/PhaseEQ-public/releases/tag/v1.21.13) は v1.21.13 で更新を終了しました。旧版のアプリ内更新は、引き続き旧公開先を参照します。[PhaseEQ-Freeのリリース一覧](https://github.com/tomii323/PhaseEQ-Free/releases)から新しいFree版ZIPを取得し、別のフォルダーに展開して、下記の手順でデータを引き継いでください。新しいFree版は `PhaseEQ-Free` を更新元にします。
 

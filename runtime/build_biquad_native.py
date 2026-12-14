@@ -14,11 +14,15 @@ FLAGS = ('-O2', '-std=c99', '-ffp-contract=off', '-fno-fast-math', '-fno-builtin
 
 def ensure_library() -> Path:
     source = ROOT / 'native/biquad_numeric'
-    digest = hashlib.sha256(b'biquad-build-1' + repr(FLAGS).encode() +
-        (source/'bq_numeric.c').read_bytes() + (source/'bq_numeric.h').read_bytes()).hexdigest()[:20]
     system = platform.system()
+    machine = platform.machine()
+    # A universal compiler launched by Rosetta may default to the host CPU.
+    # Target the Python ABI explicitly and invalidate earlier build artifacts.
+    target_flags = ('-arch', machine) if system == 'Darwin' else ()
+    digest = hashlib.sha256(b'biquad-build-2' + repr((FLAGS, target_flags)).encode() +
+        (source/'bq_numeric.c').read_bytes() + (source/'bq_numeric.h').read_bytes()).hexdigest()[:20]
     suffix = {'Darwin': '.dylib', 'Linux': '.so', 'Windows': '.dll'}[system]
-    directory = ROOT / '.launcher/biquad' / (system+'-'+platform.machine()) / digest
+    directory = ROOT / '.launcher/biquad' / (system+'-'+machine) / digest
     target = directory / ('bq_numeric'+suffix)
     if target.is_file():
         return target
@@ -31,7 +35,7 @@ def ensure_library() -> Path:
     with tempfile.TemporaryDirectory(prefix='build-', dir=directory) as temporary:
         result = Path(temporary) / target.name
         shared = ['-dynamiclib'] if system == 'Darwin' else ['-shared', '-fPIC']
-        command = [compiler, *FLAGS, *shared, str(source/'bq_numeric.c'), '-o', str(result)]
+        command = [compiler, *FLAGS, *target_flags, *shared, str(source/'bq_numeric.c'), '-o', str(result)]
         if system != 'Darwin':
             command.append('-lm')
         subprocess.run(command, check=True, capture_output=True, timeout=60)
