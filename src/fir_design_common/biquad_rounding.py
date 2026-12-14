@@ -226,6 +226,12 @@ def _select_uncached(raw, f, q, fs):
     base = constrain(base, mode)
     if raw[1] == raw[2] == raw[3] == raw[4] == 0:
         return base
+    # These baselines score exactly zero in the existing scalar evaluator.
+    # Keep the original coefficients and poles; never cancel the SOS itself.
+    if stable(base) and (all(a == b for a, b in zip(base, raw)) or (
+            raw[0] == base[0] == 1.0 and raw[1] == raw[3] and raw[2] == raw[4]
+            and base[1] == base[3] and base[2] == base[4])):
+        return base
     coarse = fast_fixture(raw, fs, grid(fs, f, q, False))
     trace = []
     bm = fast_score(base, coarse, 1e300, trace=trace) if stable(base) else [1e300] * 3
