@@ -97,11 +97,13 @@ def _axis(f, q, fs, dense):
     return np.unique(values[(values >= 5.) & (values <= high)])
 
 
-def _response_delay(v, axis, fs):
+def _response_delay(v, axis, fs, *, basis=None):
     v = np.asarray(v, dtype=float).reshape(-1, 5, 1)
     b0,b1,b2,a1,a2 = (v[:,i] for i in range(5))
-    w = 2*np.pi*axis/fs
-    s,t,c = np.sin(w), np.sin(w/2)**2, np.cos(w)
+    if basis is None:
+        w = 2*np.pi*axis/fs
+        basis = np.sin(w), np.sin(w/2)**2, np.cos(w)
+    s,t,c = basis
     n = (b0+b1+b2)-2*(b0+b2)*t + 1j*(b0-b2)*s
     d = (1+a1+a2)-2*(1+a2)*t + 1j*(1-a2)*s
     dn = -(b0+b2)*s + 1j*(b0-b2)*c
@@ -110,9 +112,31 @@ def _response_delay(v, axis, fs):
         return n/d, -np.imag(dn/n-dd/d)/fs*1000
 
 
-def _metrics(values, raw, axis, fs):
-    reference, rd = _response_delay(raw, axis, fs)
-    h, delay = _response_delay(values, axis, fs)
+class _ResponseContext:
+    """Reuse one search grid's immutable responses only within one selection."""
+
+    def __init__(self, axis, fs):
+        w = 2*np.pi*axis/fs
+        self.basis = np.sin(w), np.sin(w/2)**2, np.cos(w)
+        self.results = {}
+
+    def __call__(self, values, axis, fs):
+        values = np.asarray(values, dtype=float).reshape(-1, 5, 1)
+        key = values.shape, values.tobytes()
+        if key not in self.results:
+            first, tail = values[:1], values[1:]
+            a, b = (first.shape, first.tobytes()), (tail.shape, tail.tobytes())
+            if len(values) > 1 and a in self.results and b in self.results:
+                self.results[key] = tuple(np.concatenate((x, y), axis=0)
+                    for x, y in zip(self.results[a], self.results[b]))
+            else:
+                self.results[key] = _response_delay(values, axis, fs, basis=self.basis)
+        return self.results[key]
+
+
+def _metrics(values, raw, axis, fs, response=_response_delay):
+    reference, rd = response(raw, axis, fs)
+    h, delay = response(values, axis, fs)
     mask = np.abs(reference[0]) > 1e-8
     with np.errstate(divide='ignore', invalid='ignore'):
         ratio = h[:,mask]/reference[:,mask]
@@ -123,9 +147,9 @@ def _metrics(values, raw, axis, fs):
     return np.nan_to_num(np.c_[gain,phase,gd,ce], nan=1e300, posinf=1e300)
 
 
-def _local_eligible(values, baseline, raw, axis, fs):
-    reference, rd = _response_delay(raw,axis,fs)
-    h, delay = _response_delay(np.vstack([baseline,values]),axis,fs)
+def _local_eligible(values, baseline, raw, axis, fs, response=_response_delay):
+    reference, rd = response(raw,axis,fs)
+    h, delay = response(np.vstack([baseline,values]),axis,fs)
     mask = np.abs(reference[0]) > 1e-8
     with np.errstate(divide='ignore',invalid='ignore'):
         ratio = h[:,mask]/reference[:,mask]
@@ -163,23 +187,25 @@ def select_fixed_biquad(raw, frequency_hz, q, sample_rate) -> list[float]:
         raise ValueError("No stable 5.23 coefficient candidate")
     values = np.asarray(codes, dtype=float)/SCALE
     coarse_axis = _axis(f,q,fs,False)
-    metrics = _metrics(values,raw,coarse_axis,fs)
+    coarse_response = _ResponseContext(coarse_axis, fs)
+    metrics = _metrics(values,raw,coarse_axis,fs,coarse_response)
     base_stable = _stable_codes(base)
-    baseline = _metrics([np.array(base)/SCALE],raw,coarse_axis,fs)[0] if base_stable else None
+    baseline = _metrics([np.array(base)/SCALE],raw,coarse_axis,fs,coarse_response)[0] if base_stable else None
     eligible = np.ones(len(values), dtype=bool) if baseline is None else np.all(metrics <= baseline+_BUDGET,axis=1)
     if base_stable:
-        eligible &= _local_eligible(values,np.array(base)/SCALE,raw,coarse_axis,fs)
+        eligible &= _local_eligible(values,np.array(base)/SCALE,raw,coarse_axis,fs,coarse_response)
         eligible[0] = True  # A zero rounded numerator has undefined delay.
     scores = np.max(metrics/_BUDGET,axis=1)
     ranked = sorted(np.flatnonzero(eligible),key=lambda i: (scores[i], int(i)))[:8]
     if base_stable and 0 not in ranked:
         ranked.append(0)
     dense_axis = _axis(f,q,fs,True)
-    dense = _metrics(values[ranked],raw,dense_axis,fs)
-    base_dense = _metrics([np.array(base)/SCALE],raw,dense_axis,fs)[0] if base_stable else None
+    dense_response = _ResponseContext(dense_axis, fs)
+    dense = _metrics(values[ranked],raw,dense_axis,fs,dense_response)
+    base_dense = _metrics([np.array(base)/SCALE],raw,dense_axis,fs,dense_response)[0] if base_stable else None
     eligible = np.ones(len(ranked),dtype=bool) if base_dense is None else np.all(dense <= base_dense+_BUDGET,axis=1)
     if base_stable:
-        eligible &= _local_eligible(values[ranked],np.array(base)/SCALE,raw,dense_axis,fs)
+        eligible &= _local_eligible(values[ranked],np.array(base)/SCALE,raw,dense_axis,fs,dense_response)
         eligible[ranked.index(0)] = True
     selected = min((i for i in range(len(ranked)) if eligible[i]),
                    key=lambda i: (float(np.max(dense[i]/_BUDGET)), ranked[i]))

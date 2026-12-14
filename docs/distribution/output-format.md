@@ -1,7 +1,7 @@
 # PhaseEQ 出力ファイル仕様
 
 - 文書更新日: 2026-12-14
-- 対象公開版: PhaseEQ v2.0.37
+- 対象公開版: PhaseEQ v2.0.38
 - 文書状態: 現行仕様と15ページ簡易操作マニュアルに対応
 
 PhaseEQの「書き出し」、マルチウェイの「保存・出力」、PhaseEQの「設定 → バックアップと復元」で保存できるファイルを説明します。操作順は[操作ガイド](user-guide.md)、過去の変更は[更新履歴](history.md)を参照してください。
@@ -61,7 +61,9 @@ IIRイコライザー、出力帯域分割、両者を直列にしたCombined II
 | SigmaDSP / SigmaStudio | `B0, B1, B2, A1, A2` |
 | miniDSP | 内部`a1/a2`の符号を反転した機器規約 |
 
-PhaseEQのminiDSP TXTは、Float32の単純丸めと互換高速版の候補から、安定性を確認して誤差が小さい方を選びます。20 Hz〜20 kHzでGainと位相の差をまとめた最大複素応答誤差Eを比較し、同値は単純丸めを選びます。可聴域外の誤差は最終選択に使用しません。通常のGeneric CSV／JSONとCamillaDSP YAMLは従来の設計係数を使用します。作業セッションZIPには、同じ選択処理を使用する`IIR_Biquad-Float32`のCSV／JSONと`IIR_CamillaDSP-Float32`のYAMLも同梱します。マルチウェイのminiDSP／C-DSP専用出力経路は今回の変更対象に含めていません。
+PhaseEQのminiDSP TXTと、マルチウェイのminiDSP／C-DSP専用パッケージは、Float32の単純丸めと互換高速版の候補から、安定性を確認して誤差が小さい方を選びます。20 Hz〜20 kHzでGainと位相の差をまとめた最大複素応答誤差Eを比較し、同値は単純丸めを選びます。可聴域外の誤差は最終選択に使用しません。通常のGeneric CSV／JSONとCamillaDSP YAMLは従来の設計係数を使用します。作業セッションZIPには、同じ選択処理を使用する`IIR_Biquad-Float32`のCSV／JSONと`IIR_CamillaDSP-Float32`のYAMLも同梱します。
+
+マルチウェイのminiDSPはチャンネルのFs、C-DSP 8x12 DLは48 kHz、C-DSP 8x12は192 kHzで選択します。PhaseEQ IIR、バッフル補正、帯域分割、補償APと、C-DSPのPre／Post／PEQの各出力段に適用します。未使用スロットの通過係数は維持します。C-DSP 192 kHzの極半径検査も、実際に出力する選択済み係数に対して行います。
 
 マルチウェイでは`Generic SOS → SOS Float32`、または`CamillaDSP → Float32 (32bit build)`を選ぶと、同じEによる選択処理を使用します。Generic SOSは`b0,b1,b2,a0,a1,a2`、`a0=1`、分母は加算符号です。対象DSPの係数順序・フィードバック符号・Fsを照合してから使用してください。機種固有のSHARCローダーは含みません。
 
