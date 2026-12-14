@@ -181,6 +181,12 @@ def select_fixed_biquad(raw, frequency_hz, q, sample_rate) -> list[float]:
     # Exact through/gain sections need no search, including inverted polarity.
     if raw[1:] == (0.,0.,0.,0.):
         return [x/SCALE for x in base]
+    # Preserve the rounded SOS when its reference error is already zero.
+    # Never cancel matching numerator/denominator poles or bypass recovery.
+    if _stable_codes(base) and (all(x*SCALE == v for x, v in zip(raw, base)) or (
+            raw[0] == 1. and raw[1] == raw[3] and raw[2] == raw[4]
+            and base[0] == SCALE and base[1] == base[3] and base[2] == base[4])):
+        return [x/SCALE for x in base]
     codes = list(dict.fromkeys(tuple(v) for v in _candidates(raw, base)
         if min(v) >= MIN_CODE and max(v) <= MAX_CODE and _stable_codes(v)))
     if not codes:

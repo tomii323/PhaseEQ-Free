@@ -1,6 +1,6 @@
 # PhaseEQ
 
-リリースバージョン: **v2.0.39**
+リリースバージョン: **v2.0.40**
 
 文書更新日: **2026-12-14**
 
@@ -40,13 +40,14 @@ FIR OFFでもIIRによる設計を続けられます。FIRイコライザーの�
 
 | 文書 | 内容 |
 |---|---|
-| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.39_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.39・改訂73） |
+| [画像付き操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_v2.0.40_画像付き操作マニュアル_日本語.pdf) | 操作手順・図解と撮影版を明記した画面例を収録（v2.0.40・改訂74） |
 | [マルチウェイ簡易操作マニュアル（PDF）](docs/distribution/manual/PhaseEQ_Multiway_QuickGuide_15p_Dark_JA.pdf) | ダーク画面で設計・補正・合成確認・DSP出力を案内（15ページ） |
 | [操作ガイド](docs/distribution/user-guide.md) | 現在の画面名、操作順、設定条件、グラフの読み方 |
 | [出力ファイル仕様](docs/distribution/output-format.md) | FIR／IIR係数、作業保存、DSP用パッケージ |
 | [インストールガイド](docs/distribution/installation.md) | 導入・更新・起動 |
 | [更新履歴](docs/distribution/history.md) | v2.0.0からのFree／Proの履歴と旧版の参照先 |
 | [マルチウェイ構成からマイク測定する](docs/distribution/multiway-microphone-measurement.md) | 基準ツイーターから各ウェイ・左右へ進む測定、保存、割り当てと復旧 |
+| [v2.0.40 更新案内](docs/distribution/release-notes-v2.0.40.md) | SigmaDSP 5.23の探索省略・係数と精度の維持・マニュアル改訂74 |
 | [v2.0.39 更新案内](docs/distribution/release-notes-v2.0.39.md) | Float32の誤差0条件の探索省略・係数と精度の維持・マニュアル改訂73 |
 | [v2.0.38 更新案内](docs/distribution/release-notes-v2.0.38.md) | 固定小数点の互換高速化・miniDSP／C-DSP専用Float32出力・マニュアル改訂72 |
 | [v2.0.37 更新案内](docs/distribution/release-notes-v2.0.37.md) | biquad Float32／SigmaDSPの精度選択・Qとゲイン範囲・マニュアル改訂71 |
