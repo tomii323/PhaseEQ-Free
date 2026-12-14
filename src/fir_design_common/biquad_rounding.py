@@ -13,6 +13,7 @@ import math
 import struct
 
 from .biquad_complex_error import rounded_preference
+from . import biquad_native
 
 ALGORITHM_REVISION = 1
 OUTPUT_POLICY_REVISION = 2
@@ -89,8 +90,15 @@ def fixture(v, fs, axis):
     out = []
     for i in range(len(axis)):
         w = 2 * math.pi * axis[i] / fs
-        h = response(v, w)
-        out.append([math.sin(w), math.sin(w / 2) ** 2, h[0], h[1]])
+        s = math.sin(w)
+        t = math.sin(w / 2) ** 2
+        nr = (v[0] + v[1] + v[2]) - 2 * (v[0] + v[2]) * t
+        ni = (v[0] - v[2]) * s
+        dr = (1 + v[3] + v[4]) - 2 * (1 + v[4]) * t
+        di = (1 - v[4]) * s
+        d = dr * dr + di * di
+        h = [(nr * dr + ni * di) / d, (ni * dr - nr * di) / d]
+        out.append([s, t, h[0], h[1]])
     return out
 
 
@@ -149,11 +157,13 @@ def constrain(v, mode):
 
 def local_candidates(base, mode, offsets):
     free = FREE.get(mode, (0, 1, 2, 3, 4))
+    offsets = tuple(offsets)
+    neighbors = {i: {offset: neighbor(base[i], offset) for offset in offsets} for i in free}
     # Original base-3 counter increments coefficient zero first.
     for values in itertools.product(offsets, repeat=len(free)):
         v = list(base)
         for index, offset in zip(reversed(free), values):
-            v[index] = neighbor(base[index], offset)
+            v[index] = neighbors[index][offset]
         yield constrain(v, mode)
 
 
@@ -183,10 +193,10 @@ def fast_fixture(raw, fs, axis):
     for p in points:
         r2 = p[2] * p[2] + p[3] * p[3]
         p.extend((r2, max(1.0, math.sqrt(r2))))
-    return points
+    return biquad_native.prepare(points)
 
 
-def fast_score(v, points, limit, gain_limit=1e300, phase_limit=1e300, trace=None):
+def _python_score(v, points, limit, gain_limit=1e300, phase_limit=1e300, trace=None):
     """Same scalar expressions as the oracle; only exact max bounds prune."""
     ce = ge = pe = 0.0
     ns, nc, nd = v[0] + v[1] + v[2], 2 * (v[0] + v[2]), v[0] - v[2]
@@ -200,7 +210,8 @@ def fast_score(v, points, limit, gain_limit=1e300, phase_limit=1e300, trace=None
         de = math.sqrt((hr - p[2]) ** 2 + (hi - p[3]) ** 2) / p[5]
         if trace is not None:
             trace.append(de)
-        ce = max(ce, de)
+        if de > ce:
+            ce = de
         if ce > limit:
             return [ce, 1e300, 1e300]
         if r2 > 1e-20:
@@ -209,11 +220,35 @@ def fast_score(v, points, limit, gain_limit=1e300, phase_limit=1e300, trace=None
             mag2 = rr * rr + ri * ri
             if mag2 <= 0:
                 return [1e300, 1e300, 1e300]
-            ge = max(ge, abs(10 * math.log(mag2) / LOG10))
-            pe = max(pe, abs(math.atan2(ri, rr)))
+            gain = abs(10 * math.log(mag2) / LOG10)
+            if gain > ge:
+                ge = gain
+            phase = abs(math.atan2(ri, rr))
+            if phase > pe:
+                pe = phase
             if ge > gain_limit or pe > phase_limit:
                 return [1e300, 1e300, 1e300]
     return [ce, ge, pe]
+
+
+def fast_score(v, points, limit, gain_limit=1e300, phase_limit=1e300, trace=None):
+    if biquad_native.available():
+        if len(points) < 1000 and trace is None and points:
+            # Most coarse rejections need just one point: avoid a C ABI call.
+            p = points[0]
+            ns, nc, nd = v[0]+v[1]+v[2], 2*(v[0]+v[2]), v[0]-v[2]
+            ds, dc, dd = 1+v[3]+v[4], 2*(1+v[4]), 1-v[4]
+            nr, ni = ns-nc*p[1], nd*p[0]
+            dr, di = ds-dc*p[1], dd*p[0]
+            d = dr*dr+di*di
+            hr, hi = (nr*dr+ni*di)/d, (ni*dr-nr*di)/d
+            de = math.sqrt((hr-p[2])**2+(hi-p[3])**2)/p[5]
+            if de > limit:
+                return [de, 1e300, 1e300]
+        result = biquad_native.score(v, points, limit, gain_limit, phase_limit, LOG10, trace)
+        if result is not None:
+            return result
+    return _python_score(v, points, limit, gain_limit, phase_limit, trace)
 
 
 def _select_uncached(raw, f, q, fs):
@@ -238,7 +273,7 @@ def _select_uncached(raw, f, q, fs):
     if len(trace) == len(coarse):
         # Each point's arithmetic and every completed maximum are unchanged.
         # Sorting only accelerates rejection by a monotone maximum bound.
-        coarse = [p for _, p in sorted(zip(trace, coarse), key=lambda item: -item[0])]
+        coarse = biquad_native.prepare([p for _, p in sorted(zip(trace, coarse), key=lambda item: -item[0])])
     span = 5 if mode == 0 and f <= 50 and raw[1] == raw[3] else 3
     candidates = itertools.chain([base], local_candidates(base, mode, range(-span // 2 + 1, span // 2 + 1)),
                                  original_correlated(raw, base, f, fs, mode))
@@ -249,7 +284,8 @@ def _select_uncached(raw, f, q, fs):
             continue
         seen.add(key)
         limit = min(bm[0] + 1e-12, values[-1][0]) if len(shortlist) == 16 else bm[0] + 1e-12
-        m = fast_score(v, coarse, limit, bm[1] + 1e-8, bm[2] + 1e-8)
+        m = (bm if v == base and len(trace) == len(coarse) else
+             fast_score(v, coarse, limit, bm[1] + 1e-8, bm[2] + 1e-8))
         if no_worse(m, bm):
             slot = len(shortlist)
             for j in range(len(shortlist)):
@@ -266,6 +302,9 @@ def _select_uncached(raw, f, q, fs):
     bd = fast_score(base, dense, 1e300) if stable(base) else [1e300] * 3
     selected, best = base, bd
     for v in shortlist:
+        # A previously evaluated baseline cannot strictly improve the best score.
+        if v == base:
+            continue
         m = fast_score(v, dense, best[0] + 1e-12, bd[1] + 1e-8, bd[2] + 1e-8)
         if no_worse(m, bd) and m[0] < best[0]:
             selected, best = v, m

@@ -97,7 +97,7 @@ def _axis(f, q, fs, dense):
     return np.unique(values[(values >= 5.) & (values <= high)])
 
 
-def _response_delay(v, axis, fs, *, basis=None):
+def _response_delay_original(v, axis, fs, *, basis=None):
     v = np.asarray(v, dtype=float).reshape(-1, 5, 1)
     b0,b1,b2,a1,a2 = (v[:,i] for i in range(5))
     if basis is None:
@@ -112,6 +112,37 @@ def _response_delay(v, axis, fs, *, basis=None):
         return n/d, -np.imag(dn/n-dd/d)/fs*1000
 
 
+def _parts(rows):
+    lookup, first, indices = {}, [], []
+    for i, row in enumerate(rows):
+        key = row.tobytes()
+        if key not in lookup:
+            lookup[key] = len(first)
+            first.append(i)
+        indices.append(lookup[key])
+    return rows[first], np.asarray(indices)
+
+
+def _response_delay(v, axis, fs, *, basis=None):
+    v = np.asarray(v, dtype=float).reshape(-1, 5)
+    if len(v) < 16:
+        return _response_delay_original(v, axis, fs, basis=basis)
+    if basis is None:
+        w = 2*np.pi*axis/fs
+        basis = np.sin(w), np.sin(w/2)**2, np.cos(w)
+    s,t,c = basis
+    numerators, ni = _parts(v[:,:3])
+    denominators, di = _parts(v[:,3:])
+    b0,b1,b2 = (numerators[:,i,None] for i in range(3))
+    a1,a2 = (denominators[:,i,None] for i in range(2))
+    n = (b0+b1+b2)-2*(b0+b2)*t + 1j*(b0-b2)*s
+    d = (1+a1+a2)-2*(1+a2)*t + 1j*(1-a2)*s
+    dn = -(b0+b2)*s + 1j*(b0-b2)*c
+    dd = -(1+a2)*s + 1j*(1-a2)*c
+    with np.errstate(divide='ignore', invalid='ignore'):
+        return n[ni]/d[di], -np.imag((dn/n)[ni]-(dd/d)[di])/fs*1000
+
+
 class _ResponseContext:
     """Reuse one search grid's immutable responses only within one selection."""
 
@@ -119,6 +150,7 @@ class _ResponseContext:
         w = 2*np.pi*axis/fs
         self.basis = np.sin(w), np.sin(w/2)**2, np.cos(w)
         self.results = {}
+        self.errors = {}
 
     def __call__(self, values, axis, fs):
         values = np.asarray(values, dtype=float).reshape(-1, 5, 1)
@@ -134,30 +166,38 @@ class _ResponseContext:
         return self.results[key]
 
 
+def _point_errors(values, raw, axis, fs, response):
+    values = np.asarray(values, dtype=float).reshape(-1, 5)
+    key = values.shape, values.tobytes()
+    cache = response.errors if isinstance(response, _ResponseContext) else {}
+    if key not in cache:
+        reference, rd = response(raw, axis, fs)
+        h, delay = response(values, axis, fs)
+        mask = np.abs(reference[0]) > 1e-8
+        with np.errstate(divide='ignore', invalid='ignore'):
+            ratio = h[:,mask]/reference[:,mask]
+            errors = (np.abs(20*np.log10(np.abs(ratio))),
+                      np.abs(np.angle(ratio))*180/np.pi,
+                      np.abs(delay[:,mask]-rd[:,mask]),
+                      np.abs(h-reference)/np.maximum(1, np.abs(reference)))
+        cache[key] = errors
+        # Baseline is the first valid candidate when stable; preserve row shape.
+        first = values[:1]
+        cache[(first.shape, first.tobytes())] = tuple(x[:1] for x in errors)
+    return cache[key]
+
+
 def _metrics(values, raw, axis, fs, response=_response_delay):
-    reference, rd = response(raw, axis, fs)
-    h, delay = response(values, axis, fs)
-    mask = np.abs(reference[0]) > 1e-8
-    with np.errstate(divide='ignore', invalid='ignore'):
-        ratio = h[:,mask]/reference[:,mask]
-        gain = np.max(np.abs(20*np.log10(np.abs(ratio))), axis=1)
-        phase = np.max(np.abs(np.angle(ratio))*180/np.pi, axis=1)
-        gd = np.max(np.abs(delay[:,mask]-rd[:,mask]), axis=1)
-        ce = np.max(np.abs(h-reference)/np.maximum(1, np.abs(reference)), axis=1)
-    return np.nan_to_num(np.c_[gain,phase,gd,ce], nan=1e300, posinf=1e300)
+    errors = _point_errors(values, raw, axis, fs, response)
+    return np.nan_to_num(np.c_[tuple(np.max(x, axis=1) for x in errors)], nan=1e300, posinf=1e300)
 
 
 def _local_eligible(values, baseline, raw, axis, fs, response=_response_delay):
-    reference, rd = response(raw,axis,fs)
-    h, delay = response(np.vstack([baseline,values]),axis,fs)
-    mask = np.abs(reference[0]) > 1e-8
-    with np.errstate(divide='ignore',invalid='ignore'):
-        ratio = h[:,mask]/reference[:,mask]
-        errors = (np.abs(20*np.log10(np.abs(ratio))),
-                  np.abs(np.angle(ratio))*180/np.pi, np.abs(delay[:,mask]-rd[:,mask]))
-    eligible = np.ones(len(values),dtype=bool)
-    for error,budget in zip(errors,_BUDGET):
-        eligible &= np.all(error[1:] <= error[:1]+budget,axis=1)
+    errors = _point_errors(values, raw, axis, fs, response)
+    base_errors = _point_errors([baseline], raw, axis, fs, response)
+    eligible = np.ones(len(values), dtype=bool)
+    for error, base, budget in zip(errors[:3], base_errors[:3], _BUDGET):
+        eligible &= np.all(error <= base+budget, axis=1)
     return eligible
 
 

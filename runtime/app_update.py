@@ -156,7 +156,8 @@ def _safe_path(name):
     reserved = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'lpt{i}' for i in range(1, 10))}
     if any(part.split('.')[0].casefold() in reserved for part in path.parts):
         raise ValueError('Reserved release path: ' + name)
-    if name in ROOT_FILES or path.parts[0] in DIRECTORIES or name.startswith('docs/distribution/'):
+    if (name in ROOT_FILES or path.parts[0] in DIRECTORIES or name.startswith('docs/distribution/')
+            or name in {'native/biquad_numeric/bq_numeric.c', 'native/biquad_numeric/bq_numeric.h'}):
         return name
     if name == '.github/workflows/release.yml':
         return name
