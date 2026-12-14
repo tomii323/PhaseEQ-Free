@@ -8,7 +8,7 @@ from .auto_iir_input_shaping import (
     InputShapingSettings, SHAPING_VERSION, input_signature,
 )
 
-from .config import IIRFilter, SpeakerResponse, IIR_PEQ_Q_MAX, quantize_iir_q
+from .config import IIRFilter, SpeakerResponse, IIR_PEQ_Q_MIN, IIR_PEQ_Q_MAX, quantize_iir_q
 from .iir import (
     AutoIIRSettings, _auto_reliable_range, _response_gain_on_log_axis,
     _enforce_auto_iir_filter_headroom, iir_frequency_response,
@@ -48,8 +48,8 @@ def _fit_target_peq_existing(speaker: SpeakerResponse, target: SpeakerResponse, 
     values = [sample_rate, s.f_min, s.f_max, s.max_boost_db, s.max_cut_db, s.max_q, s.headroom_db]
     if (not np.all(np.isfinite(values)) or sample_rate <= 0 or s.f_min <= 0
             or s.f_max <= s.f_min or not 0 <= s.max_filters <= 16
-            or int(s.max_filters) != s.max_filters or s.max_boost_db < 0 or s.max_cut_db <= 0
-            or not 0.3 <= s.max_q <= IIR_PEQ_Q_MAX or s.headroom_db < 0):
+            or int(s.max_filters) != s.max_filters or not 0 <= s.max_boost_db <= 20 or not 0 < s.max_cut_db <= 30
+            or not IIR_PEQ_Q_MIN <= s.max_q <= IIR_PEQ_Q_MAX or s.headroom_db < 0):
         raise ValueError("Invalid target-following PEQ settings")
     common = AutoIIRSettings(reliable_f_min_hz=s.reliable_f_min_hz,
         reliable_f_max_hz=s.reliable_f_max_hz, filter_headroom_limit_db=s.headroom_db)
@@ -78,7 +78,7 @@ def _fit_target_peq_existing(speaker: SpeakerResponse, target: SpeakerResponse, 
 
     def unpack(vector, quantized=False):
         return [IIRFilter(kind="peq", fc=float(np.exp(fc)),
-            q=min(np.floor(s.max_q * 10 + 1e-9) / 10, quantize_iir_q("peq", float(np.exp(q)))) if quantized else float(np.exp(q)),
+            q=min(max(IIR_PEQ_Q_MIN,np.floor(s.max_q * 10 + 1e-9) / 10), quantize_iir_q("peq", float(np.exp(q)))) if quantized else float(np.exp(q)),
             gain_db=float(g), origin="auto") for fc, g, q in np.asarray(vector).reshape(-1, 3)]
 
     for _ in range(int(s.max_filters)):
@@ -89,7 +89,7 @@ def _fit_target_peq_existing(speaker: SpeakerResponse, target: SpeakerResponse, 
         peak = int(np.argmax(np.where(eligible, np.abs(residual), -1.0)))
         previous = [[np.log(f.fc), f.gain_db, np.log(f.q)] for f in accepted]
         count = len(accepted) + 1
-        bounds = (np.tile([np.log(lo), lower_gain, np.log(0.3)], count),
+        bounds = (np.tile([np.log(lo), lower_gain, np.log(IIR_PEQ_Q_MIN)], count),
                   np.tile([np.log(hi), upper_gain, np.log(s.max_q)], count))
         # A nonzero Q interval is needed by least_squares at the lowest UI limit.
         bounds[1][2::3] = np.maximum(bounds[1][2::3], bounds[0][2::3] + 1e-10)

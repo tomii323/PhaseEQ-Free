@@ -11,7 +11,7 @@ from typing import Iterable
 import numpy as np
 from scipy import signal
 
-from .config import IIRFilter, quantize_iir_q
+from .config import IIRFilter, quantize_iir_q, iir_q_bounds
 
 
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
@@ -67,8 +67,7 @@ def import_rew_filters(text: str, sample_rate: int) -> list[IIRFilter]:
             raise ValueError(f"Line {line_number}: invalid Gain/Q fields for {code}")
         kind = _KINDS[code]
         q_value = float(q) if q is not None else math.sqrt(0.5)
-        q_max = 5 if kind == "peq" else 1 if "shelf" in kind else 100
-        q_min = 0.01 if code in {"HPQ", "LPQ"} else 0.1
+        q_min, q_max = iir_q_bounds(kind,"variable_q" if code in {"HPQ","LPQ"} else "butterworth")
         if not q_min <= q_value <= q_max:
             raise ValueError(f"Line {line_number}: Q {q_min:g}–{q_max:g}")
         gain_value = float(gain) if gain is not None else 0.

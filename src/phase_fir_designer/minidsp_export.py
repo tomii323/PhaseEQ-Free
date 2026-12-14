@@ -10,7 +10,7 @@ def export_minidsp_biquads(filters: Iterable[IIRFilter], sample_rate: int, *, ex
     from .iir import biquad_rows
 
     lines: list[str] = []
-    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos):
+    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos, float32=True):
         lines.extend(
             [
                 f"biquad{row['section']},",

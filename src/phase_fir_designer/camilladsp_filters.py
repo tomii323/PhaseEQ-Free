@@ -134,14 +134,16 @@ def import_camilladsp_filters(text: str, sample_rate: int) -> list[IIRFilter]:
     return result
 
 
-def export_camilladsp_biquads(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=()) -> str:
+def export_camilladsp_biquads(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=(), float32=False) -> str:
     """Return CamillaDSP filter definitions using normalized DiffEq sections."""
     from .iir import biquad_rows
 
     lines = ["# PhaseEQ CamillaDSP IIR filter snippet",
              f"# PhaseEQ coefficient sample rate: {int(sample_rate)} Hz", "filters:"]
     names: list[str] = []
-    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos):
+    if float32:
+        lines.insert(2, "# Float32 coefficients: use a CamillaDSP 32bit build; audio I/O format does not select processing precision.")
+    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos, float32=float32):
         name = f"phaseeq_iir_{int(row['section'])}"
         names.append(name)
         lines.extend(

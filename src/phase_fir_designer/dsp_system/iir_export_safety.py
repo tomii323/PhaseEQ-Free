@@ -4,8 +4,8 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from ..config import IIRFilter, quantize_iir_q
-from ..iir import design_iir_sos
+from ..config import IIRFilter, quantize_iir_q, iir_q_bounds
+from ..iir import design_iir_float32_sos
 from .models import DSPInput, DSPSystem, DSPWay
 from .output_pipeline import DSPSystemOutput
 
@@ -73,7 +73,7 @@ def validate_output_iir_for_export(output: DSPSystemOutput) -> tuple[int, float]
 def quantized_max_pole_radius(item: IIRFilter, sample_rate: int) -> float:
     """Return the largest pole radius after float32 device-format rounding."""
 
-    sos = np.asarray(design_iir_sos(item, int(sample_rate)), dtype=np.float32).astype(float)
+    sos = design_iir_float32_sos(item, int(sample_rate))
     if not np.all(np.isfinite(sos)):
         raise ValueError("IIR coefficients contain non-finite values after quantization")
     maximum = 0.0
@@ -109,8 +109,9 @@ def _stabilize_filter(
             f"{location}: {item.kind} pole {before:.6f} is not export-safe; Export stopped"
         )
     q = quantize_iir_q(item.kind, item.q)
-    while q > 0.1 + 1e-9:
-        q = round(q - 0.1, 1)
+    minimum_q = iir_q_bounds(item.kind, item.family)[0]
+    while q > minimum_q + 1e-9:
+        q = max(minimum_q, round(q - 0.1, 1))
         candidate = replace(item, q=q)
         after = radius(candidate)
         if after < IIR_EXPORT_POLE_LIMIT:

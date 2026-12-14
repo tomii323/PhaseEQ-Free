@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import math
 from utils.display_rounding import FREQUENCY_DISPLAY_DIGITS, FREQUENCY_FIELDS
 
-from phase_fir_designer.config import IIR_PEQ_Q_MAX, IIR_SHELF_Q_MAX, quantize_iir_q
+from phase_fir_designer.config import IIR_PEQ_Q_MIN, IIR_PEQ_Q_MAX, iir_q_bounds, quantize_iir_q
 from phase_fir_designer.iir import IIR_CROSSOVER_ORDERS, IIR_LINKWITZ_RILEY_ORDERS
 
 
@@ -55,7 +55,7 @@ def schema(group):
         'gain_pass': (ON, FC, Field('response', 'Response', 'linear_phase_lr2',
                      options=('lr2', 'linear_phase_lr2', 'linear_phase_lr4', 'iir_lr2', 'iir_lr4'))),
         'iir_gain': (ON, Field('fc', 'Hz', 1000., 1., None, step=1.),
-                     Field('q', 'Q', 0.7, 0.1, 100.), Field('gain_db', 'dB', 0., -30., 20.)),
+                     Field('q', 'Q', 0.7, IIR_PEQ_Q_MIN, IIR_PEQ_Q_MAX), Field('gain_db', 'dB', 0., -30., 20.)),
         'iir_pass': (ON, Field('fc', 'Hz', 1000., 1., None, step=1.),
                      Field('family', 'Family', 'butterworth', options=('butterworth', 'bessel', 'linkwitz_riley', 'variable_q', 'elliptic', 'ntm4')),
                      Field('filter_order', 'Order', 2, options=(1, 2, 3, 4, 5, 6, 7, 8)), Q,
@@ -64,7 +64,8 @@ def schema(group):
                      Field('lobe_height_db', 'Lobe dB', -36., -80., -20.)),
         'iir_ap': (ON, Field('fc', 'Hz', 1000., 1., None, step=1.),
                    Field('allpass_preset', 'Preset', 'manual', options=('manual', 'lr2_lo', 'lr2_hi', 'lr4', 'lr8', 'ntm4')),
-                   Field('filter_order', 'Order', 2, options=(1, 2)), Q,
+                   Field('filter_order', 'Order', 2, options=(1, 2)),
+                   Field('q', 'Q', .7, *iir_q_bounds('allpass')),
                    Field('lobe_height_db', 'Lobe dB', -36., -80., -20.)),
         'iir_coefficients': (ON,),
         'auto_gain': (ON, Field('f_min', 'Start Hz', 200., 0., None, step=1.),
@@ -77,6 +78,9 @@ def schema(group):
                        Field('f_max', 'End Hz (0=Nyquist)', 0., 0., None, step=1.), SMOOTH),
     }
     if group.startswith('iir_pass_'):
+        if group == 'iir_pass_variable_q':
+            groups['iir_pass'] = tuple(Field('q', 'Q', .7071, *iir_q_bounds('low_pass', 'variable_q'))
+                                      if field.name == 'q' else field for field in groups['iir_pass'])
         names = {'standard': ('enabled', 'fc', 'family', 'filter_order'),
                  'variable_q': ('enabled', 'fc', 'family', 'q'),
                  'elliptic': ('enabled', 'fc', 'family', 'filter_order', 'ripple_db', 'stop_db'),
@@ -205,9 +209,9 @@ def validate_patch(item, changes, fields, nyquist, *, iir=False):
     if iir:
         kind = merged.get('kind', 'peq')
         if 'q' in result:
-            maximum = IIR_PEQ_Q_MAX if kind == 'peq' else IIR_SHELF_Q_MAX if kind in {'high_shelf', 'low_shelf'} else 100.
-            if result['q'] > maximum:
-                raise ValueError(f'Q: maximum {maximum:g}')
+            minimum, maximum = iir_q_bounds(kind, merged.get('family', 'butterworth'))
+            if not minimum <= result['q'] <= maximum:
+                raise ValueError(f'Q: {minimum:g}–{maximum:g}')
             if merged.get('family') != 'variable_q':
                 result['q'] = quantize_iir_q(kind, result['q'])
         if kind in {'high_pass', 'low_pass'}:

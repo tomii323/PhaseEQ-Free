@@ -127,8 +127,13 @@ def render_eq_table(rows, group, *, key, nyquist, token, current_token, apply_pa
     readonly = [name for name in records[0] if name not in {f.name for f in fields} | {'_pick'}]
     frame = pd.DataFrame(records)
     widget = projection['widget']
+    cells = None
+    if group.startswith('iir_'):
+        from phase_fir_designer.config import iir_q_bounds
+        cells = [{'q': dict(zip(('min','max'),iir_q_bounds(
+            row['item'].get('kind','peq'),row['item'].get('family','butterworth'))))} for row in base]
     data_editor(frame, key=widget, hide_index=True, height=min(330, 37 + 35 * len(frame)),
-                   width='stretch', num_rows='fixed', column_config=columns,
+                   width='stretch', num_rows='fixed', column_config=columns, cell_config=cells,
                    disabled=True if disabled else readonly, on_change=_edited,
                    args=(widget, projection_key, token, fields, nyquist, apply_patch, current_token))
     selected = [base[int(index)] for index, edits in st.session_state.get(widget, {}).get('edited_rows', {}).items()

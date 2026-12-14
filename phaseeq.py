@@ -157,6 +157,7 @@ from phase_fir_designer.auto_eq import (
 )
 from phase_fir_designer.config import (
     IIR_PEQ_Q_MAX,
+    IIR_PEQ_Q_MIN,
     parse_iir_order,
     IIR_SHELF_Q_MAX,
     LINEAR_FIR_BETA_MAX,
@@ -3017,6 +3018,20 @@ def _refresh_filter_registry_items_from_state(list_key: str) -> list[dict[str, A
             st.session_state[list_key] = normalized_items
     ensure_list_state(list_key, item_type=spec["item_type"])
     items = list_items(list_key, include_disabled=True, sort_by_order=True)
+    if list_key in {"iir_filter_items", "target_iir_filter_items"}:
+        from phase_fir_designer.config import clamp_iir_q
+        changed = False
+        for item in items:
+            if item.get("kind") == "biquad":
+                continue
+            value = clamp_iir_q(item.get("kind", "peq"), item.get("q", .7071),
+                                item.get("family", "butterworth"))
+            if value != item.get("q", .7071):
+                update_list_item(list_key, str(item["id"]), {"q": value})
+                changed = True
+        if changed:
+            _clear_registry_widget_keys(list_key)
+            items = list_items(list_key, include_disabled=True, sort_by_order=True)
     if list_key == "linear_fir_items":
         st.session_state["_linear_fir_domain_backup"] = [dict(item) for item in items]
     return items
@@ -9161,6 +9176,7 @@ def _render_iir_ntm4_parameters(list_key, item):
 
 
 def _render_iir_prototype_parameters(list_key, item, family, nyquist):
+    from phase_fir_designer.config import IIR_VARIABLE_Q_MIN, IIR_VARIABLE_Q_MAX
     # Family changes replace this group and ripple changes stopband bounds.
     # Keep these edits in the full-render lifecycle: an in-flight fragment
     # delta can otherwise address a removed group and blank the frontend.
@@ -9168,8 +9184,8 @@ def _render_iir_prototype_parameters(list_key, item, family, nyquist):
         _render_iir_ntm4_parameters(list_key, item)
     elif family == "variable_q":
         _registry_number_input(
-            "Q", list_key=list_key, item=item, field="q", min_value=0.01,
-            max_value=100.0, default=0.7071, step=0.01, format="%.4f",
+            "Q", list_key=list_key, item=item, field="q", min_value=IIR_VARIABLE_Q_MIN,
+            max_value=IIR_VARIABLE_Q_MAX, default=0.7071, step=0.01, format="%.4f",
             use_fragment=False,
             help="2次HP／LPのQです。約0.7071でButterworth相当。Qを上げるとFc付近が持ち上がります。",
         )
@@ -9196,6 +9212,7 @@ def _render_iir_allpass_controls(
     default_preset: str,
     label_prefix: str = "",
 ) -> tuple[str, int]:
+    from phase_fir_designer.config import IIR_AP_Q_MIN, IIR_AP_Q_MAX
     preset_label = f"{label_prefix}All Pass preset"
     order_label = f"{label_prefix}All Pass order"
     q_label = f"{label_prefix}All Pass Q" if label_prefix else "Q"
@@ -9257,11 +9274,11 @@ def _render_iir_allpass_controls(
         list_key=list_key,
         item=item,
         field="q",
-        min_value=0.1,
-        max_value=100.0,
+        min_value=IIR_AP_Q_MIN,
+        max_value=IIR_AP_Q_MAX,
         default=0.7,
         step=0.1,
-        format="%.1f",
+        format="%.2f",
     )
     st.caption(ui_message('ui.a28cbb6ca4dc62'))
     return str(preset), order
@@ -9721,9 +9738,9 @@ def _render_auto_iir_controls(nyquist: float, sample_rate: int) -> None:
                 help=ui_message('ui.0005261f9b04bf'),
             )
         for label, key, default, lo, hi in (
-            ("PEQブースト上限 dB", "auto_iir_fit_boost_db", 6.0, 0.0, 24.0),
-            ("PEQカット上限 dB", "auto_iir_fit_cut_db", 12.0, 0.1, 48.0),
-            ("PEQ最大Q", "auto_iir_fit_max_q", 5.0, 0.3, float(IIR_PEQ_Q_MAX)),
+            ("PEQブースト上限 dB", "auto_iir_fit_boost_db", 6.0, 0.0, 20.0),
+            ("PEQカット上限 dB", "auto_iir_fit_cut_db", 12.0, 0.1, 30.0),
+            ("PEQ最大Q", "auto_iir_fit_max_q", 5.0, float(IIR_PEQ_Q_MIN), float(IIR_PEQ_Q_MAX)),
         ):
             number_input_stateful_safe(display_text(label), settings_key=key,
                 min_value=lo, max_value=hi, default=default, step=0.1)

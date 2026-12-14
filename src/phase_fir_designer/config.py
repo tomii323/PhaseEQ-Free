@@ -50,8 +50,10 @@ LINEAR_FIR_BETA_MIN = KAISER_BETA_MIN
 LINEAR_FIR_BETA_MAX = KAISER_BETA_MAX
 LINEAR_FIR_EQ_MASK_SMOOTHING_OPTIONS = (1.0 / 6.0, 1.0 / 3.0, 1.0 / 2.0, 1.0, 2.0)
 LINEAR_FIR_EQ_MASK_SMOOTHING_DEFAULT = 0.5
-IIR_PEQ_Q_MAX = 5.0
-IIR_SHELF_Q_MAX = 1.0
+IIR_PEQ_Q_MIN, IIR_PEQ_Q_MAX = 0.15, 15.0
+IIR_AP_Q_MIN, IIR_AP_Q_MAX = 0.15, 15.0
+IIR_SHELF_Q_MIN, IIR_SHELF_Q_MAX = 0.3, 0.8
+IIR_VARIABLE_Q_MIN, IIR_VARIABLE_Q_MAX = 0.18, 14.42
 IIR_Q_STEP = 0.1
 DEFAULT_ANALYSIS_FFT_SIZE_BY_SAMPLE_RATE = {
     48_000: 8_192,
@@ -183,27 +185,33 @@ class IIRFilter:
             raise ValueError("Elliptic requires 0 < ripple_db < stop_db (positive attenuation)")
         # Keep serialized parameters and the coefficients generated from them
         # identical, even when callers construct a filter outside the UI.
-        value = max(float(self.q), 0.01)
-        if self.kind == "peq":
-            value = min(value, IIR_PEQ_Q_MAX)
-        elif self.kind in {"high_shelf", "low_shelf"}:
-            value = min(value, IIR_SHELF_Q_MAX)
-        object.__setattr__(self, "q", value)
+        object.__setattr__(self, "q", clamp_iir_q(self.kind, self.q, self.family))
 
 
-def clamp_iir_q(kind: str, q: float) -> float:
-    """Return the application-level Q range for editable IIR filters."""
-    value = max(float(q), 0.01)
+def iir_q_bounds(kind: str, family: str = "butterworth") -> tuple[float, float]:
+    """Own editable IIR bounds; fixed prototype Q and FIR controls are separate."""
     if kind == "peq":
-        return min(value, IIR_PEQ_Q_MAX)
+        return IIR_PEQ_Q_MIN, IIR_PEQ_Q_MAX
+    if kind == "allpass":
+        return IIR_AP_Q_MIN, IIR_AP_Q_MAX
     if kind in {"high_shelf", "low_shelf"}:
-        return min(value, IIR_SHELF_Q_MAX)
-    return value
+        return IIR_SHELF_Q_MIN, IIR_SHELF_Q_MAX
+    if kind in {"high_pass", "low_pass"} and family == "variable_q":
+        return IIR_VARIABLE_Q_MIN, IIR_VARIABLE_Q_MAX
+    return 0.01, 100.0
+
+
+def clamp_iir_q(kind: str, q: float, family: str = "butterworth") -> float:
+    """Return the application-level Q range for editable IIR filters."""
+    lower, upper = iir_q_bounds(kind, family)
+    return min(max(float(q), lower), upper)
 
 
 def quantize_iir_q(kind: str, q: float) -> float:
     """Return an editable IIR Q value on the application 0.1 grid."""
     value = clamp_iir_q(kind, q)
+    if value in iir_q_bounds(kind):
+        return value  # Preserve the explicitly supported non-grid endpoints.
     quantized = round(value, 1)
     return clamp_iir_q(kind, max(quantized, IIR_Q_STEP))
 
@@ -807,7 +815,7 @@ def _clip_iir_filter(item: IIRFilter, sample_rate: int) -> IIRFilter:
         q=(
             quantize_iir_q(kind, item.q)
             if kind in ("peq", "high_shelf", "low_shelf", "allpass")
-            else clamp_iir_q(kind, item.q)
+            else clamp_iir_q(kind, item.q, family)
         ),
         gain_db=float(item.gain_db),
         family=family,

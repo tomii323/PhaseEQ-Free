@@ -46,6 +46,7 @@ from .auto_iir_resolution import (
 from .config import (
     IIR_PEQ_Q_MAX,
     IIR_SHELF_Q_MAX,
+    IIR_SHELF_Q_MIN,
     IIRFilter,
     SpeakerResponse,
     clamp_iir_q,
@@ -1229,7 +1230,7 @@ def _best_area_shelf_candidate(
         weights = _auto_frequency_weights(frequency, settings)
     before_area = _absolute_error_area(error, frequency, weights)
     octave_span = max(float(np.log2(frequency[-1] / frequency[0])), 1e-9)
-    q_max = max(min(float(settings.max_shelf_q), IIR_SHELF_Q_MAX), 0.2)
+    q_max = max(min(float(settings.max_shelf_q), IIR_SHELF_Q_MAX), IIR_SHELF_Q_MIN)
     q_values = np.unique(np.minimum(np.asarray([0.35, 0.5, 0.7071, q_max]), q_max))
     # The two shelf families may overlap around the middle, but a low shelf
     # must not migrate to the top edge (or vice versa) and impersonate a broad
@@ -1307,7 +1308,7 @@ def _auto_q_limit(item: IIRFilter, settings: AutoIIRSettings) -> float:
             limit = min(limit, float(item.fc) / (3.0 * resolution))
         return max(limit, 0.2)
     if item.kind in {"low_shelf", "high_shelf"}:
-        return max(min(float(settings.max_shelf_q), IIR_SHELF_Q_MAX), 0.2)
+        return max(min(float(settings.max_shelf_q), IIR_SHELF_Q_MAX), IIR_SHELF_Q_MIN)
     return 12.0
 
 
@@ -1364,7 +1365,8 @@ def _optimize_auto_filter_set(
         raise ValueError("Auto IIR filter frequency bounds are empty")
     for item in filters:
         q_limit = _auto_q_limit(item, settings)
-        initial_q = float(np.clip(item.q, 0.2, q_limit))
+        q_minimum = IIR_SHELF_Q_MIN if item.kind in {'low_shelf','high_shelf'} else 0.2
+        initial_q = float(np.clip(item.q, q_minimum, q_limit))
         gain_lower, gain_upper = _auto_iir_gain_search_bounds(item, settings)
         initial_gain = float(np.clip(item.gain_db, gain_lower, gain_upper))
         initial.extend([np.log(item.fc), np.log(initial_q), initial_gain])
@@ -1375,7 +1377,7 @@ def _optimize_auto_filter_set(
             ratio = 2.0 ** max(float(fc_limit_oct), 0.0)
             item_f_min = max(f_min, float(item.fc) / ratio)
             item_f_max = min(f_max, float(item.fc) * ratio)
-        lower.extend([np.log(item_f_min), np.log(0.2), gain_lower])
+        lower.extend([np.log(item_f_min), np.log(q_minimum), gain_lower])
         upper.extend([np.log(item_f_max), np.log(q_limit), gain_upper])
     weights = (
         _auto_frequency_weights(frequency, settings)
@@ -1515,7 +1517,7 @@ def _optimize_auto_filter_set_fixed_q(
     fit_range: tuple[float, float] | None = None,
     frequency_weights: np.ndarray | None = None,
 ) -> list[IIRFilter]:
-    """Refit Fc/Gain after Auto IIR Q values have been fixed to 0.1."""
+    """Refit Fc/Gain after applying the editable Q grid and type limits."""
     if not filters:
         return []
     base_filters = [
@@ -1524,7 +1526,7 @@ def _optimize_auto_filter_set_fixed_q(
             q=float(
                 np.clip(
                     quantize_iir_q(item.kind, item.q),
-                    0.2,
+                    IIR_SHELF_Q_MIN if item.kind in {'low_shelf','high_shelf'} else 0.2,
                     _auto_q_limit(item, settings),
                 )
             ),
@@ -2082,7 +2084,7 @@ def _auto_sobol_search_parameters(
     for index, item in enumerate(filters):
         fc_low = max(f_min, float(item.fc) / ratio)
         fc_high = min(f_max, float(item.fc) * ratio)
-        q_low = 0.2
+        q_low = IIR_SHELF_Q_MIN if item.kind in {'low_shelf','high_shelf'} else 0.2
         q_high = _auto_q_limit(item, settings)
         if wavelet_limited_indices is not None and index in wavelet_limited_indices:
             q_high = min(q_high, max(float(settings.wavelet_peak_max_q), 0.2))
@@ -4288,13 +4290,49 @@ def auto_iir_filters(
     ).filters
 
 
-def biquad_rows(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=()) -> list[dict[str, object]]:
+def _device_iir_context(item: IIRFilter, sample_rate: int) -> dict:
+    # A single manual RBJ/first-order section retains the requested search
+    # context, matching the comparison. Presets and higher-order prototypes
+    # use each section's denominator context, not the parent's stored Q.
+    manual = (item.kind in {"peq", "low_shelf", "high_shelf"}
+              or item.kind == "allpass" and item.allpass_preset == "manual"
+              or item.kind in {"low_pass", "high_pass"}
+              and (item.family == "variable_q" or int(item.order) == 1))
+    return dict(frequency_hz=_clip_cutoff(item.fc, sample_rate), q=item.q) if manual else {}
+
+
+def design_iir_float32_sos(item: IIRFilter, sample_rate: int) -> np.ndarray:
+    """Select device coefficients while preserving the Float64 design path."""
+    from fir_design_common.biquad_rounding import float32_sos_section
+
+    sos = design_iir_sos(item, sample_rate)
+    if not len(sos):
+        return sos.copy()
+    context = _device_iir_context(item, sample_rate)
+    return np.asarray([float32_sos_section(section, sample_rate, **context) for section in sos], dtype=float)
+
+
+def design_iir_fixed_sos(item: IIRFilter, sample_rate: int) -> np.ndarray:
+    """Select SigmaDSP output coefficients without changing the design SOS."""
+    from fir_design_common.fixed_biquad_output import fixed_sos_section
+
+    sos = design_iir_sos(item, sample_rate)
+    if not len(sos):
+        return sos.copy()
+    context = _device_iir_context(item, sample_rate)
+    return np.asarray([fixed_sos_section(section, sample_rate, **context) for section in sos], dtype=float)
+
+
+def biquad_rows(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=(), float32=False, fixed_5_23=False) -> list[dict[str, object]]:
+    if float32 and fixed_5_23:
+        raise ValueError("Choose one device coefficient format")
     rows: list[dict[str, object]] = []
     section_index = 0
     for filter_index, item in enumerate(filters, start=1):
         if not item.enabled:
             continue
-        for local_index, section in enumerate(design_iir_sos(item, sample_rate), start=1):
+        design = design_iir_fixed_sos if fixed_5_23 else (design_iir_float32_sos if float32 else design_iir_sos)
+        for local_index, section in enumerate(design(item, sample_rate), start=1):
             section_index += 1
             rows.append(
                 {
@@ -4314,6 +4352,12 @@ def biquad_rows(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=())
     if extra.size:
         if extra.ndim != 2 or extra.shape[1] != 6 or not np.all(np.isfinite(extra)) or np.any(extra[:, 3] != 1):
             raise ValueError("Output alignment SOS must be finite normalized six-coefficient rows")
+        if float32:
+            from fir_design_common.biquad_rounding import float32_sos_section
+            extra = np.asarray([float32_sos_section(section, sample_rate) for section in extra])
+        if fixed_5_23:
+            from fir_design_common.fixed_biquad_output import fixed_sos_section
+            extra = np.asarray([fixed_sos_section(section, sample_rate) for section in extra])
         for local_index, section in enumerate(extra, start=1):
             rows.append(dict(section=len(rows)+1, filter=0, filter_type="output_alignment",
                              filter_section=local_index,
@@ -4321,22 +4365,26 @@ def biquad_rows(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=())
     return rows
 
 
-def export_biquad_csv(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=()) -> str:
+def export_biquad_csv(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=(), float32=False) -> str:
     output = io.StringIO()
     columns = ("section", "filter", "filter_type", "filter_section", "b0", "b1", "b2", "a0", "a1", "a2")
     writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n")
     writer.writeheader()
-    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos):
+    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos, float32=float32):
         writer.writerow(row)
     return output.getvalue()
 
 
-def export_biquad_json(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=()) -> str:
+def export_biquad_json(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=(), float32=False) -> str:
     payload = {
         "sample_rate": int(sample_rate),
         "transfer_function": "(b0+b1*z^-1+b2*z^-2)/(1+a1*z^-1+a2*z^-2)",
-        "sections": biquad_rows(filters, sample_rate, extra_sos=extra_sos),
+        "sections": biquad_rows(filters, sample_rate, extra_sos=extra_sos, float32=float32),
     }
+    if float32:
+        payload["coefficient_format"] = "float32"
+        from fir_design_common.biquad_rounding import OUTPUT_SELECTION
+        payload["coefficient_selection"] = OUTPUT_SELECTION
     return json.dumps(payload, ensure_ascii=False, indent=2)
 
 
@@ -4407,17 +4455,18 @@ def export_sigmastudio_biquads(filters: Iterable[IIRFilter], sample_rate: int, *
         "# SigmaStudio General 2nd-Order / IIR Coefficient UI",
         "# Order per section: B0, B1, B2, A1, A2",
         "# A values use H(z)=B(z)/(1+A1*z^-1+A2*z^-2); this is not a raw DSP RAM image.",
+        "# Precision-first 5.23 selection with dense audit; input attenuation is unchanged.",
     ]
-    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos):
+    for row in biquad_rows(filters, sample_rate, extra_sos=extra_sos, fixed_5_23=True):
         lines.append(f"# section {row['section']} / {row['filter_type']}")
         lines.extend(
-            f"{float(row[name]):.16g}"
+            f"{float(row[name]):.17g}"
             for name in ("b0", "b1", "b2", "a1", "a2")
         )
     return "\n".join(lines) + "\n"
 
 
-def export_camilladsp_biquads(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=()) -> str:
+def export_camilladsp_biquads(filters: Iterable[IIRFilter], sample_rate: int, *, extra_sos=(), float32=False) -> str:
     """Compatibility entry point for the independent CamillaDSP formatter."""
     from .camilladsp_filters import export_camilladsp_biquads as export
-    return export(filters, sample_rate, extra_sos=extra_sos)
+    return export(filters, sample_rate, extra_sos=extra_sos, float32=float32)

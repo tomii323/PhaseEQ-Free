@@ -459,6 +459,15 @@ def build_project_zip(
                     target_export_text(format_name, current_target_response),
                 )
         if enabled_iir_filters:
+            for extension, exporter in (("csv", export_biquad_csv), ("json", export_biquad_json)):
+                archive.writestr(
+                    f"outputs/{output_file_name(project_name, 'IIR', extension, app_slug=app_slug, sample_rate=sample_rate, target='Biquad-Float32', band=band_name, timestamp=generated_at)}",
+                    exporter(enabled_iir_filters, sample_rate, float32=True),
+                )
+            archive.writestr(
+                f"outputs/{output_file_name(project_name, 'IIR', 'yml', app_slug=app_slug, sample_rate=sample_rate, target='CamillaDSP-Float32', band=band_name, timestamp=generated_at)}",
+                export_camilladsp_biquads(enabled_iir_filters, sample_rate, float32=True),
+            )
             archive.writestr(
                 f"outputs/{output_file_name(project_name, 'IIR', 'csv', app_slug=app_slug, sample_rate=sample_rate, target='Biquad', band=band_name, timestamp=generated_at)}",
                 export_biquad_csv(enabled_iir_filters, sample_rate),
@@ -471,10 +480,18 @@ def build_project_zip(
                 f"outputs/{output_file_name(project_name, 'IIR', 'txt', app_slug=app_slug, sample_rate=sample_rate, target='miniDSP', band=band_name, timestamp=generated_at)}",
                 export_minidsp_biquads(enabled_iir_filters, sample_rate),
             )
-            archive.writestr(
-                f"outputs/{output_file_name(project_name, 'IIR', 'txt', app_slug=app_slug, sample_rate=sample_rate, target='SigmaStudio', band=band_name, timestamp=generated_at)}",
-                export_sigmastudio_biquads(enabled_iir_filters, sample_rate),
-            )
+            try:
+                sigma_text = export_sigmastudio_biquads(enabled_iir_filters, sample_rate)
+            except ValueError as error:
+                # Preserve the working session and other formats when this
+                # device's coefficient range/stability cannot be satisfied.
+                archive.writestr("outputs/SigmaStudio_export_error.txt",
+                                 f"SigmaStudio係数を生成できませんでした。\n{error}\n")
+            else:
+                archive.writestr(
+                    f"outputs/{output_file_name(project_name, 'IIR', 'txt', app_slug=app_slug, sample_rate=sample_rate, target='SigmaStudio', band=band_name, timestamp=generated_at)}",
+                    sigma_text,
+                )
             archive.writestr(
                 f"outputs/{output_file_name(project_name, 'IIR', 'yml', app_slug=app_slug, sample_rate=sample_rate, target='CamillaDSP', band=band_name, timestamp=generated_at)}",
                 export_camilladsp_biquads(enabled_iir_filters, sample_rate),

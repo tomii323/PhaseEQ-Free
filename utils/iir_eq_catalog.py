@@ -5,6 +5,7 @@ from dataclasses import replace
 from utils.eq_table_model import Field, ON, FC, Q, group_for, schema, validate_patch
 from utils.fir_eq_catalog import Kind
 from phase_fir_designer.iir import IIR_CROSSOVER_ORDERS, IIR_LINKWITZ_RILEY_ORDERS
+from phase_fir_designer.config import iir_q_bounds
 
 TAB = 'HP / LP / AP'
 TABS = {TAB: (
@@ -66,6 +67,8 @@ def cell_config(prefix, item, tab, nyquist=None):
         '_origin': {'disabled': True}}
     if nyquist is not None:
         result['fc'] = {'min': 1., 'max': max(1., nyquist - 1.)}
+    lower,upper = iir_q_bounds(item.get('kind','high_pass'),item.get('family','butterworth'))
+    result['q'] = {'min':lower, 'max':upper}
     return result
 
 
